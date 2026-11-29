@@ -201,6 +201,76 @@
       -webkit-user-select: text;
     }
   </style>
+<!-- FLAKO_LIQUID_CSS_START -->
+<style id="flako-liquid-css">
+  @keyframes flakoLiquidFlow {
+    0%   { background-position: 0% 50%, 0px 0px; }
+    100% { background-position: 200% 50%, 36px -18px; }
+  }
+  @keyframes flakoLiquidPulse {
+    0%, 100% { filter: brightness(1); }
+    50%      { filter: brightness(1.32); }
+  }
+  .flako-liquid-tube {
+    position: relative;
+    width: 8.5rem;
+    height: 0.78rem;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(2,6,23,0.95) 0%, rgba(15,23,42,0.92) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.65);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.85), 0 0 10px rgba(14,165,233,0.28);
+    overflow: hidden;
+  }
+  .flako-liquid-tube::after {
+    content: "";
+    position: absolute;
+    inset: 1px 4px auto 4px;
+    height: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.42), rgba(255,255,255,0.08));
+    pointer-events: none;
+  }
+  .flako-liquid-fill {
+    position: relative;
+    height: 100%;
+    border-radius: 9999px;
+    background-image:
+      linear-gradient(90deg, #0369a1 0%, #0ea5e9 35%, #38bdf8 65%, #7dd3fc 90%, #0ea5e9 100%),
+      radial-gradient(circle at 6px 6px, rgba(255,255,255,0.55) 1.3px, transparent 2px);
+    background-size: 200% 100%, 16px 12px;
+    animation: flakoLiquidFlow 2.6s linear infinite;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    transition: width 80ms linear;
+  }
+  .flako-liquid-fill::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: linear-gradient(180deg, #e0f2fe, #38bdf8);
+    box-shadow: 0 0 8px #bae6fd;
+    border-radius: 9999px;
+  }
+  .flako-liquid-fill.is-running {
+    animation-duration: 0.9s;
+    box-shadow: 0 0 15px rgba(34, 211, 238, 0.95);
+  }
+  .flako-liquid-fill.is-resting {
+    animation: flakoLiquidFlow 1.35s linear infinite, flakoLiquidPulse 1.1s ease-in-out infinite;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.95);
+  }
+  .flako-liquid-fill.is-exhausted {
+    background-image:
+      linear-gradient(90deg, #9f1239 0%, #f43f5e 45%, #fb923c 80%, #f43f5e 100%),
+      radial-gradient(circle at 6px 6px, rgba(255,255,255,0.4) 1px, transparent 2px);
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);
+    animation: flakoLiquidFlow 2s linear infinite, flakoLiquidPulse 0.8s ease-in-out infinite;
+  }
+</style>
+<!-- FLAKO_LIQUID_CSS_END -->
+
 </head>
 <body>
 
@@ -4045,27 +4115,63 @@
         const len = Math.hypot(moveX, moveZ);
         if (len > 1) { moveX /= len; moveZ /= len; }
 
-        if (p.stamina == null) { p.stamina = 100; p.maxStamina = 100; p.staminaExhausted = false; }
+        if (p.stamina == null) { p.stamina = 100; p.maxStamina = 100; p.staminaExhausted = false; p.restTimer = 0; p.runToggle = false; }
       if (p.oxygen == null) { p.oxygen = 100; p.maxOxygen = 100; }
       const _hasAcc = !!window.FlakoHasAccount;
       const _isMoving = len > 0.08;
-      const _wantsRun = _hasAcc && _isMoving && (state.keys["ShiftLeft"] || state.keys["ShiftRight"] || !!p.mobileSprint);
-      if (p.staminaExhausted && p.stamina >= 18) p.staminaExhausted = false;
+      if (_isMoving) {
+        p.restTimer = 0;
+      } else {
+        p.restTimer = Math.min(3, (p.restTimer || 0) + dt);
+      }
+      const _isResting = !_isMoving && p.restTimer >= 0.45;
+      const _shiftHeld = !!(state.keys["ShiftLeft"] || state.keys["ShiftRight"]);
+      const _wantsRun = _hasAcc && _isMoving && (_shiftHeld || !!p.runToggle || !!p.mobileSprint);
+
+      if (p.staminaExhausted && p.stamina >= 22) p.staminaExhausted = false;
+
       if (_wantsRun && !p.staminaExhausted && p.stamina > 0) {
         p.isSprinting = true;
-        p.stamina = Math.max(0, p.stamina - 23 * dt);
-        if (p.stamina <= 0.1) { p.stamina = 0; p.staminaExhausted = true; p.isSprinting = false; }
+        p.stamina = Math.max(0, p.stamina - 21.5 * dt);
+        if (p.stamina <= 0.1) {
+          p.stamina = 0;
+          p.staminaExhausted = true;
+          p.isSprinting = false;
+          p.runToggle = false;
+        }
       } else {
         p.isSprinting = false;
-        p.stamina = Math.min(p.maxStamina, p.stamina + 7.2 * dt);
+        // Regeneracion diferenciada: lento al dejar de correr caminando, mas rapido al descansar quieto
+        const regenRate = _isResting ? 13.5 : (_isMoving ? 4.8 : 7.5);
+        p.stamina = Math.min(p.maxStamina, p.stamina + regenRate * dt);
       }
+
+      p.staminaState = p.staminaExhausted
+        ? "exhausted"
+        : (p.isSprinting
+            ? "running"
+            : (_isResting && p.stamina < p.maxStamina - 0.5
+                ? "resting"
+                : (_isMoving ? "walking" : "idle")));
+
       if (p.inWater || p.pos.y < -0.6) {
         p.oxygen = Math.max(0, p.oxygen - 12 * dt);
       } else {
         p.oxygen = Math.min(p.maxOxygen, p.oxygen + 18 * dt);
       }
-      const sprint = (_hasAcc && p.isSprinting) ? 1.58 : 1.0;
-      const speed = (state.mode === "LOBBY" ? 8.2 : 9.0) * sprint;
+
+      const sprint = (_hasAcc && p.isSprinting) ? 1.72 : 1.0;
+      const speed = (state.mode === "LOBBY" ? 7.2 : 8.0) * sprint;
+
+      // Sensacion real de aceleracion en camara al pasar de caminar a correr
+      if (typeof camera !== "undefined" && camera.isPerspectiveCamera) {
+        if (!camera.userData.baseFov) camera.userData.baseFov = camera.fov;
+        const targetFov = camera.userData.baseFov + ((_hasAcc && p.isSprinting) ? 7.5 : 0);
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
+          camera.updateProjectionMatrix();
+        }
+      }
       if (typeof updateAccountVitalsHUD === "function") updateAccountVitalsHUD();
 
         // Dirección en base al yaw de la cámara
@@ -4592,20 +4698,35 @@
               ${Array.from({ length: 7 }).map((_, i) => `<span data-o2="${i}" class="w-3.5 h-3.5 rounded-full border border-cyan-200/90 bg-gradient-to-br from-white/90 via-cyan-300 to-sky-500 shadow-[0_0_7px_rgba(56,189,248,0.85)] transition-all duration-200"></span>`).join("")}
             </div>
           </div>
-          <div class="space-y-1">
+          <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="w-28 h-2 rounded-full bg-slate-900/90 border border-blue-400/50 overflow-hidden shadow-inner">
-                <div id="hud-stamina-bar" class="h-full bg-gradient-to-r from-blue-600 via-blue-400 to-cyan-300 transition-all duration-75" style="width: 100%"></div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs leading-none" title="Líquido de Stamina">💧</span>
+                <div class="flako-liquid-tube">
+                  <div id="hud-stamina-bar" class="flako-liquid-fill" style="width: 100%"></div>
+                </div>
               </div>
-              <span id="hud-stamina-pct" class="text-[10px] font-mono font-bold text-blue-300">100%</span>
+              <span id="hud-stamina-pct" class="text-[10px] font-mono font-bold text-sky-300">100%</span>
             </div>
-            <div class="flex items-center justify-between text-[10px] font-extrabold tracking-wider">
-              <span id="hud-run-status" class="text-sky-300">🏃 CORRER [SHIFT]</span>
-              <span class="text-[9px] text-emerald-300/90 uppercase">Mejora Cuenta</span>
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-hud-run-toggle" type="button" title="Alternar entre Caminar y Correr (o mantén Shift)" class="px-2 py-0.5 rounded-md bg-slate-900/90 hover:bg-blue-950/90 border border-sky-400/50 text-[10px] font-extrabold tracking-wider text-sky-300 transition cursor-pointer">
+                <span id="hud-run-status">🚶 CAMINAR · [SHIFT] CORRER</span>
+              </button>
+              <span id="hud-stamina-regen-tag" class="text-[9px] font-bold uppercase text-cyan-300/90">Líquido listo</span>
             </div>
           </div>
         `;
         hpBox.appendChild(wrap);
+
+        const toggleBtn = document.getElementById("btn-hud-run-toggle");
+        if (toggleBtn) {
+          toggleBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            if (typeof state !== "undefined" && state.player && !state.player.staminaExhausted) {
+              state.player.runToggle = !state.player.runToggle;
+            }
+          });
+        }
       }
 
       const mob = document.getElementById("mobile-controls");
@@ -4613,20 +4734,15 @@
         const btn = document.createElement("button");
         btn.id = "btn-mobile-sprint";
         btn.type = "button";
-        btn.className = "hidden fixed bottom-36 left-5 z-40 px-3.5 py-2.5 rounded-2xl bg-blue-600/85 active:bg-blue-400 border-2 border-sky-300/80 text-white text-xs font-extrabold shadow-lg backdrop-blur select-none";
-        btn.innerHTML = "🏃 CORRER";
-        const setRun = (on, e) => {
-          if (e) e.preventDefault();
-          if (typeof state !== "undefined" && state.player) state.player.mobileSprint = on;
-          btn.classList.toggle("ring-2", on);
-          btn.classList.toggle("ring-cyan-300", on);
-        };
-        btn.addEventListener("touchstart", e => setRun(true, e), { passive: false });
-        btn.addEventListener("touchend", e => setRun(false, e), { passive: false });
-        btn.addEventListener("touchcancel", e => setRun(false, e), { passive: false });
-        btn.addEventListener("mousedown", e => setRun(true, e));
-        btn.addEventListener("mouseup", e => setRun(false, e));
-        btn.addEventListener("mouseleave", () => setRun(false));
+        btn.className = "hidden fixed bottom-36 left-5 z-40 px-3.5 py-2.5 rounded-2xl bg-slate-900/90 border-2 border-sky-400/80 text-sky-200 text-xs font-extrabold shadow-lg backdrop-blur select-none transition";
+        btn.innerHTML = "🚶 CAMINAR / 🏃 CORRER";
+        btn.addEventListener("click", e => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof state !== "undefined" && state.player && !state.player.staminaExhausted) {
+            state.player.runToggle = !state.player.runToggle;
+          }
+        });
         mob.appendChild(btn);
       }
 
@@ -4658,16 +4774,12 @@
           hpBox.classList.add("hidden");
         }
       }
-      if (vitals) {
-        vitals.classList.toggle("hidden", !(hasAcc && inGameOrLobby));
-      }
-      if (mobSprint) {
-        mobSprint.classList.toggle("hidden", !(hasAcc && inGameOrLobby));
-      }
+      if (vitals) vitals.classList.toggle("hidden", !(hasAcc && inGameOrLobby));
+      if (mobSprint) mobSprint.classList.toggle("hidden", !(hasAcc && inGameOrLobby));
 
       if (!hasAcc || !state.player) return;
 
-      // Actualizar 7 burbujas de oxigeno
+      // 7 burbujas de oxigeno
       const o2 = state.player.oxygen != null ? state.player.oxygen : 100;
       const filledBubbles = Math.ceil((o2 / 100) * 7);
       const bubs = document.querySelectorAll("#hud-oxygen-bubbles [data-o2]");
@@ -4677,29 +4789,63 @@
         b.style.transform = active ? "scale(1)" : "scale(0.68)";
       });
 
-      // Actualizar barra azul corta de stamina + estado de correr
+      // Capsula liquida azul de stamina + estados Caminar / Correr / Descansar
       const stam = state.player.stamina != null ? state.player.stamina : 100;
+      const st = state.player.staminaState || "idle";
       const sBar = document.getElementById("hud-stamina-bar");
       const sPct = document.getElementById("hud-stamina-pct");
       const rStat = document.getElementById("hud-run-status");
+      const rTag = document.getElementById("hud-stamina-regen-tag");
+
       if (sBar) {
         sBar.style.width = Math.max(0, Math.min(100, stam)) + "%";
-        sBar.className = "h-full transition-all duration-75 " + (state.player.staminaExhausted
-          ? "bg-gradient-to-r from-rose-500 to-amber-400"
-          : "bg-gradient-to-r from-blue-600 via-blue-400 to-cyan-300");
+        sBar.className = "flako-liquid-fill"
+          + (st === "running" ? " is-running" : "")
+          + (st === "resting" ? " is-resting" : "")
+          + (st === "exhausted" ? " is-exhausted" : "");
       }
       if (sPct) sPct.textContent = Math.round(stam) + "%";
-      if (rStat) {
-        if (state.player.staminaExhausted) {
-          rStat.textContent = "😮‍💨 CANSADO · RECARGANDO...";
-          rStat.className = "text-amber-300";
-        } else if (state.player.isSprinting) {
+
+      if (rStat && rTag) {
+        if (st === "exhausted") {
+          rStat.textContent = "😮‍💨 CANSADO · CAMINANDO";
+          rStat.className = "text-rose-300";
+          rTag.textContent = "💧 Descansa para recargar";
+          rTag.className = "text-[9px] font-bold uppercase text-amber-300";
+        } else if (st === "running") {
           rStat.textContent = "⚡ CORRIENDO (+VELOCIDAD)";
-          rStat.className = "text-cyan-300";
+          rStat.className = "text-cyan-200";
+          rTag.textContent = "💧 Gastando stamina";
+          rTag.className = "text-[9px] font-bold uppercase text-sky-300";
+        } else if (st === "resting") {
+          rStat.textContent = "💧 DESCANSANDO";
+          rStat.className = "text-sky-200";
+          rTag.textContent = "⬆ Regenerando rápido";
+          rTag.className = "text-[9px] font-bold uppercase text-emerald-300";
+        } else if (st === "walking") {
+          rStat.textContent = "🚶 CAMINANDO · [SHIFT] CORRER";
+          rStat.className = "text-slate-200";
+          rTag.textContent = stam < 99.5 ? "⬆ Recarga lenta" : "Líquido lleno";
+          rTag.className = "text-[9px] font-bold uppercase text-cyan-300/90";
         } else {
-          rStat.textContent = "🏃 CORRER [SHIFT]";
-          rStat.className = "text-sky-300";
+          rStat.textContent = state.player.runToggle ? "⚡ MODO CORRER ACTIVO" : "🚶 CAMINAR · [SHIFT] CORRER";
+          rStat.className = state.player.runToggle ? "text-cyan-300" : "text-sky-300";
+          rTag.textContent = stam < 99.5 ? "💧 Recuperando..." : "💧 Líquido lleno";
+          rTag.className = "text-[9px] font-bold uppercase text-emerald-300/90";
         }
+      }
+
+      if (mobSprint) {
+        const runningMode = !!(state.player.isSprinting || state.player.runToggle);
+        mobSprint.innerHTML = state.player.staminaExhausted
+          ? "😮‍💨 DESCANSA"
+          : (runningMode ? "⚡ CORRIENDO" : "🚶 CAMINANDO");
+        mobSprint.className = "fixed bottom-36 left-5 z-40 px-3.5 py-2.5 rounded-2xl border-2 text-xs font-extrabold shadow-lg backdrop-blur select-none transition "
+          + (state.player.staminaExhausted
+              ? "bg-rose-900/85 border-rose-400 text-rose-100"
+              : (runningMode
+                  ? "bg-blue-600/90 border-cyan-300 text-white ring-2 ring-cyan-300/70"
+                  : "bg-slate-900/90 border-sky-400/70 text-sky-200"));
       }
     }
 
