@@ -271,6 +271,48 @@
 </style>
 <!-- FLAKO_LIQUID_CSS_END -->
 
+/* FLAKO_MOBS_MAPS_CSS_START */
+<style id="flako-mobs-maps-css">
+  #flako-grenade-hud {
+    position: fixed;
+    right: 16px;
+    bottom: 92px;
+    z-index: 42;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 14px;
+    background: rgba(9, 13, 28, 0.88);
+    border: 1.5px solid rgba(251, 146, 60, 0.72);
+    box-shadow: 0 0 18px rgba(249, 115, 22, 0.28);
+    backdrop-filter: blur(8px);
+    color: #ffedd5;
+    font-size: 12px;
+    font-weight: 800;
+    user-select: none;
+  }
+  #flako-grenade-hud .g-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    color: #fb923c;
+  }
+  #btn-throw-grenade {
+    padding: 4px 9px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #ea580c, #dc2626);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid rgba(254, 215, 170, 0.5);
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  #btn-throw-grenade:hover { filter: brightness(1.15); }
+  #btn-throw-grenade:active { transform: scale(0.94); }
+</style>
+<!-- FLAKO_MOBS_MAPS_CSS_END -->
+
 </head>
 <body>
 
@@ -2546,7 +2588,7 @@
          H. CONSTRUCCIÓN DE ESCENAS (MENÚ, LOBBY 3D Y 3 ESCENARIOS)
       =========================================================== */
       function clearWorld() {
-      /* FLAKO_LOBBY_CLR_START */ state.lobbyFx = null; const _eb = document.getElementById("flako-eagle-banner"); if (_eb) _eb.classList.add("hidden"); /* FLAKO_LOBBY_CLR_END */
+      /* FLAKO_LOBBY_CLR_START */ const _gh = document.getElementById("flako-grenade-hud"); if (_gh) _gh.classList.add("hidden"); state.lobbyFx = null; const _eb = document.getElementById("flako-eagle-banner"); if (_eb) _eb.classList.add("hidden"); /* FLAKO_LOBBY_CLR_END */
         while (worldGroup.children.length) {
           const obj = worldGroup.children[0];
           worldGroup.remove(obj);
@@ -4475,6 +4517,7 @@
 
         // Generar los 7 MONSTRUOS (Flako + Mod 1..5 + Mod 6)
         spawnSevenMonsters();
+      /* FLAKO_MOBS_MAPS_HOOKS_START */ if (typeof expandMapAndAddProps === "function") expandMapAndAddProps(); /* FLAKO_MOBS_MAPS_HOOKS_END */
 
         refreshEquippedWeaponVisuals();
         updateHUDMode();
@@ -4549,53 +4592,609 @@
       }
 
       /* --- GENERACIÓN DE LOS 7 MONSTRUOS --- */
-      function spawnSevenMonsters() {
-        const defs = [
-          { type: 'flako', name: 'FLAKO (JEFE)',        hp: 950, speed: 4.9, damage: 22, range: 3.4, height: 3.9, x: 0,   z: -24, boss: true,  color: '#ef4444' },
-          { type: 'mod1',  name: 'MOD 1 • Cabeza Grande', hp: 420, speed: 4.5, damage: 14, range: 18,  height: 3.9, x: -24, z: -12, boss: false, color: '#facc15' },
-          { type: 'mod2',  name: 'MOD 2 • Súper Lengua',  hp: 400, speed: 5.2, damage: 16, range: 8.5, height: 2.9, x: 24,  z: -12, boss: false, color: '#f43f5e' },
-          { type: 'mod3',  name: 'MOD 3 • Cabeza Cuadrada', hp: 440, speed: 4.8, damage: 15, range: 20, height: 3.8, x: -28, z: 8,   boss: false, color: '#22d3ee' },
-          { type: 'mod4',  name: 'MOD 4 • Estilo Chucky', hp: 360, speed: 6.3, damage: 13, range: 2.6, height: 1.9, x: 28,  z: 8,   boss: false, color: '#f97316' },
-          { type: 'mod5',  name: 'MOD 5 • Traje Elegante', hp: 460, speed: 6.0, damage: 18, range: 3.0, height: 3.1, x: -16, z: -28, boss: false, color: '#e2e8f0' },
-          { type: 'mod6',  name: 'MOD 6 • Sombra de Flako', hp: 430, speed: 5.7, damage: 15, range: 3.2, height: 3.3, x: 16,  z: -28, boss: false, color: '#c084fc' }
-        ];
+      /* FLAKO_MOBS_MAPS_JS_START */
+    const FLAKO_MOB_PROFILES = [
+      { key: "mob1", sprite: "assets/mobs/mob1.webp", label: "ONI HANNYA",        speed: 5.3, hp: 460, dmg: 18, pushForce: 10.5, scale: 3.15, tint: 0xe2e8f0, graveColor: 0x334155 },
+      { key: "mob2", sprite: "assets/mobs/mob2.webp", label: "HONGO CARNÍVORO",   speed: 2.9, hp: 620, dmg: 22, pushForce: 17.5, scale: 3.35, tint: 0xfca5a5, graveColor: 0x3f2e21 },
+      { key: "mob3", sprite: "assets/mobs/mob3.webp", label: "BESTIA CARNERO",    speed: 6.8, hp: 420, dmg: 19, pushForce: 16.0, scale: 3.25, tint: 0xfde68a, graveColor: 0x27272a },
+      { key: "mob4", label: "SAMURÁI MIL OJOS",  sprite: "assets/mobs/mob4.webp", speed: 4.6, hp: 480, dmg: 17, pushForce: 11.0, scale: 3.20, tint: 0xfef08a, graveColor: 0x1e293b },
+      { key: "mob5", sprite: "assets/mobs/mob5.webp", label: "OJO ESPIRAL",       speed: 3.2, hp: 560, dmg: 20, pushForce: 14.5, scale: 3.10, tint: 0xf1f5f9, graveColor: 0x18181b },
+      { key: "mob6", sprite: "assets/mobs/mob6.webp", label: "ESPONJA PESADILLA", speed: 7.4, hp: 390, dmg: 17, pushForce: 13.0, scale: 3.20, tint: 0xfef08a, graveColor: 0x3b3316 },
+      { key: "mob7", sprite: "assets/mobs/mob7.webp", label: "SONRISA VACÍA",     speed: 6.2, hp: 410, dmg: 18, pushForce: 12.0, scale: 3.15, tint: 0xe2e8f0, graveColor: 0x1f2937 }
+    ];
 
-        defs.forEach((d) => {
-          const mesh = createMonsterMesh(d.type);
-          mesh.position.set(d.x, 0, d.z);
-          worldGroup.add(mesh);
+    const __flakoMobTexCache = new Map();
+    function getPixelMobTexture(path) {
+      if (__flakoMobTexCache.has(path)) return __flakoMobTexCache.get(path);
+      const loader = new THREE.TextureLoader();
+      const tex = loader.load(path, (loaded) => {
+        loaded.magFilter = THREE.NearestFilter;
+        loaded.minFilter = THREE.NearestFilter;
+        loaded.generateMipmaps = false;
+        loaded.needsUpdate = true;
+      });
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      __flakoMobTexCache.set(path, tex);
+      return tex;
+    }
 
-          // Barra de vida flotante sobre el monstruo
-          const el = document.createElement('div');
-          el.className = 'world-label';
-          el.innerHTML = `
-            <div class="px-2.5 py-1 rounded-xl bg-black/80 border border-white/15 min-w-[110px]">
-              <div class="text-[10px] font-bold tracking-wide text-center truncate" style="color:${d.color}">${d.name}</div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
-                <div class="hp-fill h-full transition-all duration-100" style="width:100%; background:${d.color}"></div>
-              </div>
-            </div>`;
-          labelsLayer.appendChild(el);
+    function buildTombSpawner(x, z, graveHex) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
 
-          state.monsters.push({
-            ...d,
-            maxHp: d.hp,
-            mesh,
-            pos: new THREE.Vector3(d.x, 0, d.z),
-            alive: true,
-            attackCd: 1.0 + Math.random(),
-            specialCd: 3.0 + Math.random() * 2,
-            hasKnife: d.type === 'mod5',
-            tongueExtend: 0,
-            animPhase: Math.random() * 6,
-            hitFlash: 0,
-            labelEl: el,
-            hpFillEl: el.querySelector('.hp-fill')
-          });
+      const dirtMat = new THREE.MeshStandardMaterial({ color: 0x241911, roughness: 0.96, metalness: 0.04 });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: graveHex || 0x334155, roughness: 0.85, metalness: 0.25 });
+      const rimMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.65 });
+
+      // Monticulo de tierra removida alrededor de la tumba
+      const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.05, 0.26, 14), dirtMat);
+      mound.scale.set(1.15, 1, 1.35);
+      mound.position.y = 0.12;
+      g.add(mound);
+
+      // Borde de tumba en piedra
+      const border = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 2.7), stoneMat);
+      border.position.y = 0.14;
+      g.add(border);
+
+      // Lapida inclinada
+      const headstone = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 0.24), stoneMat);
+      headstone.position.set(0, 0.78, -1.05);
+      headstone.rotation.x = -0.14;
+      g.add(headstone);
+
+      const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.52, 24), rimMat);
+      glowRing.rotation.x = -Math.PI / 2;
+      glowRing.position.y = 0.04;
+      g.add(glowRing);
+
+      worldGroup.add(g);
+      return { group: g, headstone, glowRing, x, z };
+    }
+
+    function createPixelMobEntity(profile, isBoss, x, z) {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+
+      const tex = getPixelMobTexture(profile.sprite);
+      const spriteMat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.15,
+        color: profile.tint || 0xffffff
+      });
+      const sprite = new THREE.Sprite(spriteMat);
+      const sc = profile.scale * (isBoss ? 1.42 : 1.0);
+      sprite.scale.set(sc * 0.82, sc, 1);
+      // Anclado en su base para emerger desde abajo de la tierra
+      sprite.position.set(0, sc * 0.5, 0);
+      root.add(sprite);
+
+      // Sombra / aura bajo el sprite
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(sc * 0.36, 20),
+        new THREE.MeshBasicMaterial({
+          color: isBoss ? 0xef4444 : 0x090d16,
+          transparent: true,
+          opacity: isBoss ? 0.52 : 0.42,
+          depthWrite: false
+        })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.03;
+      root.add(shadow);
+
+      // Particulas de tierra al salir de la tumba
+      const dirtCount = 18;
+      const pPos = new Float32Array(dirtCount * 3);
+      const pVel = [];
+      for (let i = 0; i < dirtCount; i++) {
+        const ang = (i / dirtCount) * Math.PI * 2;
+        const rad = 0.35 + Math.random() * 0.9;
+        pPos[i * 3]     = Math.cos(ang) * rad;
+        pPos[i * 3 + 1] = 0.15 + Math.random() * 0.6;
+        pPos[i * 3 + 2] = Math.sin(ang) * rad;
+        pVel.push({
+          vx: Math.cos(ang) * (1.5 + Math.random() * 2.4),
+          vy: 2.6 + Math.random() * 3.5,
+          vz: Math.sin(ang) * (1.5 + Math.random() * 2.4)
         });
-
-        document.getElementById('hud-monsters-left').textContent = state.monsters.length;
       }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+      const dirtParticles = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0x5c3a21, size: 0.24, transparent: true, opacity: 0.92 })
+      );
+      root.add(dirtParticles);
+
+      const tomb = buildTombSpawner(x, z, profile.graveColor);
+      worldGroup.add(root);
+
+      const hpFinal = isBoss ? Math.round(profile.hp * 1.65) : profile.hp;
+      const spdFinal = isBoss ? profile.speed * 0.92 : profile.speed;
+
+      return {
+        mesh: root,
+        sprite,
+        shadow,
+        tomb,
+        dirtParticles,
+        dirtGeo: pGeo,
+        dirtVel: pVel,
+        emergeProgress: 0,
+        emerged: false,
+        baseSpriteY: sc * 0.5,
+        spriteHeight: sc,
+        pushForce: profile.pushForce * (isBoss ? 1.45 : 1.0),
+        hp: hpFinal,
+        maxHp: hpFinal,
+        speed: spdFinal,
+        damage: isBoss ? Math.round(profile.dmg * 1.35) : profile.dmg,
+        isBoss: !!isBoss,
+        name: profile.label,
+        mobKey: profile.key
+      };
+    }
+
+    function registerPushableProp(mesh, radius, mass, isLight) {
+      if (!state.pushableProps) state.pushableProps = [];
+      state.pushableProps.push({
+        mesh,
+        radius: radius || 0.75,
+        mass: mass || 1.0,
+        isLight: !!isLight,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rotVelX: 0,
+        rotVelZ: 0,
+        baseY: mesh.position.y
+      });
+    }
+
+    function expandMapAndAddProps() {
+      state.pushableProps = [];
+      state.grenadePickups = [];
+      state.thrownGrenades = [];
+      state.grenadeExplosions = [];
+      if (state.player && state.player.grenades == null) {
+        state.player.grenades = 2;
+      }
+
+      const mapKey = state.scenario || "terror";
+      const arenaRadius = mapKey === "ship" ? 68 : (mapKey === "campus" ? 92 : 96);
+      state.arenaBound = arenaRadius;
+
+      // Edificios / estructuras adicionales y objetos empujables distribuidos por el mapa ampliado
+      const bldgMatA = new THREE.MeshStandardMaterial({ color: 0x1e2538, roughness: 0.75, metalness: 0.25 });
+      const bldgMatB = new THREE.MeshStandardMaterial({ color: 0x29324a, roughness: 0.7, metalness: 0.3 });
+      const winMat = new THREE.MeshBasicMaterial({ color: mapKey === "terror" ? 0xf97316 : 0x38bdf8, transparent: true, opacity: 0.55 });
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.85, metalness: 0.1 });
+      const barrelMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.55, metalness: 0.45 });
+      const stonePropMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, metalness: 0.1 });
+
+      const extraBuildings = [
+        [-38, -34, 11, 13, 10], [ 38, -32, 12, 15, 11],
+        [-42,  18, 10, 11,  9], [ 42,  22, 13, 12, 10],
+        [  0, -56, 16, 10, 12], [-22, -66, 11, 11,  8],
+        [ 24, -64, 12, 10,  9], [-56,  -6, 10, 14, 11],
+        [ 56,  -8, 11, 13, 10], [  0,  58, 14, 10,  8]
+      ];
+
+      extraBuildings.forEach(([bx, bz, bw, bd, bh], idx) => {
+        if (Math.hypot(bx, bz) > arenaRadius - 8) return;
+        const g = new THREE.Group();
+        g.position.set(bx, 0, bz);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), idx % 2 === 0 ? bldgMatA : bldgMatB);
+        wall.position.y = bh * 0.5;
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        g.add(wall);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.6, 0.45, bd + 0.6), bldgMatB);
+        roof.position.y = bh + 0.22;
+        g.add(roof);
+
+        const win = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.55, 1.1, bd + 0.12), winMat);
+        win.position.y = bh * 0.62;
+        g.add(win);
+
+        worldGroup.add(g);
+        if (typeof addObstacle === "function") {
+          try { addObstacle(bx, bz, Math.max(bw, bd) * 0.52, bh); } catch (_) {}
+        }
+      });
+
+      // Objetos movibles / empujables en el camino (cajas, barriles, bloques de piedra)
+      const propSpots = [
+        [-8, 26], [8, 24], [-14, 12], [15, 10], [-6, -6], [7, -14],
+        [-20, -4], [21, -2], [-28, 14], [28, 12], [-18, -28], [19, -26],
+        [0, -28], [-32, -18], [33, -16], [12, 34], [-13, 36], [26, 28],
+        [-26, 30], [0, 14], [-10, -42], [11, -44], [-36, 4], [36, 6]
+      ];
+
+      propSpots.forEach(([px, pz], i) => {
+        if (Math.hypot(px, pz) > arenaRadius - 5) return;
+        const kind = i % 3;
+        let mesh, rad, mass, isLight;
+        if (kind === 0) {
+          rad = 0.72; mass = 1.0; isLight = true;
+          mesh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), crateMat);
+          mesh.position.set(px, 0.625, pz);
+        } else if (kind === 1) {
+          rad = 0.62; mass = 0.85; isLight = true;
+          mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.58, 1.35, 12), barrelMat);
+          mesh.position.set(px, 0.675, pz);
+        } else {
+          rad = 0.92; mass = 1.8; isLight = false;
+          mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.88, 0), stonePropMat);
+          mesh.position.set(px, 0.78, pz);
+        }
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        worldGroup.add(mesh);
+        registerPushableProp(mesh, rad, mass, isLight);
+      });
+
+      // Granadas coleccionables a lo largo del camino en los 3 mapas
+      const grenadeCoords = [
+        [-4, 30], [5, 18], [-11, 6], [10, -4], [-16, -18],
+        [14, -22], [0, -36], [-24, 8], [25, -12], [18, 20],
+        [-22, 24], [0, 4], [8, -32], [-9, -30]
+      ];
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.75 });
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const leverMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.8 });
+
+      grenadeCoords.forEach(([gx, gz], idx) => {
+        if (Math.hypot(gx, gz) > arenaRadius - 4) return;
+        const gGroup = new THREE.Group();
+        gGroup.position.set(gx, 0.65, gz);
+
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), bodyMat);
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 16), ringMat);
+        band.rotation.x = Math.PI / 2;
+        const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.08), leverMat);
+        spoon.position.set(0.24, 0.14, 0);
+        spoon.rotation.z = -0.35;
+
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(0.45, 0.58, 18),
+          new THREE.MeshBasicMaterial({ color: 0xfb923c, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+        );
+        halo.rotation.x = -Math.PI / 2;
+        halo.position.y = -0.58;
+
+        gGroup.add(sphere, band, spoon, halo);
+        worldGroup.add(gGroup);
+
+        state.grenadePickups.push({
+          mesh: gGroup,
+          x: gx,
+          z: gz,
+          collected: false,
+          phase: idx * 0.8
+        });
+      });
+
+      updateGrenadeHUD();
+    }
+
+    function updateGrenadeHUD() {
+      const hud = document.getElementById("flako-grenade-hud");
+      const cnt = document.getElementById("hud-grenade-count");
+      if (!hud || !cnt) return;
+      const active = (typeof state !== "undefined" && state.mode === "PLAYING");
+      hud.classList.toggle("hidden", !active);
+      if (active && state.player) {
+        cnt.textContent = String(state.player.grenades != null ? state.player.grenades : 0);
+      }
+    }
+
+    window.FlakoThrowGrenade = function () {
+      if (typeof state === "undefined" || state.mode !== "PLAYING" || !state.player) return;
+      const p = state.player;
+      if (!p.grenades || p.grenades <= 0) {
+        if (typeof showToast === "function") showToast("¡Sin granadas! Recoge las del camino.", 1800);
+        return;
+      }
+      p.grenades -= 1;
+      updateGrenadeHUD();
+
+      const yaw = p.yaw || 0;
+      const pitch = p.pitch || 0;
+      const dirX = -Math.sin(yaw) * Math.cos(pitch);
+      const dirY = Math.sin(pitch) + 0.34;
+      const dirZ = -Math.cos(yaw) * Math.cos(pitch);
+
+      const gMesh = new THREE.Group();
+      gMesh.position.set(p.pos.x - Math.sin(yaw) * 0.9, p.pos.y + 1.45, p.pos.z - Math.cos(yaw) * 0.9);
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.8 })
+      );
+      const fuse = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff5500 })
+      );
+      fuse.position.y = 0.28;
+      gMesh.add(core, fuse);
+      worldGroup.add(gMesh);
+
+      if (!state.thrownGrenades) state.thrownGrenades = [];
+      state.thrownGrenades.push({
+        mesh: gMesh,
+        fuse,
+        vx: dirX * 19.5,
+        vy: dirY * 14.5,
+        vz: dirZ * 19.5,
+        timer: 1.55
+      });
+    };
+
+    function detonateGrenadeAt(x, y, z) {
+      const blastRadius = 9.5;
+      const expGeo = new THREE.SphereGeometry(0.7, 16, 12);
+      const expMat = new THREE.MeshBasicMaterial({ color: 0xff7700, transparent: true, opacity: 0.92 });
+      const expMesh = new THREE.Mesh(expGeo, expMat);
+      expMesh.position.set(x, Math.max(0.5, y), z);
+      worldGroup.add(expMesh);
+      if (!state.grenadeExplosions) state.grenadeExplosions = [];
+      state.grenadeExplosions.push({ mesh: expMesh, mat: expMat, age: 0, maxAge: 0.42 });
+
+      // Dano y empuje a los mobs cercanos
+      if (Array.isArray(state.monsters)) {
+        for (let i = state.monsters.length - 1; i >= 0; i--) {
+          const m = state.monsters[i];
+          if (!m || !m.mesh) continue;
+          const dx = m.mesh.position.x - x;
+          const dz = m.mesh.position.z - z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < blastRadius) {
+            const falloff = 1 - (dist / blastRadius);
+            const dmg = Math.round(95 * falloff + 30);
+            m.hp -= dmg;
+            const nx = dist > 0.01 ? dx / dist : 0;
+            const nz = dist > 0.01 ? dz / dist : 1;
+            m.mesh.position.x += nx * 4.5 * falloff;
+            m.mesh.position.z += nz * 4.5 * falloff;
+            if (m.hp <= 0) {
+              worldGroup.remove(m.mesh);
+              if (m.tomb && m.tomb.group) worldGroup.remove(m.tomb.group);
+              if (m.hpEl && m.hpEl.parentNode) m.hpEl.parentNode.removeChild(m.hpEl);
+              state.monsters.splice(i, 1);
+              state.kills = (state.kills || 0) + 1;
+              const leftEl = document.getElementById("hud-monsters-left");
+              if (leftEl) leftEl.textContent = String(state.monsters.length);
+            }
+          }
+        }
+      }
+
+      // Lanzar objetos empujables cercanos por la onda expansiva
+      if (Array.isArray(state.pushableProps)) {
+        state.pushableProps.forEach(pr => {
+          const dx = pr.mesh.position.x - x;
+          const dz = pr.mesh.position.z - z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < blastRadius + 2 && dist > 0.001) {
+            const f = (1 - dist / (blastRadius + 2)) * 18.0 / pr.mass;
+            pr.vx += (dx / dist) * f;
+            pr.vz += (dz / dist) * f;
+            pr.vy += 6.5 / Math.sqrt(pr.mass);
+          }
+        });
+      }
+    }
+
+    function updatePropsAndGrenades(dt, elapsed) {
+      updateGrenadeHUD();
+
+      // Recoger granadas en el camino
+      if (Array.isArray(state.grenadePickups) && state.player) {
+        state.grenadePickups.forEach(gp => {
+          if (gp.collected || !gp.mesh) return;
+          gp.mesh.rotation.y += dt * 2.2;
+          gp.mesh.position.y = 0.65 + Math.sin(elapsed * 3.4 + gp.phase) * 0.14;
+          const d = Math.hypot(state.player.pos.x - gp.x, state.player.pos.z - gp.z);
+          if (d < 2.2) {
+            gp.collected = true;
+            worldGroup.remove(gp.mesh);
+            state.player.grenades = (state.player.grenades || 0) + 1;
+            updateGrenadeHUD();
+            if (typeof showToast === "function") {
+              showToast("💣 ¡Granada recogida! (Total: " + state.player.grenades + ") — Pulsa [G] para lanzar", 2000);
+            }
+          }
+        });
+      }
+
+      // Actualizar granadas lanzadas
+      if (Array.isArray(state.thrownGrenades)) {
+        for (let i = state.thrownGrenades.length - 1; i >= 0; i--) {
+          const tg = state.thrownGrenades[i];
+          tg.timer -= dt;
+          tg.vy -= 24.0 * dt;
+          tg.mesh.position.x += tg.vx * dt;
+          tg.mesh.position.y += tg.vy * dt;
+          tg.mesh.position.z += tg.vz * dt;
+          tg.mesh.rotation.x += dt * 11;
+          tg.mesh.rotation.z += dt * 8;
+          if (tg.fuse) tg.fuse.scale.setScalar(1 + Math.sin(elapsed * 35) * 0.35);
+
+          if (tg.mesh.position.y < 0.28) {
+            tg.mesh.position.y = 0.28;
+            tg.vy = Math.abs(tg.vy) * 0.38;
+            tg.vx *= 0.65;
+            tg.vz *= 0.65;
+          }
+          if (tg.timer <= 0) {
+            detonateGrenadeAt(tg.mesh.position.x, tg.mesh.position.y, tg.mesh.position.z);
+            worldGroup.remove(tg.mesh);
+            state.thrownGrenades.splice(i, 1);
+          }
+        }
+      }
+
+      // Expansiones visuales de granadas
+      if (Array.isArray(state.grenadeExplosions)) {
+        for (let i = state.grenadeExplosions.length - 1; i >= 0; i--) {
+          const ex = state.grenadeExplosions[i];
+          ex.age += dt;
+          const p = Math.min(1, ex.age / ex.maxAge);
+          ex.mesh.scale.setScalar(1 + p * 11);
+          ex.mat.opacity = 0.9 * (1 - p);
+          if (ex.age >= ex.maxAge) {
+            worldGroup.remove(ex.mesh);
+            state.grenadeExplosions.splice(i, 1);
+          }
+        }
+      }
+
+      // Fisica de objetos empujables
+      if (Array.isArray(state.pushableProps)) {
+        const bound = (state.arenaBound || 90) - 2;
+        state.pushableProps.forEach(pr => {
+          const m = pr.mesh;
+          if (Math.abs(pr.vx) > 0.02 || Math.abs(pr.vz) > 0.02 || Math.abs(pr.vy) > 0.02 || m.position.y > pr.baseY + 0.01) {
+            m.position.x += pr.vx * dt;
+            m.position.z += pr.vz * dt;
+            pr.vy -= 22.0 * dt;
+            m.position.y += pr.vy * dt;
+            m.rotation.x += pr.rotVelX * dt;
+            m.rotation.z += pr.rotVelZ * dt;
+
+            if (m.position.y <= pr.baseY) {
+              m.position.y = pr.baseY;
+              if (Math.abs(pr.vy) > 1.8) {
+                pr.vy = -pr.vy * 0.28;
+              } else {
+                pr.vy = 0;
+              }
+              pr.vx *= Math.pow(0.08, dt);
+              pr.vz *= Math.pow(0.08, dt);
+              pr.rotVelX *= Math.pow(0.06, dt);
+              pr.rotVelZ *= Math.pow(0.06, dt);
+            }
+
+            const distC = Math.hypot(m.position.x, m.position.z);
+            if (distC > bound) {
+              const nx = m.position.x / distC;
+              const nz = m.position.z / distC;
+              m.position.x = nx * bound;
+              m.position.z = nz * bound;
+              pr.vx *= -0.35;
+              pr.vz *= -0.35;
+            }
+          }
+        });
+      }
+    }
+
+    function animateMobsAndPushObjects(dt, elapsed) {
+      updatePropsAndGrenades(dt, elapsed);
+      if (!Array.isArray(state.monsters)) return;
+
+      const props = Array.isArray(state.pushableProps) ? state.pushableProps : [];
+
+      state.monsters.forEach((mob, idx) => {
+        if (!mob || !mob.mesh || !mob.sprite) return;
+
+        // 1. Aparicion desde la tumba / tierra
+        if (!mob.emerged) {
+          mob.emergeProgress = Math.min(1, (mob.emergeProgress || 0) + dt * 0.62);
+          const ep = mob.emergeProgress;
+          const easeOut = 1 - Math.pow(1 - ep, 2.4);
+
+          mob.sprite.scale.y = Math.max(0.05, mob.spriteHeight * easeOut);
+          mob.sprite.position.y = mob.sprite.scale.y * 0.5;
+
+          if (mob.tomb && mob.tomb.headstone) {
+            mob.tomb.headstone.rotation.x = -0.14 - Math.sin(ep * Math.PI) * 0.35;
+          }
+          if (mob.dirtGeo) {
+            const posAttr = mob.dirtGeo.attributes.position;
+            for (let k = 0; k < posAttr.count; k++) {
+              const v = mob.dirtVel[k];
+              const px = posAttr.getX(k) + v.vx * dt;
+              const pz = posAttr.getZ(k) + v.vz * dt;
+              let py = posAttr.getY(k) + v.vy * dt;
+              v.vy -= 9.8 * dt;
+              if (py < 0.05) { py = 0.05; v.vy = Math.abs(v.vy) * 0.3; }
+              posAttr.setXYZ(k, px, py, pz);
+            }
+            posAttr.needsUpdate = true;
+          }
+
+          if (ep >= 1) {
+            mob.emerged = true;
+            mob.sprite.scale.y = mob.spriteHeight;
+            mob.sprite.position.y = mob.baseSpriteY;
+            if (mob.dirtParticles) mob.dirtParticles.visible = false;
+            if (mob.tomb && mob.tomb.glowRing) mob.tomb.glowRing.visible = false;
+          }
+        } else {
+          // Respiracion / paso sutil de sprite pixelado
+          const bob = Math.sin(elapsed * (3.5 + mob.speed * 0.6) + idx) * 0.07;
+          mob.sprite.position.y = mob.baseSpriteY + bob;
+        }
+
+        // 2. Empujar objetos que se crucen en su camino
+        const mx = mob.mesh.position.x;
+        const mz = mob.mesh.position.z;
+        const mobRad = mob.isBoss ? 1.85 : 1.35;
+
+        for (let p = 0; p < props.length; p++) {
+          const pr = props[p];
+          const dx = pr.mesh.position.x - mx;
+          const dz = pr.mesh.position.z - mz;
+          const dist = Math.hypot(dx, dz);
+          const minDist = mobRad + pr.radius;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            const overlap = minDist - dist;
+            pr.mesh.position.x += nx * overlap;
+            pr.mesh.position.z += nz * overlap;
+            const pushImpulse = (mob.pushForce || 12) * (mob.speed / 4.5) / pr.mass;
+            pr.vx += nx * pushImpulse * 0.65;
+            pr.vz += nz * pushImpulse * 0.65;
+            if (pr.isLight || mob.speed > 5.5) {
+              pr.vy = Math.max(pr.vy, 2.2 * Math.min(2.2, mob.speed / 4.5));
+              pr.rotVelX = nz * 6.5;
+              pr.rotVelZ = -nx * 6.5;
+            }
+          }
+        }
+      });
+    }
+    /* FLAKO_MOBS_MAPS_JS_END */
+    function spawnSevenMonsters() {
+      state.monsters = [];
+      const coords = [
+        [  0, -34], [-22, -20], [ 22, -20], [-28,   8],
+        [ 28,   8], [-16,  28], [ 16,  28]
+      ];
+      FLAKO_MOB_PROFILES.forEach((prof, idx) => {
+        const isBoss = (idx === 0);
+        const [cx, cz] = coords[idx] || [idx * 6 - 18, -16];
+        const ent = createPixelMobEntity(prof, isBoss, cx, cz);
+
+        const el = document.createElement("div");
+        el.className = "world-label";
+        el.innerHTML = `<div class="lbl-name">${isBoss ? "👑 FLAK0 • " : ""}${prof.label}</div><div class="lbl-hp"><div class="hp-fill" style="width:100%"></div></div>`;
+        labelsLayer.appendChild(el);
+        ent.el = el;
+        ent.hpFillEl = el.querySelector(".hp-fill");
+        state.monsters.push(ent);
+      });
+      const leftEl = document.getElementById("hud-monsters-left");
+      if (leftEl) leftEl.textContent = String(state.monsters.length);
+    }
 
       /* ==========================================================
          I. COMBATE, PROYECTILES, EFECTOS Y CAÑONES DE LA TORRE
@@ -6382,6 +6981,7 @@
 
           if (state.mode === 'LOBBY') {
             updateLobbyPortals(dt, elapsed);
+      /* FLAKO_MOBS_MAPS_HOOKS_START */ if (typeof animateMobsAndPushObjects === "function") animateMobsAndPushObjects(dt, elapsed); /* FLAKO_MOBS_MAPS_HOOKS_END */
           } else if (state.mode === 'PLAYING') {
             state.matchTime += dt;
             updateMonsters(dt);
@@ -7674,6 +8274,38 @@
 })();
 </script>
 <!-- FLAKO_AVATAR_UI_END -->
+
+<!-- FLAKO_GRENADE_UI_START -->
+<div id="flako-grenade-hud" class="hidden">
+  <span>💣 GRANADAS</span>
+  <span id="hud-grenade-count" class="g-count">0</span>
+  <button id="btn-throw-grenade" type="button" title="Lanzar granada (Tecla G)">LANZAR [G]</button>
+</div>
+<script>
+(function initGrenadeControls() {
+  function throwNow(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (typeof window.FlakoThrowGrenade === "function") {
+      window.FlakoThrowGrenade();
+    }
+  }
+  const btn = document.getElementById("btn-throw-grenade");
+  if (btn) btn.addEventListener("click", throwNow);
+
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "KeyG" && !e.repeat) {
+      const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      if (typeof state !== "undefined" && state.mode === "PLAYING" && !state.modalOpen) {
+        if (typeof window.FlakoThrowGrenade === "function") {
+          window.FlakoThrowGrenade();
+        }
+      }
+    }
+  });
+})();
+</script>
+<!-- FLAKO_GRENADE_UI_END -->
 
 </body>
 </html>
