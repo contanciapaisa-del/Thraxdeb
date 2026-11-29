@@ -1173,143 +1173,573 @@
             con cabello en puntas, ojos pálidos semicerrados, camisa marrón
             rosáceo/taupe, chaleco negro, corbata negra, manos pálidas.
       =========================================================== */
-      function createPlayerRig() {
-        const root = new THREE.Group();
+      function createAvatarFaceTexture(gender) {
+      const isFemale = gender === "female";
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
 
-        const matBlack = new THREE.MeshStandardMaterial({ color: 0x0b0b0f, roughness: 0.72, metalness: 0.1 });
-        const matVest = new THREE.MeshStandardMaterial({ color: 0x121218, roughness: 0.55, metalness: 0.15 });
-        const matShirt = new THREE.MeshStandardMaterial({ color: 0xa27b6f, roughness: 0.78 }); // Camisa taupe/rosa apagado
-        const matSkin = new THREE.MeshStandardMaterial({ color: 0xd6d3cb, roughness: 0.65 });  // Cuello y manos pálidas
-        const matEye = new THREE.MeshBasicMaterial({ color: 0xebe7d8 }); // Ojos pálidos brillantes
+      // Piel celeste estilizada con sombreado suave
+      const bg = ctx.createLinearGradient(0, 0, 0, 256);
+      bg.addColorStop(0, "#9bd0ff");
+      bg.addColorStop(0.6, "#88c2fb");
+      bg.addColorStop(1, "#74b3f5");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 256, 256);
 
-        // Torso esbelto con chaleco negro
-        const torso = new THREE.Group();
-        torso.position.y = 1.16;
-        root.add(torso);
+      // Rubor sutil en mejillas
+      const drawBlush = (cx, cy) => {
+        const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+        rg.addColorStop(0, isFemale ? "rgba(244, 114, 182, 0.28)" : "rgba(96, 165, 250, 0.28)");
+        rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawBlush(68, 158);
+      drawBlush(188, 158);
 
-        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.56, 12), matVest);
-        chest.scale.set(1.18, 1, 0.68);
-        chest.castShadow = true;
-        torso.add(chest);
+      // Cejas expresivas
+      ctx.strokeStyle = isFemale ? "#0f172a" : "#4a2511";
+      ctx.lineWidth = isFemale ? 7 : 9;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(58, 92);
+      ctx.quadraticCurveTo(84, isFemale ? 80 : 84, 108, 92);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(148, 92);
+      ctx.quadraticCurveTo(172, isFemale ? 80 : 84, 198, 92);
+      ctx.stroke();
 
-        // Cuello camisa + corbata negra
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.11, 10), matShirt);
-        collar.position.set(0, 0.30, 0.01);
-        torso.add(collar);
+      // Ojos pulidos con brillo
+      const drawEye = (cx, cy, isLeft) => {
+        const rx = isFemale ? 21 : 17;
+        const ry = isFemale ? 24 : 20;
+        // Esclerotica blanca
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Iris oscuro / castano profundo
+        ctx.fillStyle = isFemale ? "#1e1b2e" : "#2e1a12";
+        ctx.beginPath();
+        ctx.ellipse(cx + (isLeft ? 2 : -2), cy + 1, rx * 0.72, ry * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Pupila
+        ctx.fillStyle = "#090a0f";
+        ctx.beginPath();
+        ctx.ellipse(cx + (isLeft ? 2 : -2), cy + 2, rx * 0.42, ry * 0.46, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Brillos especulares
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(cx - 5, cy - 7, isFemale ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx + 6, cy + 7, isFemale ? 3.2 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Contorno superior y pestanas
+        ctx.strokeStyle = "#0b0f19";
+        ctx.lineWidth = isFemale ? 6 : 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rx, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+        if (isFemale) {
+          const dir = isLeft ? -1 : 1;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(cx + dir * (rx - 2), cy - 8);
+          ctx.lineTo(cx + dir * (rx + 10), cy - 16);
+          ctx.moveTo(cx + dir * (rx - 1), cy - 1);
+          ctx.lineTo(cx + dir * (rx + 9), cy - 6);
+          ctx.stroke();
+        }
+      };
+      drawEye(84, 128, true);
+      drawEye(172, 128, false);
 
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.14, 10), matSkin);
-        neck.position.set(0, 0.36, 0);
-        torso.add(neck);
+      // Nariz estilizada
+      ctx.strokeStyle = "#3b82c4";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(128, 138);
+      ctx.quadraticCurveTo(135, 152, 126, 158);
+      ctx.stroke();
 
-        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.03), matBlack);
-        tie.position.set(0, 0.11, 0.175);
-        torso.add(tie);
-
-        // Cabeza sombría negra estilizada
-        const headGroup = new THREE.Group();
-        headGroup.position.set(0, 0.52, 0);
-        torso.add(headGroup);
-
-        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 14), matBlack);
-        skull.scale.set(0.92, 1.12, 0.96);
-        skull.castShadow = true;
-        headGroup.add(skull);
-
-        // Cabello negro puntiagudo hacia arriba/atrás como la imagen
-        const spikeConfigs = [
-          [0, 0.21, -0.02, 0.11, 0.18, -0.25, 0],
-          [-0.08, 0.19, -0.04, 0.08, 0.16, -0.2, 0.25],
-          [0.08, 0.19, -0.04, 0.08, 0.16, -0.2, -0.25],
-          [0.03, 0.16, -0.11, 0.09, 0.17, -0.55, -0.1],
-          [-0.05, 0.14, -0.12, 0.08, 0.15, -0.6, 0.15]
+      // Pecas iconicas del avatar femenino
+      if (isFemale) {
+        ctx.fillStyle = "#2b6cb0";
+        const freckles = [
+          [56, 156], [68, 162], [79, 155], [63, 170], [88, 164],
+          [168, 164], [177, 155], [188, 162], [200, 156], [193, 170],
+          [116, 155], [140, 155]
         ];
-        spikeConfigs.forEach(([x, y, z, r, h, rx, rz]) => {
-          const sp = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), matBlack);
-          sp.position.set(x, y, z);
-          sp.rotation.set(rx, 0, rz);
-          headGroup.add(sp);
+        freckles.forEach(([fx, fy]) => {
+          ctx.beginPath();
+          ctx.arc(fx, fy, 3.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Sonrisa
+      ctx.strokeStyle = isFemale ? "#be185d" : "#1e3a5f";
+      ctx.lineWidth = isFemale ? 5.5 : 5;
+      ctx.beginPath();
+      ctx.moveTo(106, 186);
+      ctx.quadraticCurveTo(128, isFemale ? 202 : 204, 150, 186);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createPoloFrontTexture(gender) {
+      const isFemale = gender === "female";
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+
+      // Polo blanco pulido
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.75, "#f1f5f9");
+      g.addColorStop(1, "#e2e8f0");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Pliegues sutiles de tela
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(32, 180); ctx.lineTo(72, 198);
+      ctx.moveTo(224, 180); ctx.lineTo(184, 198);
+      ctx.stroke();
+
+      // Tapeta central del cuello polo
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(114, 0, 28, 108);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(114, 0, 28, 108);
+
+      // Dos botones del polo
+      [48, 82].forEach(by => {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.arc(128, by, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      // Tirantes de mochila en los hombros
+      ctx.fillStyle = "#18181b";
+      const strapW = isFemale ? 20 : 28;
+      ctx.fillRect(18, 0, strapW, isFemale ? 110 : 175);
+      ctx.fillRect(256 - 18 - strapW, 0, strapW, isFemale ? 110 : 175);
+      ctx.strokeStyle = "#3f3f46";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 0, strapW, isFemale ? 110 : 175);
+      ctx.strokeRect(256 - 18 - strapW, 0, strapW, isFemale ? 110 : 175);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function populatePlayerRig(root, gender) {
+      while (root.children.length) root.remove(root.children[0]);
+      const isFemale = gender === "female";
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x8cc6fb, roughness: 0.55, metalness: 0.04 });
+      const poloMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65, metalness: 0.02 });
+      const poloFrontMat = new THREE.MeshStandardMaterial({ map: createPoloFrontTexture(gender), roughness: 0.62, metalness: 0.02 });
+      const collarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1b1d26, roughness: 0.85, metalness: 0.05 });
+      const pocketMat = new THREE.MeshStandardMaterial({ color: 0x252836, roughness: 0.82 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x101218, roughness: 0.45, metalness: 0.18 });
+      const soleMat = new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.9 });
+      const laceMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+      const bagMat = new THREE.MeshStandardMaterial({ color: 0x181920, roughness: 0.72, metalness: 0.08 });
+      const zipMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
+      const capBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d74d8, roughness: 0.52, metalness: 0.05 });
+      const capDarkMat = new THREE.MeshStandardMaterial({ color: 0x124e96, roughness: 0.6 });
+      const goldPinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.25 });
+      const brownHairMat = new THREE.MeshStandardMaterial({ color: 0x6b3416, roughness: 0.8 });
+      const blackHairMat = new THREE.MeshStandardMaterial({ color: 0x11131c, roughness: 0.55, metalness: 0.12 });
+
+      // --- TORSO ---
+      const torso = new THREE.Group();
+      torso.position.y = 1.16;
+      root.add(torso);
+
+      const torsoW = isFemale ? 0.50 : 0.58;
+      const torsoH = 0.66;
+      const torsoD = isFemale ? 0.27 : 0.31;
+      const chestMats = [poloMat, poloMat, poloMat, poloMat, poloFrontMat, poloMat];
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoD), chestMats);
+      chest.position.y = 0.02;
+      chest.castShadow = true;
+      torso.add(chest);
+
+      // Silueta estilizada de cintura/cadera
+      const waist = new THREE.Mesh(new THREE.BoxGeometry(torsoW * (isFemale ? 0.96 : 0.98), 0.12, torsoD * 0.98), pantsMat);
+      waist.position.y = -0.35;
+      torso.add(waist);
+
+      // Cinturon discreto con hebilla metalica
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(torsoW * 0.99, 0.055, torsoD * 1.03), bootMat);
+      belt.position.y = -0.31;
+      torso.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.03), zipMat);
+      buckle.position.set(0, -0.31, torsoD * 0.52);
+      torso.add(buckle);
+
+      // Cuello polo doblado + cuello celeste
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.14, 12), skinMat);
+      neck.position.y = 0.39;
+      torso.add(neck);
+
+      [-1, 1].forEach(side => {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.18), collarMat);
+        lapel.position.set(side * 0.11, 0.35, 0.04);
+        lapel.rotation.z = side * -0.28;
+        lapel.rotation.y = side * 0.22;
+        torso.add(lapel);
+      });
+      const backCollar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.085, 0.08), collarMat);
+      backCollar.position.set(0, 0.36, -0.10);
+      torso.add(backCollar);
+
+      // Mochila negra (completa en Masculino, compacta/estilizada en Femenino)
+      if (!isFemale) {
+        const bag = new THREE.Group();
+        bag.position.set(0, 0.03, -0.24);
+        const bagBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.22), bagMat);
+        bagBody.castShadow = true;
+        bag.add(bagBody);
+        const bagTop = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.44, 10), bagMat);
+        bagTop.rotation.z = Math.PI / 2;
+        bagTop.position.y = 0.27;
+        bag.add(bagTop);
+        const lowerPocket = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.08), pocketMat);
+        lowerPocket.position.set(0, -0.12, -0.13);
+        bag.add(lowerPocket);
+        const zipper = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.02), zipMat);
+        zipper.position.set(0, -0.02, -0.17);
+        bag.add(zipper);
+        torso.add(bag);
+      } else {
+        // Detalle de correas de hombro finas en espalda
+        [-0.17, 0.17].forEach(sx => {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.30), bagMat);
+          strap.position.set(sx, 0.18, 0);
+          torso.add(strap);
+        });
+      }
+
+      // --- CABEZA + EXPRESION + CABELLO / GORRA ---
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.56, 0);
+      torso.add(headGroup);
+
+      const faceTex = createAvatarFaceTexture(gender);
+      const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.5, metalness: 0.02 });
+      const headMats = [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat];
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.42), headMats);
+      skull.castShadow = true;
+      headGroup.add(skull);
+
+      // Orejas estilizadas
+      [-0.23, 0.23].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.08), skinMat);
+        ear.position.set(ex, -0.02, 0.0);
+        headGroup.add(ear);
+      });
+
+      if (!isFemale) {
+        // CABELLO CASTANO (flequillo, patillas y nuca bajo la gorra)
+        const bangsData = [
+          [-0.14, 0.12, 0.22, 0.11, 0.10, 0.06, 0.2],
+          [-0.04, 0.13, 0.225, 0.12, 0.11, 0.06, -0.12],
+          [ 0.07, 0.12, 0.225, 0.12, 0.10, 0.06, 0.18],
+          [ 0.16, 0.11, 0.215, 0.10, 0.10, 0.06, -0.22]
+        ];
+        bangsData.forEach(([x, y, z, w, h, d, rz]) => {
+          const tuft = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brownHairMat);
+          tuft.position.set(x, y, z);
+          tuft.rotation.z = rz;
+          headGroup.add(tuft);
+        });
+        [-0.225, 0.225].forEach(sx => {
+          const sideHair = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.24), brownHairMat);
+          sideHair.position.set(sx, 0.05, -0.04);
+          headGroup.add(sideHair);
+        });
+        const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.08), brownHairMat);
+        backHair.position.set(0, 0.02, -0.21);
+        headGroup.add(backHair);
+
+        // GORRA AZUL CON VISERA Y DETALLES DORADOS
+        const capCrown = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.19, 0.46), capBlueMat);
+        capCrown.position.set(0, 0.23, 0.0);
+        headGroup.add(capCrown);
+        const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.07, 0.38), capBlueMat);
+        capTop.position.set(0, 0.34, 0.0);
+        headGroup.add(capTop);
+        const capBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), capDarkMat);
+        capBtn.position.set(0, 0.38, 0.0);
+        headGroup.add(capBtn);
+        // Visera frontal
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.045, 0.24), capBlueMat);
+        visor.position.set(0, 0.16, 0.30);
+        visor.rotation.x = 0.09;
+        headGroup.add(visor);
+        const visorUnder = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.015, 0.22), capDarkMat);
+        visorUnder.position.set(0, 0.135, 0.29);
+        visorUnder.rotation.x = 0.09;
+        headGroup.add(visorUnder);
+        // Pines dorados de la gorra (como en la imagen de referencia)
+        [[-0.02, 0.24, 0.24], [0.13, 0.22, 0.24], [-0.245, 0.20, 0.08]].forEach(([px, py, pz]) => {
+          const pin = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.03), goldPinMat);
+          pin.position.set(px, py, pz);
+          headGroup.add(pin);
+        });
+      } else {
+        // CABELLO NEGRO LARGO Y ONDULADO EN CAPAS (Avatar Femenino)
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.14, 0.47), blackHairMat);
+        hairTop.position.set(0, 0.22, -0.01);
+        headGroup.add(hairTop);
+        const hairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.40), blackHairMat);
+        hairCrown.position.set(0, 0.30, -0.02);
+        headGroup.add(hairCrown);
+
+        // Flequillo partido enmarcando el rostro
+        const bangL = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.16, 0.07), blackHairMat);
+        bangL.position.set(-0.13, 0.14, 0.22);
+        bangL.rotation.z = 0.28;
+        headGroup.add(bangL);
+        const bangR = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.16, 0.07), blackHairMat);
+        bangR.position.set(0.13, 0.14, 0.22);
+        bangR.rotation.z = -0.28;
+        headGroup.add(bangR);
+
+        // Mechones laterales cayendo sobre los hombros
+        [-1, 1].forEach(side => {
+          const sideUpper = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.26), blackHairMat);
+          sideUpper.position.set(side * 0.25, 0.01, -0.02);
+          headGroup.add(sideUpper);
+          const sideWave = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.18), blackHairMat);
+          sideWave.position.set(side * 0.28, -0.28, 0.05);
+          sideWave.rotation.z = side * -0.14;
+          headGroup.add(sideWave);
+          const frontLock = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 0.10), blackHairMat);
+          frontLock.position.set(side * 0.21, -0.34, 0.14);
+          frontLock.rotation.z = side * 0.12;
+          headGroup.add(frontLock);
         });
 
-        // Dos ojos pálidos semicerrados (media luna con borde superior recto)
-        const eyeShape = new THREE.Shape();
-        eyeShape.moveTo(-0.042, 0.012);
-        eyeShape.lineTo(0.042, 0.012);
-        eyeShape.quadraticCurveTo(0.038, -0.032, 0, -0.035);
-        eyeShape.quadraticCurveTo(-0.038, -0.032, -0.042, 0.012);
-        const eyeGeo = new THREE.ShapeGeometry(eyeShape);
-
-        const leftEye = new THREE.Mesh(eyeGeo, matEye);
-        leftEye.position.set(-0.062, 0.015, 0.165);
-        leftEye.rotation.y = -0.18;
-        headGroup.add(leftEye);
-
-        const rightEye = new THREE.Mesh(eyeGeo, matEye);
-        rightEye.position.set(0.062, 0.015, 0.165);
-        rightEye.rotation.y = 0.18;
-        headGroup.add(rightEye);
-
-        // Brazos atléticos esbeltos con mangas de camisa taupe y manos pálidas
-        function makeArm(side) {
-          const pivot = new THREE.Group();
-          pivot.position.set(side * 0.30, 0.22, 0);
-
-          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.30, 10), matShirt);
-          upper.position.y = -0.14;
-          upper.castShadow = true;
-          pivot.add(upper);
-
-          const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.046, 0.28, 10), matShirt);
-          fore.position.set(0, -0.39, 0.04);
-          fore.rotation.x = -0.25;
-          fore.castShadow = true;
-          pivot.add(fore);
-
-          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 10), matSkin);
-          hand.scale.set(0.85, 1.15, 0.7);
-          hand.position.set(0, -0.54, 0.09);
-          pivot.add(hand);
-
-          return pivot;
-        }
-
-        const leftArm = makeArm(-1);
-        const rightArm = makeArm(1);
-        torso.add(leftArm, rightArm);
-
-        // Anclaje de arma 3ª persona en la mano derecha
-        const weaponMount = new THREE.Group();
-        weaponMount.position.set(0, -0.53, 0.16);
-        rightArm.add(weaponMount);
-
-        // Piernas estilizadas con pantalón negro
-        function makeLeg(side) {
-          const pivot = new THREE.Group();
-          pivot.position.set(side * 0.115, 0.88, 0);
-
-          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.44, 10), matBlack);
-          thigh.position.y = -0.22;
-          thigh.castShadow = true;
-          pivot.add(thigh);
-
-          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.052, 0.44, 10), matBlack);
-          shin.position.y = -0.64;
-          shin.castShadow = true;
-          pivot.add(shin);
-
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.23), matVest);
-          shoe.position.set(0, -0.85, 0.045);
-          pivot.add(shoe);
-
-          return pivot;
-        }
-
-        const leftLeg = makeLeg(-1);
-        const rightLeg = makeLeg(1);
-        root.add(leftLeg, rightLeg);
-
-        root.userData = { torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, weaponMount };
-        return root;
+        // Melena trasera larga y ondulada (espectacular en vista tercera persona)
+        const backUpper = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.14), blackHairMat);
+        backUpper.position.set(0, -0.02, -0.23);
+        headGroup.add(backUpper);
+        const backMid = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.36, 0.14), blackHairMat);
+        backMid.position.set(0, -0.36, -0.24);
+        backMid.rotation.x = 0.12;
+        headGroup.add(backMid);
+        const backLow = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.26, 0.11), blackHairMat);
+        backLow.position.set(0, -0.60, -0.22);
+        backLow.rotation.x = -0.08;
+        headGroup.add(backLow);
       }
+
+      // --- BRAZOS CON MANGA CORTA POLO + BOLSILLO EN MANGA ---
+      function makeArm(side) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * (isFemale ? 0.32 : 0.37), 0.27, 0);
+
+        const armW = isFemale ? 0.15 : 0.185;
+        // Manga corta blanca del polo
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(armW + 0.03, 0.25, armW + 0.03), poloMat);
+        sleeve.position.y = -0.10;
+        sleeve.castShadow = true;
+        pivot.add(sleeve);
+
+        // Bolsillo cuadrado en manga (izquierda en masculino, derecha en femenino)
+        if ((!isFemale && side === -1) || (isFemale && side === 1)) {
+          const slPocket = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.11, 0.10), collarMat);
+          slPocket.position.set(side * ((armW + 0.03) * 0.5 + 0.008), -0.12, 0.01);
+          pivot.add(slPocket);
+        }
+
+        // Antebrazo celeste
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(armW * 0.88, 0.30, armW * 0.88), skinMat);
+        forearm.position.y = -0.35;
+        forearm.castShadow = true;
+        pivot.add(forearm);
+
+        // Mano estilizada
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(armW * 0.86, 0.12, armW * 0.92), skinMat);
+        hand.position.y = -0.53;
+        pivot.add(hand);
+
+        return pivot;
+      }
+
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+      torso.add(leftArm, rightArm);
+
+      // Punto de agarre de armas (identico al original para compatibilidad 100%)
+      const weaponMount = new THREE.Group();
+      weaponMount.position.set(0, -0.53, 0.16);
+      rightArm.add(weaponMount);
+
+      // --- PIERNAS (PANTALON NEGRO + CARGO EN FEMENINO + BOTAS TACTICAS) ---
+      function makeLeg(side) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * (isFemale ? 0.135 : 0.155), 0.78, 0);
+
+        const legW = isFemale ? 0.19 : 0.22;
+        const legD = isFemale ? 0.21 : 0.24;
+
+        // Pierna de pantalon negro
+        const pant = new THREE.Mesh(new THREE.BoxGeometry(legW, 0.52, legD), pantsMat);
+        pant.position.y = -0.26;
+        pant.castShadow = true;
+        pivot.add(pant);
+
+        // Bolsillo cargo lateral en el muslo del avatar femenino
+        if (isFemale && side === 1) {
+          const cargo = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.15, 0.13), pocketMat);
+          cargo.position.set(legW * 0.5 + 0.015, -0.22, 0.0);
+          pivot.add(cargo);
+          const flap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.135), bootMat);
+          flap.position.set(legW * 0.5 + 0.018, -0.145, 0.0);
+          pivot.add(flap);
+        }
+
+        // Bota tactica negra (cana + empeine + suela + cordones)
+        const bootShaft = new THREE.Mesh(new THREE.BoxGeometry(legW + 0.02, 0.17, legD + 0.02), bootMat);
+        bootShaft.position.y = -0.59;
+        pivot.add(bootShaft);
+
+        const bootFoot = new THREE.Mesh(new THREE.BoxGeometry(legW + 0.03, 0.11, legD + 0.11), bootMat);
+        bootFoot.position.set(0, -0.69, 0.045);
+        pivot.add(bootFoot);
+
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(legW + 0.045, 0.045, legD + 0.125), soleMat);
+        sole.position.set(0, -0.7575, 0.045);
+        pivot.add(sole);
+
+        // Cordones frontales de la bota
+        [-0.55, -0.60, -0.65].forEach(ly => {
+          const lace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, 0.02), laceMat);
+          lace.position.set(0, ly, legD * 0.5 + 0.015);
+          pivot.add(lace);
+        });
+
+        return pivot;
+      }
+
+      const leftLeg = makeLeg(-1);
+      const rightLeg = makeLeg(1);
+      root.add(leftLeg, rightLeg);
+
+      root.userData = { torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, weaponMount, gender: isFemale ? "female" : "male" };
+      return root;
+    }
+
+    function getSavedAvatarGender() {
+      try {
+        const g = localStorage.getItem("flako_avatar_gender");
+        return g === "female" ? "female" : "male";
+      } catch (_) {
+        return "male";
+      }
+    }
+
+    function applyPlayerAvatar(gender) {
+      const g = gender === "female" ? "female" : "male";
+      try { localStorage.setItem("flako_avatar_gender", g); } catch (_) {}
+      if (typeof playerRig !== "undefined" && playerRig) {
+        populatePlayerRig(playerRig, g);
+        if (typeof refreshEquippedWeaponVisuals === "function") {
+          try { refreshEquippedWeaponVisuals(); } catch (_) {}
+        }
+      }
+      if (typeof updateAvatarModalUI === "function") updateAvatarModalUI(g);
+      return g;
+    }
+
+    function updateAvatarModalUI(selectedGender) {
+      const g = selectedGender || getSavedAvatarGender();
+      const cM = document.getElementById("btn-pick-avatar-male");
+      const cF = document.getElementById("btn-pick-avatar-female");
+      if (cM) {
+        cM.classList.toggle("border-sky-400", g === "male");
+        cM.classList.toggle("bg-sky-500/15", g === "male");
+        cM.classList.toggle("ring-2", g === "male");
+        cM.classList.toggle("ring-sky-400/70", g === "male");
+        cM.classList.toggle("border-slate-700", g !== "male");
+      }
+      if (cF) {
+        cF.classList.toggle("border-pink-400", g === "female");
+        cF.classList.toggle("bg-pink-500/15", g === "female");
+        cF.classList.toggle("ring-2", g === "female");
+        cF.classList.toggle("ring-pink-400/70", g === "female");
+        cF.classList.toggle("border-slate-700", g !== "female");
+      }
+    }
+
+    function openAvatarSelector() {
+      const m = document.getElementById("modal-avatar-select");
+      if (!m) return;
+      updateAvatarModalUI(getSavedAvatarGender());
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      if (typeof state !== "undefined") state.modalOpen = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (typeof updatePointerLockBanner === "function") updatePointerLockBanner();
+    }
+
+    function closeAvatarSelector() {
+      const m = document.getElementById("modal-avatar-select");
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      window.__flakoAvatarPrompted = true;
+      if (typeof state !== "undefined") state.modalOpen = false;
+      if (typeof updatePointerLockBanner === "function") updatePointerLockBanner();
+    }
+
+    function promptAvatarOnLobbyEntry() {
+      if (window.__flakoAvatarPrompted) return;
+      setTimeout(() => {
+        if (!window.__flakoAvatarPrompted && typeof state !== "undefined" && state.mode === "LOBBY") {
+          openAvatarSelector();
+        }
+      }, 220);
+    }
+
+    window.FlakoAvatar = {
+      set: applyPlayerAvatar,
+      get: getSavedAvatarGender,
+      openModal: openAvatarSelector,
+      closeModal: closeAvatarSelector
+    };
+
+    function createPlayerRig(gender) {
+      const root = new THREE.Group();
+      populatePlayerRig(root, gender || getSavedAvatarGender());
+      return root;
+    }
 
       // Constructor de modelos 3D para las 5 armas
       function buildWeaponMesh(weaponId) {
@@ -1974,6 +2404,7 @@
       /* FLAKO_LOBBY_CALL_START */
       enhanceLobbyEnvironment({ hallRadius, platformR, platformY, platformZ });
       /* FLAKO_LOBBY_CALL_END */
+      /* FLAKO_AVATAR_LOBBY_START */ if (typeof promptAvatarOnLobbyEntry === "function") promptAvatarOnLobbyEntry(); /* FLAKO_AVATAR_LOBBY_END */
     }
 
       /* --- TORRE FINAL CON 2 CAÑONES ANIMADOS DE GRAN PODER --- */
@@ -6200,6 +6631,17 @@
         }
       });
       toolsMenu.addEventListener("click", e => e.stopPropagation());
+      /* FLAKO_AVATAR_TOOLS_START */
+      const btnAv = document.getElementById("btn-tool-avatar");
+      if (btnAv) btnAv.addEventListener("click", e => {
+        e.stopPropagation();
+        toolsMenu.classList.add("hidden");
+        if (document.pointerLockElement) document.exitPointerLock();
+        if (window.FlakoAvatar && window.FlakoAvatar.openModal) {
+          window.FlakoAvatar.openModal();
+        }
+      });
+      /* FLAKO_AVATAR_TOOLS_END */
       const btnSet = document.getElementById("btn-tool-settings");
       if (btnSet) btnSet.addEventListener("click", e => {
         e.stopPropagation();
@@ -6312,6 +6754,11 @@
     </button>
     <div id="flako-tools-menu" class="hidden absolute right-0 mt-2 w-52 rounded-xl bg-slate-950/95 border border-slate-700 shadow-2xl p-1.5 space-y-1 backdrop-blur">
       <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">Herramientas</div>
+      <!-- FLAKO_AVATAR_BTN_START -->
+      <button id="btn-tool-avatar" type="button" class="w-full text-left px-3 py-2 rounded-lg hover:bg-sky-600/30 text-sky-200 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+        <span>🎭</span><span>Avatar (♂️ / ♀️)</span>
+      </button>
+      <!-- FLAKO_AVATAR_BTN_END -->
       <button id="btn-tool-settings" type="button" class="w-full text-left px-3 py-2 rounded-lg hover:bg-indigo-600/30 text-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
         <span>⚙️</span><span>Configuración</span>
       </button>
@@ -6523,6 +6970,109 @@
   </button>
 </div>
 <!-- FLAKO_PRO_UI_END -->
+
+<!-- FLAKO_AVATAR_UI_START -->
+<div id="modal-avatar-select" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm select-none">
+  <div id="modal-avatar-card" class="w-full max-w-xl rounded-3xl bg-slate-900/95 border border-sky-400/40 shadow-[0_0_50px_rgba(14,165,233,0.28)] overflow-hidden">
+    <div class="px-6 pt-5 pb-4 bg-gradient-to-r from-slate-950 via-indigo-950/70 to-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Acaba con Flak0 · Avatares Pulidos</div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Elige tu Avatar (♂️ / ♀️)</h2>
+        <p class="text-xs text-slate-300 mt-0.5">Tu personaje 3D cambia en vivo al seleccionarlo. Puedes cambiarlo luego desde la tuerca.</p>
+      </div>
+      <button id="btn-close-avatar-modal" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold transition cursor-pointer">✕</button>
+    </div>
+
+    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- Tarjeta Masculino -->
+      <button id="btn-pick-avatar-male" type="button" class="group text-left p-4 rounded-2xl bg-slate-950/80 border-2 border-slate-700 hover:border-sky-400 transition cursor-pointer flex flex-col items-center">
+        <div class="w-24 h-24 rounded-2xl bg-gradient-to-b from-sky-900/50 to-slate-900 border border-sky-400/30 flex items-center justify-center overflow-hidden mb-3 shadow-inner">
+          <svg viewBox="0 0 32 32" class="w-20 h-20" shape-rendering="crispEdges">
+            <rect x="9" y="3" width="14" height="4" fill="#1d74d8"/>
+            <rect x="8" y="6" width="18" height="2" fill="#2563eb"/>
+            <rect x="19" y="4" width="2" height="2" fill="#fbbf24"/>
+            <rect x="9" y="8" width="14" height="3" fill="#6b3416"/>
+            <rect x="10" y="10" width="12" height="9" fill="#8cc6fb"/>
+            <rect x="12" y="13" width="2" height="2" fill="#1e1b2e"/>
+            <rect x="18" y="13" width="2" height="2" fill="#1e1b2e"/>
+            <rect x="14" y="17" width="4" height="1" fill="#1e3a5f"/>
+            <rect x="9" y="19" width="14" height="7" fill="#f8fafc"/>
+            <rect x="9" y="19" width="2" height="7" fill="#18181b"/>
+            <rect x="21" y="19" width="2" height="7" fill="#18181b"/>
+            <rect x="10" y="26" width="12" height="5" fill="#1b1d26"/>
+          </svg>
+        </div>
+        <div class="flex items-center gap-2 text-lg font-extrabold text-white">
+          <span class="text-sky-400 text-2xl">♂️</span>
+          <span>Masculino</span>
+        </div>
+        <p class="text-[11px] text-slate-400 text-center mt-1">Gorra azul con pines, polo blanco, mochila negra y botas tácticas.</p>
+      </button>
+
+      <!-- Tarjeta Femenino -->
+      <button id="btn-pick-avatar-female" type="button" class="group text-left p-4 rounded-2xl bg-slate-950/80 border-2 border-slate-700 hover:border-pink-400 transition cursor-pointer flex flex-col items-center">
+        <div class="w-24 h-24 rounded-2xl bg-gradient-to-b from-pink-900/40 to-slate-900 border border-pink-400/30 flex items-center justify-center overflow-hidden mb-3 shadow-inner">
+          <svg viewBox="0 0 32 32" class="w-20 h-20" shape-rendering="crispEdges">
+            <rect x="7" y="4" width="18" height="17" fill="#11131c"/>
+            <rect x="6" y="11" width="20" height="12" fill="#11131c"/>
+            <rect x="10" y="9" width="12" height="10" fill="#8cc6fb"/>
+            <rect x="10" y="8" width="4" height="3" fill="#11131c"/>
+            <rect x="18" y="8" width="4" height="3" fill="#11131c"/>
+            <rect x="12" y="12" width="2" height="3" fill="#1e1b2e"/>
+            <rect x="18" y="12" width="2" height="3" fill="#1e1b2e"/>
+            <rect x="11" y="15" width="1" height="1" fill="#2b6cb0"/>
+            <rect x="20" y="15" width="1" height="1" fill="#2b6cb0"/>
+            <rect x="14" y="17" width="4" height="1" fill="#be185d"/>
+            <rect x="10" y="19" width="12" height="7" fill="#f8fafc"/>
+            <rect x="10" y="26" width="12" height="5" fill="#1b1d26"/>
+          </svg>
+        </div>
+        <div class="flex items-center gap-2 text-lg font-extrabold text-white">
+          <span class="text-pink-400 text-2xl">♀️</span>
+          <span>Femenino</span>
+        </div>
+        <p class="text-[11px] text-slate-400 text-center mt-1">Cabello negro ondulado, pecas, polo blanco, cargo negro y botas.</p>
+      </button>
+    </div>
+
+    <div class="px-5 pb-5 flex items-center justify-end gap-3">
+      <button id="btn-confirm-avatar" type="button" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-sm font-extrabold shadow-lg transition active:scale-95 cursor-pointer">
+        ✓ Entrar al Lobby con este Avatar
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+(function bindAvatarSelectorUI() {
+  const modal = document.getElementById("modal-avatar-select");
+  const card = document.getElementById("modal-avatar-card");
+  if (!modal || !card) return;
+  modal.addEventListener("click", e => e.stopPropagation());
+  card.addEventListener("click", e => e.stopPropagation());
+
+  const pick = (g) => {
+    if (window.FlakoAvatar && window.FlakoAvatar.set) {
+      window.FlakoAvatar.set(g);
+    }
+  };
+  const bM = document.getElementById("btn-pick-avatar-male");
+  const bF = document.getElementById("btn-pick-avatar-female");
+  const bOk = document.getElementById("btn-confirm-avatar");
+  const bX = document.getElementById("btn-close-avatar-modal");
+
+  if (bM) bM.addEventListener("click", e => { e.stopPropagation(); pick("male"); });
+  if (bF) bF.addEventListener("click", e => { e.stopPropagation(); pick("female"); });
+  if (bOk) bOk.addEventListener("click", e => {
+    e.stopPropagation();
+    if (window.FlakoAvatar && window.FlakoAvatar.closeModal) window.FlakoAvatar.closeModal();
+  });
+  if (bX) bX.addEventListener("click", e => {
+    e.stopPropagation();
+    if (window.FlakoAvatar && window.FlakoAvatar.closeModal) window.FlakoAvatar.closeModal();
+  });
+})();
+</script>
+<!-- FLAKO_AVATAR_UI_END -->
 
 </body>
 </html>
