@@ -1176,559 +1176,723 @@
       function createAvatarFaceTexture(gender) {
       const isFemale = gender === "female";
       const c = document.createElement("canvas");
-      c.width = 32;
-      c.height = 32;
+      c.width = 512;
+      c.height = 512;
       const ctx = c.getContext("2d");
-      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 512, 512);
 
-      const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+      // Rubor suave en mejillas (fondo transparente para fundirse sin costuras con la cabeza 3D)
+      const drawBlush = (cx, cy) => {
+        const rg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 56);
+        rg.addColorStop(0, isFemale ? "rgba(244, 114, 182, 0.24)" : "rgba(59, 130, 246, 0.20)");
+        rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawBlush(148, 314);
+      drawBlush(364, 314);
 
-      // Base piel celeste estilizada con sombreado pixel-art
-      px(0, 0, 32, 32, "#8ec9ff");
-      px(0, 0, 32, 3, "#78b8f5");
-      px(0, 29, 32, 3, "#6aa8e8");
-      px(0, 0, 2, 32, "#74b4f0");
-      px(30, 0, 2, 32, "#74b4f0");
-      px(4, 5, 24, 3, "#a8d8ff");
-      px(11, 25, 10, 3, "#a8d8ff");
+      // Cejas expresivas
+      ctx.lineCap = "round";
+      ctx.strokeStyle = isFemale ? "#0e121d" : "#4e240e";
+      ctx.lineWidth = isFemale ? 11 : 15;
+      ctx.beginPath();
+      ctx.moveTo(120, isFemale ? 174 : 182);
+      ctx.quadraticCurveTo(170, isFemale ? 150 : 162, 218, isFemale ? 172 : 178);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(294, isFemale ? 172 : 178);
+      ctx.quadraticCurveTo(342, isFemale ? 150 : 162, 392, isFemale ? 174 : 182);
+      ctx.stroke();
 
-      // Rubor sutil en mejillas
-      px(4, 19, 5, 2, isFemale ? "#7eb9f2" : "#7cb7f0");
-      px(23, 19, 5, 2, isFemale ? "#7eb9f2" : "#7cb7f0");
+      // Ojos estilizados de alta nitidez
+      const drawEye = (cx, cy, isLeft) => {
+        const rx = isFemale ? 44 : 36;
+        const ry = isFemale ? 50 : 41;
 
-      if (!isFemale) {
-        // Cejas castanas definidas (Masculino)
-        px(6, 9, 6, 2, "#4a220e");
-        px(7, 8, 4, 1, "#6b3316");
-        px(20, 9, 6, 2, "#4a220e");
-        px(21, 8, 4, 1, "#6b3316");
+        // Sombra suave bajo parpado
+        ctx.fillStyle = "rgba(42, 93, 148, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 4, rx + 5, ry + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Ojos pixel-art expresivos
-        const drawMaleEye = (ex) => {
-          px(ex, 12, 5, 6, "#ffffff");
-          px(ex, 11, 5, 1, "#121826");
-          px(ex + 1, 12, 3, 6, "#2c170e");
-          px(ex + 2, 14, 2, 3, "#0d0a0c");
-          px(ex + 1, 13, 1, 2, "#ffffff");
-          px(ex + 3, 16, 1, 1, "#cbd5e1");
-          px(ex, 18, 5, 1, "#6aa8e8");
-        };
-        drawMaleEye(7);
-        drawMaleEye(20);
+        // Esclerotica blanca
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Nariz pixel
-        px(15, 17, 2, 3, "#5a9bd9");
-        px(16, 19, 2, 1, "#3b76b0");
+        // Iris profundo con degradado sutil
+        const ix = cx + (isLeft ? 3 : -3);
+        const iy = cy + 2;
+        const irx = rx * 0.68;
+        const iry = ry * 0.78;
+        const ig = ctx.createLinearGradient(ix, iy - iry, ix, iy + iry);
+        ig.addColorStop(0, isFemale ? "#15121e" : "#25120b");
+        ig.addColorStop(0.65, isFemale ? "#3b231b" : "#592c17");
+        ig.addColorStop(1, isFemale ? "#5e3828" : "#7c4223");
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.ellipse(ix, iy, irx, iry, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Sonrisa confiada
-        px(12, 23, 1, 1, "#16263d");
-        px(13, 24, 6, 1, "#16263d");
-        px(19, 23, 1, 1, "#16263d");
-        px(14, 25, 4, 1, "#6aa8e8");
-      } else {
-        // Cejas finas negras (Femenino)
-        px(6, 8, 6, 1, "#111521");
-        px(5, 9, 2, 1, "#111521");
-        px(20, 8, 6, 1, "#111521");
-        px(25, 9, 2, 1, "#111521");
+        // Pupila
+        ctx.fillStyle = "#08090e";
+        ctx.beginPath();
+        ctx.ellipse(ix, iy + 2, irx * 0.54, iry * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Ojos grandes con pestanas marcadas y doble brillo
-        const drawFemEye = (ex, isLeft) => {
-          px(ex, 11, 6, 7, "#ffffff");
-          px(ex - (isLeft ? 1 : 0), 10, 7, 2, "#0b0e17");
-          if (isLeft) {
-            px(ex - 2, 10, 2, 1, "#0b0e17");
-            px(ex - 1, 12, 1, 1, "#0b0e17");
-          } else {
-            px(ex + 6, 10, 2, 1, "#0b0e17");
-            px(ex + 6, 12, 1, 1, "#0b0e17");
-          }
-          px(ex + 1, 12, 4, 6, "#2a1612");
-          px(ex + 2, 13, 2, 4, "#0b0a10");
-          px(ex + 1, 12, 2, 2, "#ffffff");
-          px(ex + 4, 16, 1, 1, "#ffffff");
-          px(ex, 18, 6, 1, "#6aa8e8");
-        };
-        drawFemEye(6, true);
-        drawFemEye(20, false);
+        // Brillos especulares nitidos
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(ix - irx * 0.36, iy - iry * 0.34, isFemale ? 13 : 10, isFemale ? 15 : 11, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ix + irx * 0.34, iy + iry * 0.36, isFemale ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Nariz delicada
-        px(15, 17, 2, 2, "#5b9ad6");
-        px(16, 18, 1, 1, "#3b76b0");
+        // Linea de parpado superior + pestanas
+        ctx.strokeStyle = "#0a0d16";
+        ctx.lineWidth = isFemale ? 13 : 9;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 1, rx + 2, ry + 1, 0, Math.PI * 1.06, Math.PI * 1.94);
+        ctx.stroke();
 
-        // Pecas caracteristicas en mejillas y puente nasal
+        if (isFemale) {
+          const dir = isLeft ? -1 : 1;
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(cx + dir * (rx - 2), cy - 16);
+          ctx.lineTo(cx + dir * (rx + 22), cy - 30);
+          ctx.moveTo(cx + dir * (rx + 1), cy - 3);
+          ctx.lineTo(cx + dir * (rx + 18), cy - 11);
+          ctx.stroke();
+        }
+      };
+      drawEye(170, 248, true);
+      drawEye(342, 248, false);
+
+      // Sombra sutil bajo la nariz 3D
+      ctx.fillStyle = "rgba(42, 95, 152, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(256, 314, 14, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pecas caracteristicas del avatar femenino
+      if (isFemale) {
+        ctx.fillStyle = "#265c96";
         const freckles = [
-          [4, 19], [6, 20], [8, 19], [5, 21], [9, 21],
-          [13, 19], [18, 19],
-          [22, 21], [23, 19], [25, 20], [27, 19], [26, 21]
+          [116, 304, 5.2], [138, 314, 5.8], [160, 302, 5.0], [128, 326, 4.6], [176, 318, 4.8],
+          [222, 304, 4.2], [290, 304, 4.2],
+          [336, 318, 4.8], [352, 302, 5.0], [374, 314, 5.8], [396, 304, 5.2], [384, 326, 4.6]
         ];
-        freckles.forEach(([fx, fy]) => px(fx, fy, 1, 1, "#2a5d94"));
-
-        // Sonrisa rosada
-        px(12, 23, 1, 1, "#c24174");
-        px(13, 24, 6, 1, "#c24174");
-        px(19, 23, 1, 1, "#c24174");
-        px(14, 25, 4, 1, "#6aa8e8");
+        freckles.forEach(([fx, fy, fr]) => {
+          ctx.beginPath();
+          ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+          ctx.fill();
+        });
       }
 
+      // Sonrisa limpia y expresiva
+      ctx.strokeStyle = isFemale ? "#be2e68" : "#152c47";
+      ctx.lineWidth = isFemale ? 10 : 9.5;
+      ctx.beginPath();
+      ctx.moveTo(208, 366);
+      ctx.quadraticCurveTo(256, isFemale ? 396 : 400, 304, 366);
+      ctx.stroke();
+
+      // Sombra ligera bajo labio inferior
+      ctx.strokeStyle = "rgba(56, 118, 184, 0.40)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(234, 396);
+      ctx.quadraticCurveTo(256, 405, 278, 396);
+      ctx.stroke();
+
       const tex = new THREE.CanvasTexture(c);
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
       tex.needsUpdate = true;
       return tex;
     }
 
-    function createVoxelBuilder(vSize) {
-      const map = new Map();
-      const set = (x, y, z, col) => {
-        if (col == null) map.delete(x + "," + y + "," + z);
-        else map.set(x + "," + y + "," + z, col);
-      };
-      const fill = (x0, x1, y0, y1, z0, z1, col) => {
-        for (let x = x0; x <= x1; x++) {
-          for (let y = y0; y <= y1; y++) {
-            for (let z = z0; z <= z1; z++) {
-              set(x, y, z, typeof col === "function" ? col(x, y, z) : col);
-            }
-          }
-        }
-      };
-      const build = (ox, oy, oz, outlineScale) => {
-        const pos = [];
-        const norm = [];
-        const col = [];
-        const gridKeys = [];
-        const avgN = new Map();
-        const tmpColor = new THREE.Color();
+    function getAvatarToonGradient() {
+      if (window.__flakoToonGrad) return window.__flakoToonGrad;
+      const c = document.createElement("canvas");
+      c.width = 4;
+      c.height = 1;
+      const ctx = c.getContext("2d");
+      ["#7b8698", "#aeb9ca", "#dfe7f2", "#ffffff"].forEach((col, idx) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(idx, 0, 1, 1);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      window.__flakoToonGrad = tex;
+      return tex;
+    }
 
-        const faces = [
-          { d: [ 1,  0,  0], shade: 0.90, v: [[1,0,0],[1,1,0],[1,1,1],[1,0,1]] },
-          { d: [-1,  0,  0], shade: 0.90, v: [[0,0,1],[0,1,1],[0,1,0],[0,0,0]] },
-          { d: [ 0,  1,  0], shade: 1.06, v: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
-          { d: [ 0, -1,  0], shade: 0.76, v: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
-          { d: [ 0,  0,  1], shade: 1.00, v: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
-          { d: [ 0,  0, -1], shade: 0.85, v: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }
-        ];
-        const triIdx = [0, 1, 2, 0, 2, 3];
+    function makeToonMat(hex, emissiveFactor) {
+      const col = new THREE.Color(hex);
+      return new THREE.MeshToonMaterial({
+        color: col,
+        gradientMap: getAvatarToonGradient(),
+        emissive: col,
+        emissiveIntensity: emissiveFactor != null ? emissiveFactor : 0.14
+      });
+    }
 
-        map.forEach((hex, key) => {
-          const parts = key.split(",");
-          const x = parseInt(parts[0], 10);
-          const y = parseInt(parts[1], 10);
-          const z = parseInt(parts[2], 10);
-          tmpColor.setHex(hex);
-
-          for (let f = 0; f < 6; f++) {
-            const fd = faces[f];
-            const nk = (x + fd.d[0]) + "," + (y + fd.d[1]) + "," + (z + fd.d[2]);
-            if (map.has(nk)) continue;
-
-            const r = Math.min(1, tmpColor.r * fd.shade);
-            const g = Math.min(1, tmpColor.g * fd.shade);
-            const b = Math.min(1, tmpColor.b * fd.shade);
-
-            for (let t = 0; t < 6; t++) {
-              const corner = fd.v[triIdx[t]];
-              const gx = x + corner[0];
-              const gy = y + corner[1];
-              const gz = z + corner[2];
-              const gk = gx + "," + gy + "," + gz;
-
-              pos.push(gx * vSize + ox, gy * vSize + oy, gz * vSize + oz);
-              norm.push(fd.d[0], fd.d[1], fd.d[2]);
-              col.push(r, g, b);
-              gridKeys.push(gk);
-
-              let acc = avgN.get(gk);
-              if (!acc) { acc = [0, 0, 0]; avgN.set(gk, acc); }
-              acc[0] += fd.d[0];
-              acc[1] += fd.d[1];
-              acc[2] += fd.d[2];
-            }
-          }
-        });
-
-        const grp = new THREE.Group();
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-        geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
-        geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-
-        const mat = new THREE.MeshStandardMaterial({
-          vertexColors: true,
-          roughness: 0.84,
-          metalness: 0.03,
-          emissive: 0x0d1524,
-          emissiveIntensity: 0.22
-        });
-        const mesh = new THREE.Mesh(geo, mat);
+    function makeStylizedMesh(geo, mat, outlineThick, castSh) {
+      const mesh = new THREE.Mesh(geo, mat);
+      if (castSh !== false) {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        grp.add(mesh);
-
-        // Contorno oscuro tipo pixel-art (sin grietas usando normales promediadas por vertice)
-        if (outlineScale && outlineScale > 0 && pos.length > 0) {
-          const outPos = new Float32Array(pos.length);
-          const thick = vSize * outlineScale;
-          for (let k = 0; k < gridKeys.length; k++) {
-            const acc = avgN.get(gridKeys[k]);
-            let nx = acc[0], ny = acc[1], nz = acc[2];
-            const nl = Math.hypot(nx, ny, nz);
-            if (nl > 1e-4) { nx /= nl; ny /= nl; nz /= nl; }
-            outPos[k * 3]     = pos[k * 3]     + nx * thick;
-            outPos[k * 3 + 1] = pos[k * 3 + 1] + ny * thick;
-            outPos[k * 3 + 2] = pos[k * 3 + 2] + nz * thick;
-          }
-          const outGeo = new THREE.BufferGeometry();
-          outGeo.setAttribute("position", new THREE.BufferAttribute(outPos, 3));
-          const outMat = new THREE.MeshBasicMaterial({ color: 0x0d111a, side: THREE.BackSide });
-          const outMesh = new THREE.Mesh(outGeo, outMat);
-          grp.add(outMesh);
+      }
+      if (outlineThick && outlineThick > 0) {
+        const og = geo.clone();
+        if (!og.attributes.normal) og.computeVertexNormals();
+        const pos = og.attributes.position;
+        const nrm = og.attributes.normal;
+        for (let k = 0; k < pos.count; k++) {
+          pos.setXYZ(
+            k,
+            pos.getX(k) + nrm.getX(k) * outlineThick,
+            pos.getY(k) + nrm.getY(k) * outlineThick,
+            pos.getZ(k) + nrm.getZ(k) * outlineThick
+          );
         }
+        pos.needsUpdate = true;
+        const outMat = new THREE.MeshBasicMaterial({ color: 0x0e1320, side: THREE.BackSide });
+        const outMesh = new THREE.Mesh(og, outMat);
+        mesh.add(outMesh);
+      }
+      return mesh;
+    }
 
-        return grp;
-      };
-      return { set, fill, build };
+    function deformHeadGeometry(geo, radius, isFemale) {
+      const pos = geo.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        let x = pos.getX(k);
+        let y = pos.getY(k);
+        let z = pos.getZ(k);
+
+        // Proporcion estilizada de rostro: estrechar mandibula/menton y suavizar mejillas
+        if (y < 0) {
+          const t = Math.min(1, -y / radius);
+          const jawPinch = 1 - Math.pow(t, 1.35) * (isFemale ? 0.28 : 0.19);
+          x *= jawPinch;
+          z *= (1 - Math.pow(t, 1.6) * 0.10);
+          y *= 1.07;
+        } else {
+          y *= 1.03;
+        }
+        // Aplanar muy ligeramente el plano frontal para mirada expresiva
+        if (z > 0) z *= 0.94;
+        x *= isFemale ? 0.93 : 0.97;
+        pos.setXYZ(k, x, y, z);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createTaperedHairStrand(pts, rxStart, rzStart, rxEnd, rzEnd, tubSegs, radSegs) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const frames = curve.computeFrenetFrames(tubSegs, false);
+      const positions = [];
+      const indices = [];
+
+      for (let i = 0; i <= tubSegs; i++) {
+        const t = i / tubSegs;
+        const pt = curve.getPointAt(t);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+        // Ensanchamiento suave en raiz y afinado elegante hacia la punta
+        const swell = Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5);
+        const taper = 1 - Math.pow(t, 1.45);
+        const rx = rxEnd + (rxStart - rxEnd) * taper * (0.72 + 0.28 * swell);
+        const rz = rzEnd + (rzStart - rzEnd) * taper * (0.72 + 0.28 * swell);
+
+        for (let j = 0; j <= radSegs; j++) {
+          const a = (j / radSegs) * Math.PI * 2;
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          positions.push(
+            pt.x + N.x * (ca * rx) + B.x * (sa * rz),
+            pt.y + N.y * (ca * rx) + B.y * (sa * rz),
+            pt.z + N.z * (ca * rx) + B.z * (sa * rz)
+          );
+        }
+      }
+
+      const stride = radSegs + 1;
+      for (let i = 0; i < tubSegs; i++) {
+        for (let j = 0; j < radSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createSculptedTorsoGeo(isFemale, height) {
+      const profile = isFemale
+        ? [
+            [0.01, 0.00], [0.195, 0.02], [0.210, 0.11], [0.168, 0.24],
+            [0.185, 0.36], [0.220, 0.47], [0.232, 0.56], [0.185, 0.62], [0.095, height]
+          ]
+        : [
+            [0.01, 0.00], [0.215, 0.02], [0.220, 0.14], [0.228, 0.28],
+            [0.252, 0.44], [0.275, 0.57], [0.258, 0.64], [0.170, 0.68], [0.105, height]
+          ];
+      const latPts = profile.map(([r, y]) => new THREE.Vector2(r, y));
+      const geo = new THREE.LatheGeometry(latPts, 24);
+      const pos = geo.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        const x = pos.getX(k);
+        const y = pos.getY(k);
+        let z = pos.getZ(k) * (isFemale ? 0.64 : 0.62);
+        // Contorno pectoral femenino sutil en el polo
+        if (isFemale && z > 0.02 && y > 0.30 && y < 0.54) {
+          const fy = Math.sin(((y - 0.30) / 0.24) * Math.PI);
+          const fx = Math.max(0, 1 - Math.abs(x) / 0.20);
+          z += 0.038 * fy * fx;
+        }
+        pos.setXYZ(k, x, y, z);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      return geo;
     }
 
     function populatePlayerRig(root, gender) {
       while (root.children.length) root.remove(root.children[0]);
       const isFemale = gender === "female";
 
-      // Paleta pixel-art fiel a la referencia
-      const C = {
-        skin:       0x8ec9ff,
-        skinLight:  0xaad8ff,
-        skinDark:   0x6ba8e6,
-        polo:       0xf5f7fb,
-        poloShade:  0xd5deeb,
-        poloDark:   0xb2bfd1,
-        poloLine:   0x8c9cb3,
-        pants:      0x20242e,
-        pantsHi:    0x2f3545,
-        pantsDark:  0x13161e,
-        boot:       0x151821,
-        bootHi:     0x272c3a,
-        sole:       0x0b0d13,
-        lace:       0x4b5568,
-        bag:        0x1a1d26,
-        bagHi:      0x2c3140,
-        bagDark:    0x0f1118,
-        zip:        0x8fa1ba,
-        cap:        0x1e78d6,
-        capHi:      0x4aa3ff,
-        capDark:    0x134e94,
-        pinGold:    0xfbbf24,
-        pinDark:    0xd97706,
-        hairB:      0x7a3b18,
-        hairBHi:    0xa35426,
-        hairBDark:  0x4d220c,
-        hairK:      0x131722,
-        hairKHi:    0x2a334a,
-        hairKDark:  0x090b12
-      };
+      // Materiales cel-shaded fieles a la paleta de referencia
+      const skinMat     = makeToonMat(0x8ecaff, 0.16);
+      const skinDarkMat = makeToonMat(0x68aceb, 0.12);
+      const poloMat     = makeToonMat(0xf5f8fc, 0.16);
+      const poloTrimMat = makeToonMat(0xd5dfec, 0.12);
+      const buttonMat   = makeToonMat(0x94a3b8, 0.10);
+      const pantsMat    = makeToonMat(0x1f2430, 0.14);
+      const pantsHiMat  = makeToonMat(0x2d3446, 0.14);
+      const bootMat     = makeToonMat(0x141822, 0.14);
+      const soleMat     = makeToonMat(0x090b11, 0.08);
+      const laceMat     = makeToonMat(0x4b5568, 0.16);
+      const bagMat      = makeToonMat(0x171b24, 0.14);
+      const bagPocketM  = makeToonMat(0x242a38, 0.14);
+      const zipMat      = makeToonMat(0xa5b4cc, 0.22);
+      const capMat      = makeToonMat(0x1d7be0, 0.16);
+      const capDarkMat  = makeToonMat(0x114c94, 0.14);
+      const goldPinMat  = makeToonMat(0xfbbf24, 0.28);
+      const brownHairM  = makeToonMat(0x6e3518, 0.14);
+      const brownHiM    = makeToonMat(0x8c4723, 0.16);
+      const blackHairM  = makeToonMat(0x131724, 0.15);
+      const blackHiM    = makeToonMat(0x232b40, 0.18);
 
-      const v = 0.044;  // Cuerpo: 4.4 cm por voxel
-      const vh = 0.042; // Cabeza: 4.2 cm por voxel
+      const outThin = 0.0072;
+      const legPivotY = isFemale ? 1.00 : 1.05;
+      const torsoH    = isFemale ? 0.66 : 0.70;
 
-      // ======================== TORSO (POLO + CUELLO + MOCHILA) ========================
+      // ======================== TORSO (ALTO, ESCULPIDO, POLO + MOCHILA) ========================
       const torso = new THREE.Group();
-      torso.position.y = 1.12;
+      torso.position.y = legPivotY;
       root.add(torso);
 
-      const tb = createVoxelBuilder(v);
-      const halfW = isFemale ? 5 : 6; // 10 voxels (F) vs 12 voxels (M)
+      // Cadera / cintura del pantalon negro
+      const pelvisGeo = new THREE.CylinderGeometry(isFemale ? 0.205 : 0.215, isFemale ? 0.220 : 0.220, 0.16, 20);
+      pelvisGeo.scale(1, 1, 0.68);
+      const pelvis = makeStylizedMesh(pelvisGeo, pantsMat, outThin * 0.85);
+      pelvis.position.y = 0.02;
+      torso.add(pelvis);
 
-      // Cintura / cadera de pantalon negro (y = -8..-7)
-      tb.fill(-halfW, halfW - 1, -8, -7, -3, 2, (x, y, z) => {
-        if ((x === -halfW || x === halfW - 1) && (z === -3 || z === 2)) return null;
-        if (y === -7 && z === 2 && (x === -1 || x === 0)) return C.zip; // hebilla cinturon
-        if (y === -7) return C.pantsDark;
-        return (Math.abs(x) <= 2 && z === 2) ? C.pantsHi : C.pants;
+      // Cinturon + hebilla metalica
+      const beltGeo = new THREE.CylinderGeometry(isFemale ? 0.210 : 0.222, isFemale ? 0.210 : 0.222, 0.048, 20);
+      beltGeo.scale(1, 1, 0.70);
+      const belt = new THREE.Mesh(beltGeo, bootMat);
+      belt.position.y = 0.085;
+      torso.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.044, 0.025), zipMat);
+      buckle.position.set(0, 0.085, (isFemale ? 0.210 : 0.222) * 0.70 + 0.005);
+      torso.add(buckle);
+
+      // Polo blanco esculpido (LatheGeometry con corte ovalado)
+      const poloGeo = createSculptedTorsoGeo(isFemale, torsoH);
+      const poloMesh = makeStylizedMesh(poloGeo, poloMat, outThin);
+      poloMesh.position.y = 0.06;
+      torso.add(poloMesh);
+
+      // Tapeta frontal del polo + 2 botones + escote V
+      const frontZ = isFemale ? 0.145 : 0.165;
+      const placket = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.185, 0.022), poloTrimMat);
+      placket.position.set(0, torsoH - 0.085, frontZ);
+      placket.rotation.x = isFemale ? -0.14 : -0.06;
+      torso.add(placket);
+
+      [torsoH - 0.045, torsoH - 0.11].forEach(by => {
+        const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.01, 10), buttonMat);
+        btn.rotation.x = Math.PI / 2;
+        btn.position.set(0, by, frontZ + 0.014);
+        torso.add(btn);
       });
 
-      // Polo blanco estilizado (y = -6..5)
-      for (let y = -6; y <= 5; y++) {
-        // Entallado natural en cintura para avatar femenino
-        const waistNarrow = (isFemale && y >= -5 && y <= -2) ? 1 : 0;
-        const xMin = -halfW + waistNarrow;
-        const xMax = halfW - 1 - waistNarrow;
-        const zMin = (isFemale && y >= -5 && y <= -3) ? -2 : -3;
-        const zMax = (isFemale && y >= 0 && y <= 2) ? 3 : 2;
+      // Cuello celeste estilizado
+      const neckH = isFemale ? 0.14 : 0.13;
+      const neckGeo = new THREE.CylinderGeometry(isFemale ? 0.064 : 0.076, isFemale ? 0.074 : 0.088, neckH, 16);
+      const neck = makeStylizedMesh(neckGeo, skinMat, outThin * 0.7);
+      neck.position.y = torsoH + 0.055;
+      torso.add(neck);
 
-        for (let x = xMin; x <= xMax; x++) {
-          for (let z = zMin; z <= zMax; z++) {
-            // Redondear esquinas extremas del torso
-            if ((x === xMin || x === xMax) && (z === zMin || z === zMax)) continue;
-            if (isFemale && z === 3 && (x <= -4 || x >= 3)) continue;
+      // Cuello polo doblado 3D (trasero + solapas frontales en V)
+      const backCollarGeo = new THREE.CylinderGeometry(isFemale ? 0.105 : 0.122, isFemale ? 0.118 : 0.136, 0.068, 18, 1, true, Math.PI * 0.26, Math.PI * 1.48);
+      const backCollar = new THREE.Mesh(backCollarGeo, makeToonMat(0xe8eef7, 0.15));
+      backCollar.material.side = THREE.DoubleSide;
+      backCollar.position.set(0, torsoH + 0.042, -0.008);
+      torso.add(backCollar);
 
-            let col = C.polo;
-            // Sombreado de pliegues del polo
-            if (y === -6) col = C.poloShade;
-            if (isFemale && y === -1 && z === 2) col = C.poloShade;
-            if ((x === xMin || x === xMax) && y <= -3) col = C.poloShade;
-            if (z === zMin && (y === -5 || y === -2)) col = C.poloShade;
-
-            // Tapeta frontal del polo y 2 botones
-            if (z === zMax && (x === -1 || x === 0) && y >= 1 && y <= 4) {
-              col = C.poloShade;
-              if (x === 0 && (y === 2 || y === 4)) col = C.poloLine;
-            }
-            // Escote V de piel celeste arriba
-            if (z >= 1 && (x === -1 || x === 0) && y === 5) col = C.skin;
-
-            // Tirantes negros de mochila sobre hombros
-            if (!isFemale) {
-              if ((x === -5 || x === -4 || x === 3 || x === 4) && y >= -2 && y <= 5 && (z === 2 || z === -3)) {
-                col = (y === 1 || y === -1) ? C.bagHi : C.bag;
-              }
-            } else {
-              if ((x === -4 || x === 3) && y >= 2 && y <= 5 && (z === 2 || z === -3)) {
-                col = C.bag;
-              }
-            }
-
-            tb.set(x, y, z, col);
-          }
-        }
-      }
-
-      // Cuello polo doblado 3D (y = 5..6)
-      tb.fill(-3, 2, 6, 6, -2, 1, (x, y, z) => {
-        if (Math.abs(x + 0.5) < 1.6 && z >= -1 && z <= 0) return C.skin;
-        if (z === 1 && (x === -1 || x === 0)) return C.skin;
-        return z === -2 ? C.poloShade : C.polo;
+      [-1, 1].forEach(side => {
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.052, 0.105), poloTrimMat);
+        flap.position.set(side * 0.074, torsoH + 0.028, 0.068);
+        flap.rotation.z = side * -0.34;
+        flap.rotation.y = side * 0.36;
+        flap.rotation.x = 0.24;
+        torso.add(flap);
       });
-      // Solapas frontales del cuello polo
-      tb.set(-2, 5, 3, C.polo); tb.set(-3, 5, 2, C.poloShade);
-      tb.set( 1, 5, 3, C.polo); tb.set( 2, 5, 2, C.poloShade);
-      // Cuello celeste (y = 6..7)
-      tb.fill(-2, 1, 6, 7, -1, 0, (x, y, z) => (y === 6 ? C.skinDark : C.skin));
 
-      // Tirantes superiores en hombros (y = 6)
+      // Tirantes de hombro y Mochila negra volumetrica
+      const strapX = isFemale ? 0.135 : 0.168;
+      [-1, 1].forEach(side => {
+        const sCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * strapX, 0.16, -0.145),
+          new THREE.Vector3(side * (strapX + 0.015), 0.42, -0.155),
+          new THREE.Vector3(side * strapX, torsoH + 0.025, -0.02),
+          new THREE.Vector3(side * strapX, torsoH - 0.04, 0.145),
+          new THREE.Vector3(side * (strapX + 0.01), isFemale ? 0.42 : 0.22, isFemale ? 0.142 : 0.152)
+        ]);
+        const sGeo = createTaperedHairStrand(sCurve.points, isFemale ? 0.018 : 0.032, isFemale ? 0.008 : 0.012, isFemale ? 0.015 : 0.028, isFemale ? 0.008 : 0.012, 16, 6);
+        const strap = makeStylizedMesh(sGeo, bagMat, outThin * 0.5);
+        torso.add(strap);
+      });
+
       if (!isFemale) {
-        tb.fill(-5, -4, 6, 6, -2, 1, C.bag);
-        tb.fill( 3,  4, 6, 6, -2, 1, C.bag);
-        // Mochila negra detallada en la espalda (z = -4..-8)
-        tb.fill(-5, 4, -5, 4, -7, -4, (x, y, z) => {
-          if ((x === -5 || x === 4) && (y === 4 || y === -5) && z === -7) return null;
-          if (y === 4 && z === -7) return null;
-          if (x === -5 || x === 4) return C.bagDark;
-          if (y === 3 && z === -7) return C.bagHi;
-          return C.bag;
+        // Mochila negra esculpida (Masculino)
+        const bag = new THREE.Group();
+        bag.position.set(0, 0.40, -0.235);
+
+        const bagCoreGeo = new THREE.BoxGeometry(0.36, 0.44, 0.18);
+        const bagCore = makeStylizedMesh(bagCoreGeo, bagMat, outThin);
+        bag.add(bagCore);
+
+        const bagDomeGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.36, 14);
+        bagDomeGeo.rotateZ(Math.PI / 2);
+        const bagDome = makeStylizedMesh(bagDomeGeo, bagMat, outThin * 0.8);
+        bagDome.position.y = 0.22;
+        bag.add(bagDome);
+
+        const frontPockGeo = new THREE.BoxGeometry(0.30, 0.19, 0.085);
+        const frontPock = makeStylizedMesh(frontPockGeo, bagPocketM, outThin * 0.7);
+        frontPock.position.set(0, -0.11, -0.115);
+        bag.add(frontPock);
+
+        const zipLine = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.016, 0.018), zipMat);
+        zipLine.position.set(0, -0.025, -0.158);
+        bag.add(zipLine);
+
+        const zipPull = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.038, 0.016), zipMat);
+        zipPull.position.set(0.08, -0.042, -0.166);
+        bag.add(zipPull);
+
+        // Bolsillos laterales + asa superior
+        [-0.19, 0.19].forEach(sx => {
+          const sp = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.13), bagPocketM);
+          sp.position.set(sx, -0.11, -0.01);
+          bag.add(sp);
         });
-        // Parte superior redondeada de la mochila
-        tb.fill(-4, 3, 5, 5, -6, -4, C.bagHi);
-        // Bolsillo inferior trasero con cremallera metalica
-        tb.fill(-4, 3, -4, -1, -8, -8, (x, y, z) => (y === -1 ? C.zip : (y === -4 ? C.bagDark : C.bagHi)));
-        // Bolsillo lateral en mochila
-        tb.fill(-6, -6, -4, -1, -6, -5, C.bagDark);
-        tb.fill( 5,  5, -4, -1, -6, -5, C.bagDark);
-      } else {
-        tb.fill(-4, -4, 6, 6, -2, 1, C.bag);
-        tb.fill( 3,  3, 6, 6, -2, 1, C.bag);
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 8, 14, Math.PI), bagMat);
+        handle.position.set(0, 0.30, 0.01);
+        bag.add(handle);
+
+        torso.add(bag);
       }
 
-      torso.add(tb.build(0, 0, 0, 0.24));
-
-      // ======================== CABEZA VOXEL + ROSTRO PIXEL + GORRA / MELENA ========================
+      // ======================== CABEZA ESCULPIDA + ROSTRO HD + GORRA / MELENA ========================
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 0.34, 0);
+      headGroup.position.set(0, torsoH + 0.10, 0);
       torso.add(headGroup);
 
-      const hb = createVoxelBuilder(vh);
+      const headR = isFemale ? 0.192 : 0.200;
+      const headCenterY = 0.205;
 
-      // Craneo voxel redondeado (x = -6..5, y = 0..11, z = -5..4)
-      for (let x = -6; x <= 5; x++) {
-        for (let y = 0; y <= 11; y++) {
-          for (let z = -5; z <= 4; z++) {
-            const onEdgeX = (x === -6 || x === 5);
-            const onEdgeY = (y === 0 || y === 11);
-            const onEdgeZ = (z === -5 || z === 4);
-            // Biselar esquinas para forma organica pixel-art
-            if ((onEdgeX && onEdgeZ) || (onEdgeX && onEdgeY) || (onEdgeY && onEdgeZ)) continue;
-            if (y === 0 && (x <= -5 || x >= 4)) continue; // menton definido
-            hb.set(x, y, z, y <= 1 ? C.skinDark : C.skin);
-          }
-        }
-      }
+      const skullGeo = deformHeadGeometry(new THREE.SphereGeometry(headR, 28, 22), headR, isFemale);
+      const skull = makeStylizedMesh(skullGeo, skinMat, outThin);
+      skull.position.y = headCenterY;
+      headGroup.add(skull);
 
-      // Orejas 3D voxel
-      [-7, 6].forEach(ex => {
-        hb.fill(ex, ex, 3, 6, -1, 0, (x, y, z) => (z === 0 && y >= 4 && y <= 5 ? C.skinDark : C.skin));
+      // Malla facial curva pegada a la cabeza (sin costuras ni estiramientos)
+      const facePatchGeo = deformHeadGeometry(
+        new THREE.SphereGeometry(headR + 0.0035, 24, 20, Math.PI * 0.16, Math.PI * 0.68, Math.PI * 0.24, Math.PI * 0.56),
+        headR + 0.0035,
+        isFemale
+      );
+      const facePatchMat = new THREE.MeshBasicMaterial({
+        map: createAvatarFaceTexture(gender),
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      });
+      const facePatch = new THREE.Mesh(facePatchGeo, facePatchMat);
+      facePatch.position.y = headCenterY;
+      headGroup.add(facePatch);
+
+      // Nariz estilizada 3D
+      const noseGeo = new THREE.ConeGeometry(isFemale ? 0.017 : 0.021, isFemale ? 0.042 : 0.048, 8);
+      noseGeo.rotateX(Math.PI * 0.42);
+      const nose = new THREE.Mesh(noseGeo, skinDarkMat);
+      nose.position.set(0, headCenterY - 0.022, headR * 0.94);
+      headGroup.add(nose);
+
+      // Orejas 3D esculpidas
+      [-1, 1].forEach(side => {
+        const earGeo = new THREE.SphereGeometry(0.044, 12, 10);
+        earGeo.scale(0.55, 1.18, 0.72);
+        const ear = makeStylizedMesh(earGeo, skinMat, outThin * 0.6);
+        ear.position.set(side * (headR * 0.94), headCenterY - 0.015, -0.01);
+        ear.rotation.y = side * -0.25;
+        headGroup.add(ear);
       });
 
       if (!isFemale) {
         // --- CABELLO CASTANO DESPEINADO BAJO LA GORRA (Masculino) ---
-        // Flequillo en mechones 3D sobre la frente (z = 5)
-        const bangs = [
-          [-5, 8, 5, C.hairBDark], [-5, 9, 5, C.hairB],
-          [-4, 8, 5, C.hairB],     [-4, 9, 5, C.hairBHi],
-          [-3, 9, 5, C.hairB],     [-2, 8, 5, C.hairB], [-2, 9, 5, C.hairBHi],
-          [-1, 9, 5, C.hairBDark], [ 0, 8, 5, C.hairB], [ 0, 9, 5, C.hairBHi],
-          [ 1, 9, 5, C.hairB],     [ 2, 8, 5, C.hairB], [ 2, 9, 5, C.hairBHi],
-          [ 3, 8, 5, C.hairBDark], [ 3, 9, 5, C.hairB], [ 4, 8, 5, C.hairBDark], [ 4, 9, 5, C.hairB]
+        const bangDefs = [
+          [[-0.14, 0.30, 0.11], [-0.15, 0.26, 0.18], [-0.12, 0.21, 0.205], 0.036, 0.018],
+          [[-0.08, 0.31, 0.13], [-0.07, 0.27, 0.20], [-0.04, 0.225, 0.215], 0.040, 0.020],
+          [[ 0.00, 0.31, 0.13], [ 0.01, 0.275, 0.20], [ 0.03, 0.22, 0.215], 0.040, 0.020],
+          [[ 0.08, 0.31, 0.12], [ 0.10, 0.27, 0.19], [ 0.11, 0.22, 0.205], 0.038, 0.018],
+          [[ 0.14, 0.30, 0.10], [ 0.16, 0.255, 0.16], [ 0.16, 0.21, 0.185], 0.034, 0.016]
         ];
-        bangs.forEach(([x, y, z, col]) => hb.set(x, y, z, col));
-
-        // Patillas y mechones saliendo sobre y detras de las orejas
-        [-7, 6].forEach(sx => {
-          hb.fill(sx, sx, 7, 9, -3, 2, (x, y, z) => (y === 9 ? C.hairBHi : C.hairB));
-          hb.fill(sx, sx, 3, 6, -4, -2, C.hairBDark);
-          hb.set(sx + (sx < 0 ? -1 : 1), 7, -1, C.hairB);
-          hb.set(sx + (sx < 0 ? -1 : 1), 4, -3, C.hairBDark);
-        });
-        // Cabello trasero en capas
-        hb.fill(-6, 5, 2, 9, -6, -6, (x, y, z) => {
-          if (y === 2 && (x === -6 || x === 5 || x === -2 || x === 1)) return null;
-          return (y >= 7) ? C.hairBHi : ((x + y) % 3 === 0 ? C.hairBDark : C.hairB);
+        bangDefs.forEach(([p0, p1, p2, rx, rz], idx) => {
+          const g = createTaperedHairStrand(
+            [new THREE.Vector3(...p0), new THREE.Vector3(...p1), new THREE.Vector3(...p2)],
+            rx, rz, 0.006, 0.005, 8, 6
+          );
+          headGroup.add(makeStylizedMesh(g, idx % 2 === 0 ? brownHairM : brownHiM, outThin * 0.6));
         });
 
-        // --- GORRA AZUL CON VISERA CURVA Y PINES DORADOS ---
-        for (let x = -7; x <= 6; x++) {
-          for (let y = 10; y <= 14; y++) {
-            for (let z = -6; z <= 5; z++) {
-              if (y === 14 && (Math.abs(x + 0.5) > 4.6 || z < -4 || z > 3)) continue;
-              if (y === 13 && (Math.abs(x + 0.5) > 5.6 || z < -5 || z > 4)) continue;
-              if ((x === -7 || x === 6) && (z === -6 || z === 5)) continue;
-              let col = C.cap;
-              if (y === 14) col = C.capHi;
-              else if (y === 13 && z >= 2) col = C.capHi;
-              else if (y === 10) col = C.capDark;
-              else if (x === -1 || x === 0) col = C.capHi; // costura frontal
-              hb.set(x, y, z, col);
-            }
-          }
-        }
-        // Boton superior de la gorra
-        hb.fill(-1, 0, 15, 15, -1, 0, C.capDark);
+        // Mechones laterales junto a orejas y nuca
+        [-1, 1].forEach(side => {
+          const sLock1 = createTaperedHairStrand([
+            new THREE.Vector3(side * 0.17, 0.29, 0.03),
+            new THREE.Vector3(side * 0.215, 0.23, 0.02),
+            new THREE.Vector3(side * 0.205, 0.16, 0.04)
+          ], 0.036, 0.028, 0.008, 0.006, 8, 6);
+          headGroup.add(makeStylizedMesh(sLock1, brownHairM, outThin * 0.6));
 
-        // Visera curva hacia adelante (z = 6..9)
-        for (let z = 6; z <= 9; z++) {
-          const trim = z === 9 ? 2 : (z === 8 ? 1 : 0);
-          for (let x = -6 + trim; x <= 5 - trim; x++) {
-            hb.set(x, 10, z, z === 9 ? C.capDark : C.cap);
-            if (z <= 7) hb.set(x, 11, z, C.capHi);
-          }
+          const sLock2 = createTaperedHairStrand([
+            new THREE.Vector3(side * 0.16, 0.28, -0.08),
+            new THREE.Vector3(side * 0.22, 0.20, -0.10),
+            new THREE.Vector3(side * 0.195, 0.11, -0.09)
+          ], 0.042, 0.034, 0.010, 0.008, 8, 6);
+          headGroup.add(makeStylizedMesh(sLock2, brownHairM, outThin * 0.6));
+        });
+
+        // Cabello trasero en capas sobre la nuca
+        for (let b = -3; b <= 3; b++) {
+          const bx = b * 0.052;
+          const bz = -Math.sqrt(Math.max(0.01, 0.038 - bx * bx));
+          const bStrand = createTaperedHairStrand([
+            new THREE.Vector3(bx, 0.30, bz),
+            new THREE.Vector3(bx * 1.12, 0.20, bz - 0.035),
+            new THREE.Vector3(bx * 1.05, 0.085 + Math.abs(b) * 0.012, bz - 0.015)
+          ], 0.044, 0.030, 0.012, 0.008, 9, 6);
+          headGroup.add(makeStylizedMesh(bStrand, b % 2 === 0 ? brownHairM : brownHiM, outThin * 0.55));
         }
+
+        // --- GORRA AZUL CON CORONA CURVA, VISERA ARQUEADA Y PINES DORADOS ---
+        const capGroup = new THREE.Group();
+        capGroup.position.set(0, headCenterY + 0.045, -0.004);
+        capGroup.rotation.x = -0.08;
+
+        const crownGeo = new THREE.SphereGeometry(headR * 1.12, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
+        crownGeo.scale(1.0, 1.04, 1.04);
+        const crown = makeStylizedMesh(crownGeo, capMat, outThin);
+        capGroup.add(crown);
+
+        const capBandGeo = new THREE.CylinderGeometry(headR * 1.12, headR * 1.11, 0.048, 24);
+        capBandGeo.scale(1.0, 1.0, 1.04);
+        const capBand = makeStylizedMesh(capBandGeo, capDarkMat, outThin * 0.6);
+        capBand.position.y = -0.012;
+        capGroup.add(capBand);
+
+        const capBtn = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), capDarkMat);
+        capBtn.scale.set(1, 0.55, 1);
+        capBtn.position.y = headR * 1.16;
+        capGroup.add(capBtn);
+
+        // Visera curva hacia adelante (+Z)
+        const visorGeo = new THREE.CylinderGeometry(headR * 1.06, headR * 1.14, 0.026, 20, 1, false, -Math.PI * 0.38, Math.PI * 0.76);
+        visorGeo.scale(1.02, 1.0, 1.48);
+        const visor = makeStylizedMesh(visorGeo, capMat, outThin * 0.7);
+        visor.position.set(0, -0.018, 0.095);
+        visor.rotation.x = 0.14;
+        capGroup.add(visor);
+
+        const visorUnder = new THREE.Mesh(
+          new THREE.CylinderGeometry(headR * 1.03, headR * 1.08, 0.012, 18, 1, false, -Math.PI * 0.36, Math.PI * 0.72),
+          capDarkMat
+        );
+        visorUnder.scale.set(1.0, 1.0, 1.42);
+        visorUnder.position.set(0, -0.030, 0.092);
+        visorUnder.rotation.x = 0.14;
+        capGroup.add(visorUnder);
 
         // Pines dorados de la gorra (como en 5650.jpg)
-        hb.set( 2, 12, 5, C.pinGold); hb.set( 3, 12, 5, C.pinDark);
-        hb.set( 2, 11, 5, C.pinDark);
-        hb.set(-1, 12, 5, C.pinGold);
-        hb.set(-7, 11, 1, C.pinGold); hb.set(-7, 11, 2, C.pinDark);
-      } else {
-        // --- MELENA NEGRA LARGA Y ONDULADA (Femenino) ---
-        // Volumen superior y coronilla
-        for (let x = -7; x <= 6; x++) {
-          for (let y = 10; y <= 13; y++) {
-            for (let z = -6; z <= 5; z++) {
-              if (y === 13 && (Math.abs(x + 0.5) > 4.6 || z < -4 || z > 3)) continue;
-              if (y === 12 && (Math.abs(x + 0.5) > 5.8 || z < -5 || z > 4)) continue;
-              if ((x === -7 || x === 6) && (z === -6 || z === 5)) continue;
-              const isSheen = (y === 12 && z >= 0 && z <= 2 && Math.abs(x + 0.5) > 1.5);
-              hb.set(x, y, z, isSheen ? C.hairKHi : C.hairK);
-            }
-          }
-        }
-        // Flequillo partido enmarcando ojos y mejillas (z = 5)
-        const femBangs = [
-          [-6, 9, 5], [-5, 9, 5], [-4, 9, 5], [-3, 9, 5], [-2, 9, 5],
-          [-6, 8, 5], [-5, 8, 5], [-4, 8, 5], [-6, 7, 5], [-5, 7, 5],
-          [ 1, 9, 5], [ 2, 9, 5], [ 3, 9, 5], [ 4, 9, 5], [ 5, 9, 5],
-          [ 3, 8, 5], [ 4, 8, 5], [ 5, 8, 5], [ 4, 7, 5], [ 5, 7, 5]
-        ];
-        femBangs.forEach(([x, y, z]) => hb.set(x, y, z, y === 9 ? C.hairKHi : C.hairK));
-
-        // Ondas laterales cayendo por costados y frente de los hombros
-        [-1, 1].forEach(side => {
-          const baseX = side < 0 ? -7 : 6;
-          for (let y = -6; y <= 9; y++) {
-            const waveX = Math.round(Math.sin(y * 0.65) * 0.9);
-            const sx = baseX + (y < 2 ? side * (1 + (waveX > 0 ? 1 : 0)) : 0);
-            const zFront = y < 1 ? 3 : 2;
-            const zBack = -5;
-            for (let z = zBack; z <= zFront; z++) {
-              // Dejar espacio a las orejas en y = 4..5
-              if (y >= 4 && y <= 5 && z >= -1 && z <= 1) continue;
-              // En la parte baja, separar mechon delantero y melena trasera
-              if (y < 0 && z >= -2 && z <= 0) continue;
-              const col = ((y + z) % 5 === 0) ? C.hairKHi : (z < -3 ? C.hairKDark : C.hairK);
-              hb.set(sx, y, z, col);
-              if (y >= -4 && y <= 6 && z <= -2) hb.set(sx - side, y, z, C.hairKDark);
-            }
-          }
+        [
+          [ 0.015, 0.095,  0.215, 0.026, 0.024, 0.014],
+          [ 0.105, 0.068,  0.192, 0.030, 0.028, 0.014],
+          [-0.218, 0.042,  0.042, 0.016, 0.026, 0.026]
+        ].forEach(([px, py, pz, w, h, d]) => {
+          const pin = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), goldPinMat);
+          pin.position.set(px, py, pz);
+          capGroup.add(pin);
         });
 
-        // Melena trasera ondulada larga (desplazada hacia atras para no chocar con el polo)
-        for (let y = -8; y <= 9; y++) {
-          const flare = y < 0 ? 1 : 0;
-          const waveZ = y <= -3 ? -7 : -6;
-          const halfH = y <= -6 ? 5 : (y <= 1 ? 7 : 6);
-          for (let x = -halfH; x <= halfH - 1; x++) {
-            if (y === -8 && (Math.abs(x + 0.5) > 3.5 || (x % 2 === 0))) continue;
-            const col = (y === 4 || y === -2) && Math.abs(x) < 4 ? C.hairKHi : ((x + y) % 4 === 0 ? C.hairKDark : C.hairK);
-            hb.set(x, y, waveZ - flare, col);
-            if (y >= -5) hb.set(x, y, waveZ, C.hairKDark);
-          }
+        headGroup.add(capGroup);
+      } else {
+        // --- MELENA NEGRA LARGA Y ONDULADA EN CAPAS 3D (Femenino) ---
+        // Casquete superior suave con volumen de cabello
+        const hairCrownGeo = new THREE.SphereGeometry(headR * 1.11, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62);
+        hairCrownGeo.scale(1.03, 1.05, 1.06);
+        const hairCrown = makeStylizedMesh(hairCrownGeo, blackHairM, outThin);
+        hairCrown.position.set(0, headCenterY + 0.018, -0.012);
+        headGroup.add(hairCrown);
+
+        // Flequillo partido curvo enmarcando la frente y mejillas
+        [-1, 1].forEach(side => {
+          const bangMain = createTaperedHairStrand([
+            new THREE.Vector3(side * 0.02, 0.37, 0.13),
+            new THREE.Vector3(side * 0.11, 0.32, 0.195),
+            new THREE.Vector3(side * 0.175, 0.23, 0.165),
+            new THREE.Vector3(side * 0.195, 0.13, 0.125)
+          ], 0.050, 0.024, 0.010, 0.008, 12, 7);
+          headGroup.add(makeStylizedMesh(bangMain, blackHairM, outThin * 0.65));
+
+          const bangSoft = createTaperedHairStrand([
+            new THREE.Vector3(side * 0.04, 0.36, 0.155),
+            new THREE.Vector3(side * 0.09, 0.295, 0.205),
+            new THREE.Vector3(side * 0.13, 0.245, 0.19)
+          ], 0.032, 0.016, 0.006, 0.005, 8, 6);
+          headGroup.add(makeStylizedMesh(bangSoft, blackHiM, outThin * 0.5));
+
+          // Mechones laterales ondulados cayendo sobre hombros y pecho
+          const sideFront = createTaperedHairStrand([
+            new THREE.Vector3(side * 0.175, 0.29, 0.04),
+            new THREE.Vector3(side * 0.235, 0.14, 0.065),
+            new THREE.Vector3(side * 0.210, -0.04, 0.105),
+            new THREE.Vector3(side * 0.255, -0.22, 0.095),
+            new THREE.Vector3(side * 0.220, -0.37, 0.115)
+          ], 0.056, 0.038, 0.014, 0.010, 14, 7);
+          headGroup.add(makeStylizedMesh(sideFront, blackHairM, outThin * 0.65));
+
+          const sideMid = createTaperedHairStrand([
+            new THREE.Vector3(side * 0.19, 0.28, -0.05),
+            new THREE.Vector3(side * 0.26, 0.10, -0.08),
+            new THREE.Vector3(side * 0.235, -0.10, -0.04),
+            new THREE.Vector3(side * 0.285, -0.28, -0.09),
+            new THREE.Vector3(side * 0.255, -0.44, -0.07)
+          ], 0.064, 0.044, 0.015, 0.010, 14, 7);
+          headGroup.add(makeStylizedMesh(sideMid, blackHairM, outThin * 0.65));
+        });
+
+        // Melena trasera larga y ondulada (9 mechones fluidos cayendo por la espalda)
+        for (let s = -4; s <= 4; s++) {
+          const frac = s / 4;
+          const xTop = frac * 0.185;
+          const zTop = -Math.sqrt(Math.max(0.008, 0.042 - xTop * xTop)) - 0.01;
+          const waveSign = (s % 2 === 0) ? 1 : -1;
+          const lenDrop = -0.49 + Math.abs(frac) * 0.11;
+
+          const strandPts = [
+            new THREE.Vector3(xTop, 0.31, zTop),
+            new THREE.Vector3(xTop * 1.22, 0.12, zTop - 0.055),
+            new THREE.Vector3(xTop * 1.38 + waveSign * 0.025, -0.08, zTop - 0.095),
+            new THREE.Vector3(xTop * 1.48 - waveSign * 0.025, -0.28, zTop - 0.125),
+            new THREE.Vector3(xTop * 1.32 + waveSign * 0.02, lenDrop, zTop - 0.105)
+          ];
+          const bGeo = createTaperedHairStrand(strandPts, 0.068, 0.042, 0.016, 0.010, 15, 7);
+          headGroup.add(makeStylizedMesh(bGeo, (s === -2 || s === 0 || s === 2) ? blackHiM : blackHairM, outThin * 0.6));
         }
       }
 
-      headGroup.add(hb.build(0, 0, 0, 0.22));
-
-      // Plano frontal del rostro pixel-art 32x32 (NearestFilter nitido)
-      const facePlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(10 * vh, 10 * vh),
-        new THREE.MeshStandardMaterial({
-          map: createAvatarFaceTexture(gender),
-          roughness: 0.78,
-          metalness: 0.02,
-          emissive: 0x101c2e,
-          emissiveIntensity: 0.26
-        })
-      );
-      facePlane.position.set(0, 6 * vh, 5 * vh + 0.002);
-      headGroup.add(facePlane);
-
-      // ======================== BRAZOS VOXEL (MANGA POLO + BOLSILLO + MANO) ========================
+      // ======================== BRAZOS ESTILIZADOS (MANGA POLO + BOLSILLO + MANO) ========================
       function makeArm(side) {
         const pivot = new THREE.Group();
-        pivot.position.set(side * (isFemale ? 0.295 : 0.345), 0.23, 0);
+        pivot.position.set(side * (isFemale ? 0.245 : 0.295), torsoH - 0.085, 0);
 
-        const ab = createVoxelBuilder(v);
-        const ax0 = isFemale ? -2 : -2;
-        const ax1 = isFemale ?  1 :  2;
-        const az0 = -2;
-        const az1 = isFemale ?  1 :  2;
+        const rTop   = isFemale ? 0.066 : 0.082;
+        const rMid   = isFemale ? 0.050 : 0.064;
+        const rWrist = isFemale ? 0.039 : 0.048;
+        const armLen = isFemale ? 0.64  : 0.70;
 
-        // Manga corta blanca del polo (y = 0..-4)
-        ab.fill(ax0, ax1, -4, 0, az0, az1, (x, y, z) => {
-          if (y === -4) return C.poloShade;
-          if (y === 0 && (x === ax0 || x === ax1) && (z === az0 || z === az1)) return null;
-          return C.polo;
-        });
+        // Hombro redondeado + manga corta blanca del polo
+        const shCap = makeStylizedMesh(new THREE.SphereGeometry(rTop * 1.05, 14, 12), poloMat, outThin * 0.8);
+        pivot.add(shCap);
 
-        // Bolsillo pixelado en manga (izquierda de vista en M, derecha de vista en F)
+        const sleeveH = isFemale ? 0.21 : 0.24;
+        const sleeveGeo = new THREE.CylinderGeometry(rTop * 1.02, rTop * 0.94, sleeveH, 16);
+        const sleeve = makeStylizedMesh(sleeveGeo, poloMat, outThin * 0.85);
+        sleeve.position.y = -sleeveH * 0.5;
+        pivot.add(sleeve);
+
+        const cuff = new THREE.Mesh(new THREE.TorusGeometry(rTop * 0.94, 0.008, 6, 16), poloTrimMat);
+        cuff.rotation.x = Math.PI / 2;
+        cuff.position.y = -sleeveH;
+        pivot.add(cuff);
+
+        // Bolsillo de manga (como en 5650.jpg)
         if ((!isFemale && side === -1) || (isFemale && side === 1)) {
-          const px = side < 0 ? ax0 - 1 : ax1 + 1;
-          ab.fill(px, px, -3, -1, -1, 0, (x, y, z) => (y === -1 ? C.poloLine : C.poloShade));
+          const slPock = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.082, 0.078), poloTrimMat);
+          slPock.position.set(side * (rTop * 0.95), -sleeveH * 0.52, 0.005);
+          pivot.add(slPock);
+          const slFlap = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.020, 0.080), buttonMat);
+          slFlap.position.set(side * (rTop * 0.96), -sleeveH * 0.36, 0.005);
+          pivot.add(slFlap);
         }
 
-        // Antebrazo celeste estilizado (y = -5..-11)
-        const fx0 = isFemale ? -1 : -2;
-        const fx1 = isFemale ?  1 :  1;
-        const fz0 = -1;
-        const fz1 = isFemale ?  1 :  1;
-        ab.fill(fx0, fx1, -11, -5, fz0, fz1, (x, y, z) => (y === -5 ? C.skinDark : (z === fz1 ? C.skinLight : C.skin)));
+        // Antebrazo celeste suave
+        const foreH = armLen - sleeveH - 0.09;
+        const foreGeo = new THREE.CylinderGeometry(rMid, rWrist, foreH, 14);
+        const forearm = makeStylizedMesh(foreGeo, skinMat, outThin * 0.8);
+        forearm.position.y = -sleeveH - foreH * 0.5;
+        pivot.add(forearm);
 
-        // Mano voxel + pulgar (y = -12..-13)
-        ab.fill(fx0, fx1, -13, -12, fz0, fz1, C.skin);
-        ab.set(side < 0 ? fx1 : fx0, -12, fz1 + 1, C.skinLight);
+        // Mano estilizada (palma + dedos + pulgar)
+        const handY = -sleeveH - foreH - 0.048;
+        const palmGeo = new THREE.SphereGeometry(rWrist * 1.18, 12, 10);
+        palmGeo.scale(0.85, 1.25, 0.95);
+        const palm = makeStylizedMesh(palmGeo, skinMat, outThin * 0.7);
+        palm.position.y = handY;
+        pivot.add(palm);
 
-        const ox = isFemale ? 0 : -v * 0.5;
-        const oz = isFemale ? 0 : -v * 0.5;
-        pivot.add(ab.build(ox, 0, oz, 0.25));
+        const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.048, 8), skinDarkMat);
+        thumb.position.set(side * -0.028, handY + 0.01, 0.032);
+        thumb.rotation.x = 0.55;
+        thumb.rotation.z = side * -0.4;
+        pivot.add(thumb);
+
         return pivot;
       }
 
@@ -1736,50 +1900,91 @@
       const rightArm = makeArm(1);
       torso.add(leftArm, rightArm);
 
-      // Punto de agarre de armas (100% compatible con todas las armas del juego)
+      // Punto de agarre de armas alineado exactamente con la mano derecha
       const weaponMount = new THREE.Group();
-      weaponMount.position.set(0, -0.53, 0.16);
+      weaponMount.position.set(0, isFemale ? -0.60 : -0.66, 0.15);
       rightArm.add(weaponMount);
 
-      // ======================== PIERNAS VOXEL (PANTALON + CARGO + BOTAS) ========================
+      // ======================== PIERNAS LARGAS (PANTALON + CARGO + BOTAS TACTICAS) ========================
       function makeLeg(side) {
         const pivot = new THREE.Group();
-        pivot.position.set(side * (isFemale ? 0.132 : 0.155), 17 * v, 0);
+        pivot.position.set(side * (isFemale ? 0.118 : 0.135), legPivotY, 0);
 
-        const lb = createVoxelBuilder(v);
-        const lx0 = -2;
-        const lx1 = isFemale ? 1 : 2;
-        const lz0 = -2;
-        const lz1 = isFemale ? 1 : 2;
+        const thighR = isFemale ? 0.094 : 0.105;
+        const kneeR  = isFemale ? 0.074 : 0.084;
+        const ankleR = isFemale ? 0.064 : 0.072;
 
-        // Pantalon negro con pliegues (y = -11..-1)
-        lb.fill(lx0, lx1, -11, -1, lz0, lz1, (x, y, z) => {
-          if (y === -11) return C.pantsDark;
-          if (z === lz1 && (x === 0 || x === -1)) return C.pantsHi;
-          if (y === -6 && z === lz1) return C.pantsDark; // pliegue rodilla
-          return C.pants;
-        });
+        const thighH = legPivotY * 0.43;
+        const shinH  = legPivotY * 0.35;
+        const bootTopY = -(thighH + shinH);
 
-        // Bolsillo cargo 3D en muslo del avatar femenino (como en 5650.jpg)
+        // Muslo
+        const thighGeo = new THREE.CylinderGeometry(thighR, kneeR, thighH, 16);
+        const thigh = makeStylizedMesh(thighGeo, pantsMat, outThin * 0.85);
+        thigh.position.y = -thighH * 0.5;
+        pivot.add(thigh);
+
+        // Rodilla redondeada
+        const knee = new THREE.Mesh(new THREE.SphereGeometry(kneeR * 0.99, 12, 10), pantsMat);
+        knee.position.y = -thighH;
+        pivot.add(knee);
+
+        // Pantorrilla
+        const shinGeo = new THREE.CylinderGeometry(kneeR, ankleR, shinH, 16);
+        const shin = makeStylizedMesh(shinGeo, pantsMat, outThin * 0.85);
+        shin.position.y = -thighH - shinH * 0.5;
+        pivot.add(shin);
+
+        // Bolsillo cargo lateral 3D en el muslo del avatar femenino (como en 5650.jpg)
         if (isFemale && side === 1) {
-          lb.fill(lx1 + 1, lx1 + 1, -7, -4, -1, 0, (x, y, z) => (y === -4 ? C.pantsDark : C.pantsHi));
+          const cargoGeo = new THREE.BoxGeometry(0.042, 0.155, 0.115);
+          const cargo = makeStylizedMesh(cargoGeo, pantsHiMat, outThin * 0.6);
+          cargo.position.set(thighR * 0.92, -thighH * 0.62, 0.0);
+          pivot.add(cargo);
+          const cargoFlap = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.036, 0.120), bootMat);
+          cargoFlap.position.set(thighR * 0.93, -thighH * 0.62 + 0.068, 0.0);
+          pivot.add(cargoFlap);
         }
 
-        // Bota tactica negra (cana y = -13..-12, pie y = -15..-14, suela gruesa y = -17..-16)
-        lb.fill(lx0, lx1, -13, -12, lz0, lz1, (x, y, z) => {
-          if (z === lz1 && (x === -1 || x === 0)) return C.lace; // cordones frontales
-          return C.boot;
-        });
-        lb.fill(lx0, lx1, -15, -14, lz0, lz1 + 2, (x, y, z) => {
-          if (y === -14 && z === lz1 + 2) return null; // punta escalonada
-          if (z === lz1 + 1 && y === -14 && (x === -1 || x === 0)) return C.lace;
-          return z >= lz1 + 1 ? C.bootHi : C.boot;
-        });
-        lb.fill(lx0, lx1, -17, -16, lz0, lz1 + 2, (x, y, z) => (y === -17 ? C.sole : C.boot));
+        // Bota tactica negra (cana + empeine redondeado + suela gruesa apoyada en y = -legPivotY)
+        const remH = legPivotY + bootTopY; // ~0.22m
+        const shaftH = remH * 0.56;
+        const shaftGeo = new THREE.CylinderGeometry(ankleR * 1.15, ankleR * 1.08, shaftH, 16);
+        const shaft = makeStylizedMesh(shaftGeo, bootMat, outThin * 0.85);
+        shaft.position.y = bootTopY - shaftH * 0.5;
+        pivot.add(shaft);
 
-        const ox = isFemale ? 0 : -v * 0.5;
-        const oz = isFemale ? 0 : -v * 0.5;
-        pivot.add(lb.build(ox, 0, oz, 0.24));
+        // Cordones frontales de la bota
+        for (let l = 0; l < 4; l++) {
+          const lace = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.012, 0.018), laceMat);
+          lace.position.set(0, bootTopY - 0.025 - l * 0.028, ankleR * 1.12);
+          pivot.add(lace);
+        }
+
+        // Pie y punta redondeada
+        const footH = remH * 0.30;
+        const soleH = remH * 0.14;
+        const footW = ankleR * 2.15;
+        const footL = isFemale ? 0.24 : 0.27;
+        const footZ = 0.048;
+
+        const footGeo = new THREE.BoxGeometry(footW, footH, footL * 0.72);
+        const foot = makeStylizedMesh(footGeo, bootMat, outThin * 0.8);
+        foot.position.set(0, -legPivotY + soleH + footH * 0.5, footZ - 0.025);
+        pivot.add(foot);
+
+        const toeGeo = new THREE.SphereGeometry(footW * 0.50, 14, 10);
+        toeGeo.scale(1.0, (footH * 0.55) / (footW * 0.50), 1.15);
+        const toe = makeStylizedMesh(toeGeo, bootMat, outThin * 0.75);
+        toe.position.set(0, -legPivotY + soleH + footH * 0.45, footZ + footL * 0.28);
+        pivot.add(toe);
+
+        // Suela gruesa antideslizante
+        const soleGeo = new THREE.BoxGeometry(footW * 1.08, soleH, footL * 1.04);
+        const sole = makeStylizedMesh(soleGeo, soleMat, outThin * 0.5);
+        sole.position.set(0, -legPivotY + soleH * 0.5, footZ + 0.012);
+        pivot.add(sole);
+
         return pivot;
       }
 
@@ -7111,9 +7316,9 @@
   <div id="modal-avatar-card" class="w-full max-w-xl rounded-3xl bg-slate-900/95 border border-sky-400/45 shadow-[0_0_55px_rgba(14,165,233,0.32)] overflow-hidden">
     <div class="px-6 pt-5 pb-4 bg-gradient-to-r from-slate-950 via-indigo-950/75 to-slate-950 border-b border-slate-800 flex items-center justify-between">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Acaba con Flak0 · 3D Voxel Pixel-Art</div>
+        <div class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Acaba con Flak0 · Avatares 3D Estilizados</div>
         <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Elige tu Avatar (♂️ / ♀️)</h2>
-        <p class="text-xs text-slate-300 mt-0.5">Modelo voxel 3D con contorno pixelado. Puedes cambiarlo cuando quieras desde la tuerca.</p>
+        <p class="text-xs text-slate-300 mt-0.5">Personajes 3D esculpidos de proporción alta con cel-shading. Puedes cambiarlo desde la tuerca.</p>
       </div>
       <button id="btn-close-avatar-modal" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold transition cursor-pointer">✕</button>
     </div>
