@@ -529,7 +529,7 @@
   </div>
 
   <!-- Modal: Próximamente ("Jugando con David" - Aura Amarilla) -->
-  <div id="modal-coming-soon" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+  <div id="modal-coming-soon" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="glass-panel rounded-3xl w-full max-w-md p-7 text-center border-yellow-400/40">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-yellow-500/20 border border-yellow-400/40 flex items-center justify-center text-3xl mb-4">🚧</div>
       <div class="text-xs font-bold uppercase tracking-widest text-yellow-400">Aura Amarilla • Modo Bloqueado</div>
@@ -545,7 +545,7 @@
   </div>
 
   <!-- Modal: Configuración (Aura Roja / Botón Pausa) -->
-  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+  <div id="modal-settings" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="glass-panel rounded-3xl w-full max-w-md p-6 border-red-400/30">
       <div class="flex items-center justify-between mb-5">
         <h2 class="font-display text-2xl font-bold text-white">⚙ CONFIGURACIÓN</h2>
@@ -3470,7 +3470,17 @@
         updateHUDMode();
       }
 
-      function triggerEndGame(victory) {
+      /* FLAKO_BRIDGE_START */
+    window.FlakoBridge = {
+      openModal: typeof openModal === "function" ? openModal : null,
+      closeModal: typeof closeModal === "function" ? closeModal : null,
+      goToMainMenu: typeof goToMainMenu === "function" ? goToMainMenu : null,
+      showToast: typeof showToast === "function" ? showToast : null,
+      updatePointerLockBanner: typeof updatePointerLockBanner === "function" ? updatePointerLockBanner : null,
+      getState: () => (typeof state !== "undefined" ? state : null)
+    };
+    /* FLAKO_BRIDGE_END */
+    function triggerEndGame(victory) {
         state.mode = victory ? 'VICTORY' : 'DEFEAT';
         if (document.pointerLockElement) document.exitPointerLock();
 
@@ -4024,8 +4034,9 @@
   }
 
   function notifyGame(msg) {
-    if (typeof showToast === "function") {
-      try { showToast(msg); return; } catch (_) {}
+    const fnToast = (window.FlakoBridge && window.FlakoBridge.showToast) || (typeof showToast === "function" ? showToast : null);
+    if (fnToast) {
+      try { fnToast(msg); return; } catch (_) {}
     }
     console.log("[FlakoAccounts]", msg);
   }
@@ -4054,10 +4065,12 @@
   function setGameModalLock(isOpen) {
     accState.open = isOpen;
     try {
-      if (typeof state !== "undefined") {
-        state.modalOpen = isOpen;
+      const gs = (window.FlakoBridge && window.FlakoBridge.getState) ? window.FlakoBridge.getState() : (typeof state !== "undefined" ? state : null);
+      if (gs) {
+        gs.modalOpen = isOpen;
         if (isOpen && document.pointerLockElement) document.exitPointerLock();
-        if (typeof updatePointerLockBanner === "function") updatePointerLockBanner();
+        const fnBanner = (window.FlakoBridge && window.FlakoBridge.updatePointerLockBanner) || (typeof updatePointerLockBanner === "function" ? updatePointerLockBanner : null);
+        if (fnBanner) fnBanner();
       }
     } catch (_) {}
   }
@@ -4387,11 +4400,12 @@
       return;
     }
 
-    const kills = (typeof state !== "undefined" && Number(state.kills)) || 0;
-    const matchTime = (typeof state !== "undefined" && Number(state.matchTime)) || 0;
-    const cannons = (typeof state !== "undefined" && Number(state.cannonShots)) || 0;
-    const mapa = (typeof state !== "undefined" && (state.currentMap || state.selectedMap || state.map)) || "NeverlynD";
-    const modo = (typeof state !== "undefined" && (state.gameMode || state.selectedMode)) || "Kill Flako";
+    const gs = (window.FlakoBridge && window.FlakoBridge.getState) ? window.FlakoBridge.getState() : (typeof state !== "undefined" ? state : null);
+    const kills = (gs && Number(gs.kills)) || 0;
+    const matchTime = (gs && Number(gs.matchTime)) || 0;
+    const cannons = (gs && Number(gs.cannonShots)) || 0;
+    const mapa = (gs && (gs.currentMap || gs.selectedMap || gs.map)) || "NeverlynD";
+    const modo = (gs && (gs.gameMode || gs.selectedMode)) || "Kill Flako";
 
     const bonusTiempo = (victory && matchTime > 0) ? Math.max(0, Math.round(180 - matchTime)) : 0;
     const puntosGanados = (kills * 40) + (victory ? 250 : 35) + bonusTiempo + (cannons * 15);
@@ -4590,21 +4604,38 @@
           toolsMenu.classList.add("hidden");
         }
       });
+      toolsMenu.addEventListener("click", e => e.stopPropagation());
       const btnSet = document.getElementById("btn-tool-settings");
-      if (btnSet) btnSet.addEventListener("click", () => {
+      if (btnSet) btnSet.addEventListener("click", e => {
+        e.stopPropagation();
         toolsMenu.classList.add("hidden");
-        if (typeof openModal === "function") openModal("modal-settings");
+        if (document.pointerLockElement) document.exitPointerLock();
+        if (window.FlakoBridge && window.FlakoBridge.openModal) {
+          window.FlakoBridge.openModal("modal-settings");
+        } else if (typeof openModal === "function") {
+          openModal("modal-settings");
+        } else {
+          const m = document.getElementById("modal-settings");
+          if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+        }
       });
       const btnExit = document.getElementById("btn-tool-exit");
-      if (btnExit) btnExit.addEventListener("click", () => {
+      if (btnExit) btnExit.addEventListener("click", e => {
+        e.stopPropagation();
         toolsMenu.classList.add("hidden");
-        if (typeof goToMainMenu === "function") goToMainMenu();
+        if (document.pointerLockElement) document.exitPointerLock();
+        if (window.FlakoBridge && window.FlakoBridge.goToMainMenu) {
+          window.FlakoBridge.goToMainMenu();
+        } else if (typeof goToMainMenu === "function") {
+          goToMainMenu();
+        }
       });
     }
 
     setInterval(() => {
-      if (typeof state === "undefined") return;
-      const playing = state.mode === "PLAYING";
+      const gs = (window.FlakoBridge && window.FlakoBridge.getState) ? window.FlakoBridge.getState() : (typeof state !== "undefined" ? state : null);
+      if (!gs) return;
+      const playing = gs.mode === "PLAYING";
       const bCom = document.getElementById("btn-flako-community");
       const bAcc = document.getElementById("btn-flako-account");
       if (bCom) bCom.classList.toggle("hidden", playing);
