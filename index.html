@@ -313,6 +313,207 @@
 </style>
 <!-- FLAKO_MOBS_MAPS_CSS_END -->
 
+<!-- FLAKO_PRO_HUD_CSS_START -->
+<style id="flako-pro-hud-css">
+  /* Eliminar completamente el color de fondo, bordes y caja de Salud / Oxigeno / Stamina */
+  #hud-hp-container {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 2px 4px !important;
+    pointer-events: none !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92));
+  }
+  #hud-hp-container .bg-slate-900,
+  #hud-hp-container .bg-slate-950,
+  #hud-hp-container [class*="bg-slate-900/"],
+  #hud-hp-container [class*="bg-slate-950/"] {
+    background-color: rgba(2, 6, 23, 0.42) !important;
+  }
+  #flako-acc-vitals {
+    border-top: none !important;
+    padding-top: 4px !important;
+    margin-top: 4px !important;
+    background: transparent !important;
+  }
+  #hud-hp-text,
+  #hud-o2-num,
+  #hud-stamina-pct {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Boton de Pantalla Completa Horizontal (De Costado) */
+  #btn-flako-fullscreen {
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    z-index: 62;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: 12px;
+    background: rgba(9, 14, 28, 0.78);
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    color: #e0f2fe;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  #btn-flako-fullscreen:active {
+    transform: scale(0.93);
+  }
+  #btn-flako-fullscreen.is-fs {
+    background: rgba(14, 116, 144, 0.85);
+    border-color: #7dd3fc;
+    color: #ffffff;
+  }
+
+  /* Boton compacto tactil de Correr (sin texto "CAMINANDO", sin tapar joystick) */
+  #btn-mobile-sprint {
+    position: fixed !important;
+    left: 146px !important;
+    bottom: 28px !important;
+    z-index: 44 !important;
+    width: 50px !important;
+    height: 50px !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    background: rgba(15, 23, 42, 0.62) !important;
+    border: 2px solid rgba(56, 189, 248, 0.78) !important;
+    color: #e0f2fe !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    touch-action: manipulation;
+  }
+  #btn-mobile-sprint.is-running {
+    background: rgba(2, 132, 199, 0.90) !important;
+    border-color: #bae6fd !important;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.85) !important;
+    transform: scale(1.06);
+  }
+  #btn-mobile-sprint.is-exhausted {
+    background: rgba(159, 18, 57, 0.78) !important;
+    border-color: #fda4af !important;
+  }
+  #btn-mobile-sprint.hidden {
+    display: none !important;
+  }
+
+  /* Reubicar Granadas y Vista Frontal para CERO superposiciones en movil */
+  #btn-hold-front-view {
+    top: 104px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    padding: 7px 11px !important;
+    font-size: 11px !important;
+    border-radius: 12px !important;
+    background: rgba(9, 14, 28, 0.78) !important;
+  }
+  #flako-grenade-hud {
+    right: 12px !important;
+    bottom: 168px !important;
+    padding: 5px 9px !important;
+    gap: 6px !important;
+    font-size: 11px !important;
+    border-radius: 12px !important;
+    background: rgba(9, 13, 28, 0.78) !important;
+  }
+
+  /* Ajustes en telefonos verticales (sin pisar controles) */
+  @media (max-width: 768px) and (orientation: portrait) {
+    #hud-hp-container {
+      width: 225px !important;
+      max-width: 64vw !important;
+      bottom: 10px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+    }
+    .flako-liquid-tube {
+      width: 6.4rem !important;
+      height: 0.62rem !important;
+    }
+    #btn-mobile-sprint {
+      left: 16px !important;
+      bottom: 162px !important;
+    }
+  }
+
+  /* MODO HORIZONTAL / PANTALLA COMPLETA DE COSTADO (Cuerpo completo ergonomico) */
+  @media (orientation: landscape) and (max-height: 540px),
+         body.flako-landscape-pro {
+    overscroll-behavior: none;
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    #hud-hp-container {
+      position: fixed !important;
+      top: 58px !important;
+      left: 14px !important;
+      bottom: auto !important;
+      right: auto !important;
+      transform: none !important;
+      width: 215px !important;
+      max-width: 34vw !important;
+    }
+    .flako-liquid-tube {
+      width: 6.8rem !important;
+      height: 0.62rem !important;
+    }
+    #hud-oxygen-bubbles span {
+      width: 0.72rem !important;
+      height: 0.72rem !important;
+    }
+    #btn-mobile-sprint {
+      left: 142px !important;
+      bottom: 24px !important;
+      width: 48px !important;
+      height: 48px !important;
+    }
+    #flako-grenade-hud {
+      right: 14px !important;
+      bottom: 132px !important;
+    }
+    #btn-flako-fullscreen {
+      top: 52px !important;
+      right: 12px !important;
+      padding: 5px 9px !important;
+      font-size: 10px !important;
+    }
+    #btn-hold-front-view {
+      top: 88px !important;
+      right: 12px !important;
+      padding: 5px 9px !important;
+      font-size: 10px !important;
+    }
+  }
+
+  /* Ocultar boton tactil de correr en PC de escritorio (donde se usa Shift) */
+  @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+    #btn-mobile-sprint {
+      display: none !important;
+    }
+    #hud-hp-container {
+      width: 290px !important;
+    }
+  }
+</style>
+<!-- FLAKO_PRO_HUD_CSS_END -->
+
 </head>
 <body>
 
@@ -6273,46 +6474,40 @@
       /* FLAKO_VITALS_SYS_START */
     function ensureAccountVitalsUI() {
       const hpBox = document.getElementById("hud-hp-container");
+      if (hpBox) {
+        // Quitar cualquier clase de fondo/borde/blur del contenedor de salud
+        hpBox.classList.remove("bg-slate-900/80", "bg-slate-900/90", "bg-slate-950/80", "bg-slate-950/90", "border", "border-slate-700", "border-slate-800", "backdrop-blur", "backdrop-blur-md", "shadow-lg", "shadow-xl");
+        // Compactar etiqueta de Salud a un corazon minimalista + barra + numeros
+        const hpLabel = hpBox.querySelector("span");
+        if (hpLabel && /SALUD/i.test(hpLabel.textContent || "") && !hpLabel.dataset.cleaned) {
+          hpLabel.textContent = "♥";
+          hpLabel.className = "text-xs font-extrabold text-emerald-400 drop-shadow";
+          hpLabel.dataset.cleaned = "1";
+        }
+      }
+
       if (hpBox && !document.getElementById("flako-acc-vitals")) {
         const wrap = document.createElement("div");
         wrap.id = "flako-acc-vitals";
-        wrap.className = "hidden mt-2 pt-2 border-t border-slate-700/70 space-y-2 select-none";
+        wrap.className = "hidden mt-1.5 space-y-1.5 select-none";
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">🫧 Oxígeno</span>
             <div id="hud-oxygen-bubbles" class="flex items-center gap-1">
-              ${Array.from({ length: 7 }).map((_, i) => `<span data-o2="${i}" class="w-3.5 h-3.5 rounded-full border border-cyan-200/90 bg-gradient-to-br from-white/90 via-cyan-300 to-sky-500 shadow-[0_0_7px_rgba(56,189,248,0.85)] transition-all duration-200"></span>`).join("")}
+              ${Array.from({ length: 7 }).map((_, i) => `<span data-o2="${i}" class="w-3.5 h-3.5 rounded-full border border-cyan-100/90 bg-gradient-to-br from-white/95 via-cyan-300 to-sky-500 shadow-[0_0_7px_rgba(56,189,248,0.85)] transition-all duration-200"></span>`).join("")}
             </div>
+            <span id="hud-o2-num" class="text-[11px] font-mono font-extrabold text-cyan-200">7/7</span>
           </div>
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs leading-none" title="Líquido de Stamina">💧</span>
-                <div class="flako-liquid-tube">
-                  <div id="hud-stamina-bar" class="flako-liquid-fill" style="width: 100%"></div>
-                </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span id="hud-stamina-icon" class="text-xs leading-none" title="Stamina">💧</span>
+              <div class="flako-liquid-tube">
+                <div id="hud-stamina-bar" class="flako-liquid-fill" style="width: 100%"></div>
               </div>
-              <span id="hud-stamina-pct" class="text-[10px] font-mono font-bold text-sky-300">100%</span>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <button id="btn-hud-run-toggle" type="button" title="Alternar entre Caminar y Correr (o mantén Shift)" class="px-2 py-0.5 rounded-md bg-slate-900/90 hover:bg-blue-950/90 border border-sky-400/50 text-[10px] font-extrabold tracking-wider text-sky-300 transition cursor-pointer">
-                <span id="hud-run-status">🚶 CAMINAR · [SHIFT] CORRER</span>
-              </button>
-              <span id="hud-stamina-regen-tag" class="text-[9px] font-bold uppercase text-cyan-300/90">Líquido listo</span>
-            </div>
+            <span id="hud-stamina-pct" class="text-[11px] font-mono font-extrabold text-sky-200">100%</span>
           </div>
         `;
         hpBox.appendChild(wrap);
-
-        const toggleBtn = document.getElementById("btn-hud-run-toggle");
-        if (toggleBtn) {
-          toggleBtn.addEventListener("click", e => {
-            e.stopPropagation();
-            if (typeof state !== "undefined" && state.player && !state.player.staminaExhausted) {
-              state.player.runToggle = !state.player.runToggle;
-            }
-          });
-        }
       }
 
       const mob = document.getElementById("mobile-controls");
@@ -6320,8 +6515,10 @@
         const btn = document.createElement("button");
         btn.id = "btn-mobile-sprint";
         btn.type = "button";
-        btn.className = "hidden fixed bottom-36 left-5 z-40 px-3.5 py-2.5 rounded-2xl bg-slate-900/90 border-2 border-sky-400/80 text-sky-200 text-xs font-extrabold shadow-lg backdrop-blur select-none transition";
-        btn.innerHTML = "🚶 CAMINAR / 🏃 CORRER";
+        btn.setAttribute("aria-label", "Correr");
+        btn.title = "Activar / Desactivar impulso de correr";
+        btn.className = "hidden select-none";
+        btn.innerHTML = `<span class="text-lg leading-none">🏃</span><span class="text-[9px] font-extrabold tracking-tight mt-0.5">CORRER</span>`;
         btn.addEventListener("click", e => {
           e.preventDefault();
           e.stopPropagation();
@@ -6352,6 +6549,11 @@
       const hpBox = document.getElementById("hud-hp-container");
       const vitals = document.getElementById("flako-acc-vitals");
       const mobSprint = document.getElementById("btn-mobile-sprint");
+      const fsBtn = document.getElementById("btn-flako-fullscreen");
+
+      if (fsBtn) {
+        fsBtn.classList.toggle("hidden", !inGameOrLobby);
+      }
 
       if (hpBox) {
         if (hasAcc && inGameOrLobby) {
@@ -6365,23 +6567,24 @@
 
       if (!hasAcc || !state.player) return;
 
-      // 7 burbujas de oxigeno
+      // 7 burbujas de oxigeno + numero claro
       const o2 = state.player.oxygen != null ? state.player.oxygen : 100;
-      const filledBubbles = Math.ceil((o2 / 100) * 7);
+      const filledBubbles = Math.max(0, Math.min(7, Math.ceil((o2 / 100) * 7)));
       const bubs = document.querySelectorAll("#hud-oxygen-bubbles [data-o2]");
       bubs.forEach((b, idx) => {
         const active = idx < filledBubbles;
         b.style.opacity = active ? "1" : "0.18";
         b.style.transform = active ? "scale(1)" : "scale(0.68)";
       });
+      const o2Num = document.getElementById("hud-o2-num");
+      if (o2Num) o2Num.textContent = filledBubbles + "/7";
 
-      // Capsula liquida azul de stamina + estados Caminar / Correr / Descansar
+      // Liquido azul de stamina + porcentaje (sin texto "CAMINANDO")
       const stam = state.player.stamina != null ? state.player.stamina : 100;
       const st = state.player.staminaState || "idle";
       const sBar = document.getElementById("hud-stamina-bar");
       const sPct = document.getElementById("hud-stamina-pct");
-      const rStat = document.getElementById("hud-run-status");
-      const rTag = document.getElementById("hud-stamina-regen-tag");
+      const sIcon = document.getElementById("hud-stamina-icon");
 
       if (sBar) {
         sBar.style.width = Math.max(0, Math.min(100, stam)) + "%";
@@ -6391,47 +6594,19 @@
           + (st === "exhausted" ? " is-exhausted" : "");
       }
       if (sPct) sPct.textContent = Math.round(stam) + "%";
-
-      if (rStat && rTag) {
-        if (st === "exhausted") {
-          rStat.textContent = "😮‍💨 CANSADO · CAMINANDO";
-          rStat.className = "text-rose-300";
-          rTag.textContent = "💧 Descansa para recargar";
-          rTag.className = "text-[9px] font-bold uppercase text-amber-300";
-        } else if (st === "running") {
-          rStat.textContent = "⚡ CORRIENDO (+VELOCIDAD)";
-          rStat.className = "text-cyan-200";
-          rTag.textContent = "💧 Gastando stamina";
-          rTag.className = "text-[9px] font-bold uppercase text-sky-300";
-        } else if (st === "resting") {
-          rStat.textContent = "💧 DESCANSANDO";
-          rStat.className = "text-sky-200";
-          rTag.textContent = "⬆ Regenerando rápido";
-          rTag.className = "text-[9px] font-bold uppercase text-emerald-300";
-        } else if (st === "walking") {
-          rStat.textContent = "🚶 CAMINANDO · [SHIFT] CORRER";
-          rStat.className = "text-slate-200";
-          rTag.textContent = stam < 99.5 ? "⬆ Recarga lenta" : "Líquido lleno";
-          rTag.className = "text-[9px] font-bold uppercase text-cyan-300/90";
-        } else {
-          rStat.textContent = state.player.runToggle ? "⚡ MODO CORRER ACTIVO" : "🚶 CAMINAR · [SHIFT] CORRER";
-          rStat.className = state.player.runToggle ? "text-cyan-300" : "text-sky-300";
-          rTag.textContent = stam < 99.5 ? "💧 Recuperando..." : "💧 Líquido lleno";
-          rTag.className = "text-[9px] font-bold uppercase text-emerald-300/90";
-        }
+      if (sIcon) {
+        sIcon.textContent = st === "exhausted" ? "😮‍💨" : (st === "running" ? "⚡" : "💧");
       }
 
       if (mobSprint) {
         const runningMode = !!(state.player.isSprinting || state.player.runToggle);
+        mobSprint.classList.toggle("is-running", runningMode && !state.player.staminaExhausted);
+        mobSprint.classList.toggle("is-exhausted", !!state.player.staminaExhausted);
         mobSprint.innerHTML = state.player.staminaExhausted
-          ? "😮‍💨 DESCANSA"
-          : (runningMode ? "⚡ CORRIENDO" : "🚶 CAMINANDO");
-        mobSprint.className = "fixed bottom-36 left-5 z-40 px-3.5 py-2.5 rounded-2xl border-2 text-xs font-extrabold shadow-lg backdrop-blur select-none transition "
-          + (state.player.staminaExhausted
-              ? "bg-rose-900/85 border-rose-400 text-rose-100"
-              : (runningMode
-                  ? "bg-blue-600/90 border-cyan-300 text-white ring-2 ring-cyan-300/70"
-                  : "bg-slate-900/90 border-sky-400/70 text-sky-200"));
+          ? `<span class="text-lg leading-none">😮‍💨</span>`
+          : (runningMode
+              ? `<span class="text-lg leading-none">⚡</span><span class="text-[8px] font-extrabold mt-0.5">ON</span>`
+              : `<span class="text-lg leading-none">🏃</span><span class="text-[8px] font-extrabold mt-0.5">CORRER</span>`);
       }
     }
 
@@ -8527,6 +8702,86 @@
 })();
 </script>
 <!-- FLAKO_FRONTVIEW_UI_END -->
+
+<!-- FLAKO_FULLSCREEN_UI_START -->
+<button id="btn-flako-fullscreen" type="button" class="hidden" title="Pantalla completa de costado (Horizontal)">
+  <span id="fs-ico" class="text-sm leading-none">⛶</span>
+  <span id="fs-lbl">HORIZONTAL</span>
+</button>
+<script>
+(function initFlakoLandscapeFullscreen() {
+  const btn = document.getElementById("btn-flako-fullscreen");
+  const ico = document.getElementById("fs-ico");
+  const lbl = document.getElementById("fs-lbl");
+  if (!btn) return;
+
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+  }
+
+  function triggerResize() {
+    window.dispatchEvent(new Event("resize"));
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 160);
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 420);
+  }
+
+  function syncBtn() {
+    const active = isFullscreen();
+    btn.classList.toggle("is-fs", active);
+    document.body.classList.toggle("flako-landscape-pro", active);
+    if (ico) ico.textContent = active ? "⤡" : "⛶";
+    if (lbl) lbl.textContent = active ? "SALIR" : "HORIZONTAL";
+    triggerResize();
+  }
+
+  async function toggleLandscapeFullscreen(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const docEl = document.documentElement;
+    if (!isFullscreen()) {
+      try {
+        if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen({ navigationUI: "hide" });
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } catch (_) {}
+
+      let locked = false;
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock("landscape");
+          locked = true;
+        }
+      } catch (_) {}
+
+      syncBtn();
+      if (!locked && window.innerHeight > window.innerWidth && typeof showToast === "function") {
+        showToast("📱 Gira tu teléfono de costado para disfrutar la pantalla completa", 2600);
+      }
+    } else {
+      try {
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+      try {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (_) {}
+      syncBtn();
+    }
+  }
+
+  btn.addEventListener("click", toggleLandscapeFullscreen);
+  document.addEventListener("fullscreenchange", syncBtn);
+  document.addEventListener("webkitfullscreenchange", syncBtn);
+  window.addEventListener("orientationchange", triggerResize);
+})();
+</script>
+<!-- FLAKO_FULLSCREEN_UI_END -->
 
 </body>
 </html>
