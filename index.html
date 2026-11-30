@@ -930,6 +930,184 @@
 </style>
 <!-- FLAKO_CLEAN_UI_CSS_END -->
 
+<!-- FLAKO_MOBILE_ERGO_CSS_START -->
+<style id="flako-mobile-ergo-css">
+  /* Prompt de interaccion / Cañon mucho mas compacto */
+  #interact-prompt {
+    bottom: 66px !important;
+    padding: 5px 12px !important;
+    font-size: 11px !important;
+    border-radius: 12px !important;
+    transform: translateX(-50%) scale(0.88) !important;
+  }
+  #interact-prompt-text {
+    font-size: 11px !important;
+  }
+
+  /* Joystick morado un poco mas abajo para comodidad del pulgar */
+  #joystick-zone {
+    bottom: 10px !important;
+    left: 10px !important;
+    width: 122px !important;
+    height: 122px !important;
+  }
+
+  /* Boton de Correr compacto junto al joystick */
+  #btn-mobile-sprint {
+    left: 136px !important;
+    bottom: 14px !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  /* Intercambio: ATACAR (grande, donde estaba SALTAR) y SALTAR (pequeno, donde estaba ATACAR) */
+  .flako-btn-attack-swap {
+    position: fixed !important;
+    right: 70px !important;
+    bottom: 16px !important;
+    width: 72px !important;
+    height: 72px !important;
+    font-size: 10.5px !important;
+    z-index: 44 !important;
+  }
+  .flako-btn-jump-swap {
+    position: fixed !important;
+    right: 12px !important;
+    bottom: 24px !important;
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 9px !important;
+    z-index: 44 !important;
+  }
+
+  /* Granada un poco mas arriba para no tapar ATACAR ni SALTAR */
+  #flako-grenade-hud {
+    right: 16px !important;
+    bottom: 92px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  /* Menu de Espectador: 100% transparente y diminuto */
+  #flako-spectator-hud {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    bottom: 8px !important;
+    width: auto !important;
+    max-width: 96vw !important;
+  }
+  .spec-mini-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 9999px;
+    background: rgba(8, 13, 28, 0.22);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+  .spec-nav-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.45);
+    color: #e2e8f0;
+    font-size: 10px;
+    font-weight: 900;
+    cursor: pointer;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+  }
+  .spec-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 3px #000;
+    max-width: 82px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spec-hp {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 900;
+    color: #6ee7b7;
+    text-shadow: 0 1px 3px #000;
+  }
+  .spec-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(148, 163, 184, 0.35);
+    margin: 0 1px;
+  }
+  .spec-px-btn {
+    width: 28px;
+    height: 28px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  .spec-px-btn:active { transform: scale(0.88); }
+  .spec-px-svg {
+    width: 20px;
+    height: 20px;
+    image-rendering: pixelated;
+  }
+  .spec-apple-mini {
+    padding: 3px 5px !important;
+    min-width: 28px;
+    height: 28px;
+    justify-content: center;
+  }
+  .spec-leave-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: rgba(159, 18, 57, 0.55);
+    color: #ffe4e6;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    border: 1px solid rgba(251, 113, 133, 0.55);
+  }
+  .flako-emote-px-only {
+    min-width: 0 !important;
+    width: 58px !important;
+    height: 58px !important;
+    padding: 8px !important;
+    border-radius: 14px !important;
+    background: rgba(9, 14, 28, 0.55) !important;
+    border: 1.5px solid rgba(250, 204, 21, 0.72) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .flako-emote-px-only svg {
+    width: 38px !important;
+    height: 38px !important;
+    image-rendering: pixelated !important;
+  }
+
+  /* Ocultar controles de combate e interaccion durante Modo Espectador */
+  body.flako-is-spectating #mobile-controls,
+  body.flako-is-spectating #interact-prompt,
+  body.flako-is-spectating #flako-grenade-hud,
+  body.flako-is-spectating #hud-weapons-bar,
+  body.flako-is-spectating #btn-mobile-sprint {
+    display: none !important;
+  }
+</style>
+<!-- FLAKO_MOBILE_ERGO_CSS_END -->
+
 </head>
 <body>
 
@@ -6341,7 +6519,8 @@
         const len = Math.hypot(moveX, moveZ);
         if (len > 1) { moveX /= len; moveZ /= len; }
 
-        if (p.stamina == null) { p.stamina = 100; p.maxStamina = 100; p.staminaExhausted = false; p.restTimer = 0; p.runToggle = false; }
+        if (p.stamina == null) { p.stamina = 100; p.maxStamina = 100; p.staminaExhausted = false; p.restTimer = 0; p.runToggle = false;
+        p.mobileSprint = false; }
       if (p.oxygen == null) { p.oxygen = 100; p.maxOxygen = 100; }
       const _hasAcc = !!window.FlakoHasAccount;
       const _isMoving = len > 0.08;
@@ -6364,6 +6543,7 @@
           p.staminaExhausted = true;
           p.isSprinting = false;
           p.runToggle = false;
+        p.mobileSprint = false;
         }
       } else {
         p.isSprinting = false;
@@ -6859,7 +7039,7 @@
             } else if (tw.cooldown > 0) {
               setInteractPrompt(`Recargando Cañones (${tw.cooldown.toFixed(1)}s)`, null);
             } else {
-              setInteractPrompt('🔥 DISPARAR CAÑÓN DE GRAN PODER', triggerTowerCannons);
+              setInteractPrompt('🔥 CAÑÓN', triggerTowerCannons);
             }
           } else {
             setInteractPrompt(null);
@@ -6965,6 +7145,8 @@
       }
 
       function setInteractPrompt(text, actionFn) {
+      if (typeof state !== "undefined" && state.mode === "SPECTATING") { text = null; actionFn = null; }
+
         const wrap = document.getElementById('interact-prompt');
         const txt = document.getElementById('interact-prompt-text');
         state.currentInteract = actionFn || null;
@@ -9604,44 +9786,60 @@
 
 <!-- HUD de Modo Espectador -->
 <div id="flako-spectator-hud" class="hidden">
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/70">
-    <div class="flex items-center gap-2">
-      <span class="px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold uppercase">🎥 Espectando</span>
-      <span id="spec-target-name" class="text-sm font-extrabold text-white">Sobreviviente</span>
-      <span id="spec-target-hp" class="text-xs font-mono font-bold text-emerald-300">100 HP</span>
-    </div>
-    <div class="flex items-center gap-1.5">
-      <button id="btn-spec-prev" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">◀</button>
-      <button id="btn-spec-next" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">▶</button>
-      <button id="btn-spec-apple" type="button" class="flako-apple-btn" title="Calificar buen juego con una Manzana Chetada (1 por partida)">
-        <span class="flako-apple-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="w-4 h-4">
-            <defs>
-              <linearGradient id="gAppleSpec" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#fef08a"/>
-                <stop offset="50%" stop-color="#f59e0b"/>
-                <stop offset="100%" stop-color="#d97706"/>
-              </linearGradient>
-            </defs>
-            <path d="M12 6 C12 3.5 14 2 16 2" stroke="#854d0e" stroke-width="2" fill="none" stroke-linecap="round"/>
-            <path d="M13 5 C15.5 3.5 18 4.5 17.5 6.8 C15.5 7.5 13.5 6.8 13 5 Z" fill="#4ade80"/>
-            <path d="M12 7 C8.5 5.5 4.5 8 4.5 12.8 C4.5 17.5 8 21.5 10.6 21.5 C11.4 21.5 11.8 21 12 21 C12.2 21 12.6 21.5 13.4 21.5 C16 21.5 19.5 17.5 19.5 12.8 C19.5 8 15.5 5.5 12 7 Z" fill="url(#gAppleSpec)" stroke="#fef9c3" stroke-width="1"/>
-            <circle cx="9" cy="11" r="1.5" fill="#ffffff" opacity="0.85"/>
-          </svg>
-        </span>
-        <span id="spec-apple-lbl">Buen juego</span>
-      </button>
-      <button id="btn-spec-leave" type="button" class="px-2.5 py-1 rounded-lg bg-rose-900/75 hover:bg-rose-800 text-rose-100 text-[11px] font-bold cursor-pointer">Salir</button>
-    </div>
-  </div>
-  <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
-    <span class="text-[11px] text-slate-300 font-bold">Enviar emoticón (5s):</span>
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <button data-emote="happy" type="button" class="btn-spec-emote px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/40 border border-amber-400/60 text-xs font-extrabold cursor-pointer">😄 Feliz</button>
-      <button data-emote="angry" type="button" class="btn-spec-emote px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 border border-rose-400/60 text-xs font-extrabold cursor-pointer">😠 Enojado</button>
-      <button data-emote="calm" type="button" class="btn-spec-emote px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/60 text-xs font-extrabold cursor-pointer">😌 Tranquilo</button>
-      <button data-emote="scared" type="button" class="btn-spec-emote px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/40 border border-purple-400/60 text-xs font-extrabold cursor-pointer">😱 Miedoso</button>
-    </div>
+  <div class="spec-mini-bar">
+    <button id="btn-spec-prev" type="button" class="spec-nav-btn" aria-label="Anterior">◀</button>
+    <span id="spec-target-name" class="spec-name">Sobreviviente</span>
+    <span id="spec-target-hp" class="spec-hp">100</span>
+    <button id="btn-spec-next" type="button" class="spec-nav-btn" aria-label="Siguiente">▶</button>
+    <span class="spec-sep"></span>
+    <button data-emote="happy" type="button" class="btn-spec-emote spec-px-btn" title="Feliz" aria-label="Feliz">
+      <svg viewBox="0 0 12 12" shape-rendering="crispEdges" class="spec-px-svg">
+        <rect x="3" y="1" width="6" height="10" fill="#facc15"/><rect x="1" y="3" width="10" height="6" fill="#facc15"/>
+        <rect x="2" y="2" width="8" height="8" fill="#fde047"/>
+        <rect x="3" y="4" width="2" height="2" fill="#0f172a"/><rect x="7" y="4" width="2" height="2" fill="#0f172a"/>
+        <rect x="3" y="7" width="1" height="1" fill="#0f172a"/><rect x="4" y="8" width="4" height="1" fill="#0f172a"/><rect x="8" y="7" width="1" height="1" fill="#0f172a"/>
+      </svg>
+    </button>
+    <button data-emote="angry" type="button" class="btn-spec-emote spec-px-btn" title="Enojado" aria-label="Enojado">
+      <svg viewBox="0 0 12 12" shape-rendering="crispEdges" class="spec-px-svg">
+        <rect x="3" y="1" width="6" height="10" fill="#ef4444"/><rect x="1" y="3" width="10" height="6" fill="#ef4444"/>
+        <rect x="2" y="2" width="8" height="8" fill="#f87171"/>
+        <rect x="2" y="3" width="2" height="1" fill="#0f172a"/><rect x="4" y="4" width="1" height="1" fill="#0f172a"/>
+        <rect x="8" y="3" width="2" height="1" fill="#0f172a"/><rect x="7" y="4" width="1" height="1" fill="#0f172a"/>
+        <rect x="3" y="5" width="2" height="1" fill="#0f172a"/><rect x="7" y="5" width="2" height="1" fill="#0f172a"/>
+        <rect x="3" y="8" width="6" height="1" fill="#0f172a"/><rect x="4" y="7" width="4" height="1" fill="#7f1d1d"/>
+      </svg>
+    </button>
+    <button data-emote="calm" type="button" class="btn-spec-emote spec-px-btn" title="Tranquilo" aria-label="Tranquilo">
+      <svg viewBox="0 0 12 12" shape-rendering="crispEdges" class="spec-px-svg">
+        <rect x="3" y="1" width="6" height="10" fill="#38bdf8"/><rect x="1" y="3" width="10" height="6" fill="#38bdf8"/>
+        <rect x="2" y="2" width="8" height="8" fill="#7dd3fc"/>
+        <rect x="3" y="5" width="2" height="1" fill="#0f172a"/><rect x="7" y="5" width="2" height="1" fill="#0f172a"/>
+        <rect x="4" y="8" width="4" height="1" fill="#0f172a"/>
+      </svg>
+    </button>
+    <button data-emote="scared" type="button" class="btn-spec-emote spec-px-btn" title="Miedoso" aria-label="Miedoso">
+      <svg viewBox="0 0 12 12" shape-rendering="crispEdges" class="spec-px-svg">
+        <rect x="3" y="1" width="6" height="10" fill="#a855f7"/><rect x="1" y="3" width="10" height="6" fill="#a855f7"/>
+        <rect x="2" y="2" width="8" height="8" fill="#c084fc"/>
+        <rect x="3" y="3" width="2" height="3" fill="#ffffff"/><rect x="7" y="3" width="2" height="3" fill="#ffffff"/>
+        <rect x="4" y="4" width="1" height="1" fill="#0f172a"/><rect x="7" y="4" width="1" height="1" fill="#0f172a"/>
+        <rect x="4" y="7" width="4" height="3" fill="#0f172a"/><rect x="5" y="8" width="2" height="1" fill="#f43f5e"/>
+      </svg>
+    </button>
+    <span class="spec-sep"></span>
+    <button id="btn-spec-apple" type="button" class="flako-apple-btn spec-apple-mini" title="Manzana Chetada">
+      <span class="flako-apple-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="w-4 h-4">
+          <path d="M12 6 C12 3.5 14 2 16 2" stroke="#854d0e" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M13 5 C15.5 3.5 18 4.5 17.5 6.8 C15.5 7.5 13.5 6.8 13 5 Z" fill="#4ade80"/>
+          <path d="M12 7 C8.5 5.5 4.5 8 4.5 12.8 C4.5 17.5 8 21.5 10.6 21.5 C11.4 21.5 11.8 21 12 21 C12.2 21 12.6 21.5 13.4 21.5 C16 21.5 19.5 17.5 19.5 12.8 C19.5 8 15.5 5.5 12 7 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/>
+          <circle cx="9" cy="11" r="1.5" fill="#ffffff" opacity="0.9"/>
+        </svg>
+      </span>
+      <span id="spec-apple-lbl" class="sr-only"></span>
+    </button>
+    <button id="btn-spec-leave" type="button" class="spec-leave-btn" title="Salir al Lobby">✕</button>
   </div>
 </div>
 
@@ -10524,18 +10722,15 @@
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 5000);
   }
 
-  function showEmoteToast5s(senderName, emoteKey, suffix) {
-    const em = EMOTES[emoteKey];
+  function showEmoteToast5s(senderName, emoteKey) {
     const stage = document.getElementById("flako-emote-stage");
-    if (!em || !stage) return;
+    if (!stage) return;
+    const srcBtn = document.querySelector(`.btn-spec-emote[data-emote="${emoteKey}"] svg`);
+    const pxSvg = srcBtn ? srcBtn.outerHTML : "";
+    if (!pxSvg) return;
     const card = document.createElement("div");
-    card.className = "flako-emote-toast";
-    card.innerHTML = `
-      <div class="text-4xl leading-none">${em.emoji}</div>
-      <div class="text-xs font-extrabold text-amber-200 mt-1">${senderName} ${suffix || ""}</div>
-      <div class="text-[11px] font-bold text-slate-200">${em.label}</div>
-      <div class="flako-emote-bar"></div>
-    `;
+    card.className = "flako-emote-toast flako-emote-px-only";
+    card.innerHTML = `${pxSvg}<div class="flako-emote-bar"></div>`;
     stage.appendChild(card);
     setTimeout(() => { if (card.parentNode) card.parentNode.removeChild(card); }, 5000);
   }
@@ -12082,6 +12277,42 @@
 })();
 </script>
 <!-- FLAKO_ECON_END -->
+
+<!-- FLAKO_MOBILE_ERGO_JS_START -->
+<script>
+(function initMobileErgonomics() {
+  function tagActionButtons() {
+    const mob = document.getElementById("mobile-controls");
+    if (!mob) return;
+    mob.querySelectorAll("button").forEach(btn => {
+      if (btn.id === "btn-mobile-sprint") return;
+      const t = (btn.textContent || "").toUpperCase();
+      if (t.includes("ATACAR") || btn.id.toLowerCase().includes("attack") || btn.id.toLowerCase().includes("fire")) {
+        btn.classList.add("flako-btn-attack-swap");
+      } else if (t.includes("SALTAR") || btn.id.toLowerCase().includes("jump")) {
+        btn.classList.add("flako-btn-jump-swap");
+      }
+    });
+  }
+
+  // Sincronizar estado de espectador para ocultar botones de combate/cañon automaticamente
+  setInterval(() => {
+    const st = (window.__flakoGameBridge && window.__flakoGameBridge.getState)
+      ? window.__flakoGameBridge.getState()
+      : (typeof state !== "undefined" ? state : null);
+    const isSpec = !!(st && st.mode === "SPECTATING");
+    document.body.classList.toggle("flako-is-spectating", isSpec);
+  }, 180);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", tagActionButtons);
+  } else {
+    tagActionButtons();
+    setTimeout(tagActionButtons, 300);
+  }
+})();
+</script>
+<!-- FLAKO_MOBILE_ERGO_JS_END -->
 
 </body>
 </html>
