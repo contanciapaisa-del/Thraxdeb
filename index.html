@@ -12314,5 +12314,127 @@
 </script>
 <!-- FLAKO_MOBILE_ERGO_JS_END -->
 
+<!-- FLAKO_CURRENCY_CORNER_START -->
+<style id="flako-currency-corner-css">
+  /* Ocultar la pildora antigua del centro/barra superior */
+  #flako-coin-pill.is-floating { display: none !important; }
+
+  #flako-currency-corner {
+    position: fixed;
+    top: 58px;
+    left: 12px;
+    z-index: 61;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    user-select: none;
+  }
+  #flako-currency-corner.hidden {
+    display: none !important;
+  }
+  #flako-currency-corner .flako-curr-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 9999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 900;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  #flako-currency-corner .is-coin {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(15, 23, 42, 0.88));
+    border: 1.5px solid rgba(251, 191, 36, 0.78);
+    color: #fef08a;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.26);
+  }
+  #flako-currency-corner .is-gem {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(88, 28, 135, 0.78));
+    border: 1.5px solid rgba(103, 232, 249, 0.82);
+    color: #cffafe;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.30);
+  }
+  .flako-gem-svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.78));
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #flako-currency-corner {
+      top: 40px;
+      left: 10px;
+      gap: 5px;
+    }
+    #flako-currency-corner .flako-curr-pill {
+      padding: 3px 7px;
+      font-size: 10px;
+    }
+    .flako-gem-svg,
+    #flako-currency-corner .flako-coin-svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+</style>
+
+<div id="flako-currency-corner" class="hidden">
+  <div id="flako-lobby-coin-pill" class="flako-curr-pill is-coin" title="Monedas acumuladas">
+    <svg viewBox="0 0 24 24" class="flako-coin-svg" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/>
+      <circle cx="12" cy="12" r="6.8" fill="none" stroke="#fde047" stroke-width="1.2" stroke-dasharray="2 1.5"/>
+      <text x="12" y="15.8" text-anchor="middle" font-size="10" font-weight="900" fill="#451a03">F</text>
+    </svg>
+    <span id="flako-lobby-coin-val">0</span>
+  </div>
+  <div id="flako-lobby-gem-pill" class="flako-curr-pill is-gem" title="Gemas (próximamente)">
+    <svg viewBox="0 0 24 24" class="flako-gem-svg" aria-hidden="true">
+      <polygon points="7,3 17,3 22,9 12,21 2,9" fill="#06b6d4" stroke="#cffafe" stroke-width="1.6" stroke-linejoin="round"/>
+      <polygon points="7,3 12,9 17,3" fill="#67e8f9" opacity="0.9"/>
+      <polygon points="2,9 12,9 12,21" fill="#0891b2" opacity="0.85"/>
+      <polygon points="12,9 22,9 12,21" fill="#22d3ee" opacity="0.75"/>
+    </svg>
+    <span id="flako-lobby-gem-val">0</span>
+  </div>
+</div>
+
+<script>
+(function initLobbyCurrencyCorner() {
+  const corner = document.getElementById("flako-currency-corner");
+  const coinVal = document.getElementById("flako-lobby-coin-val");
+  const gemVal = document.getElementById("flako-lobby-gem-val");
+
+  function syncCurrencyCorner() {
+    // Ocultar siempre la pildora antigua para evitar duplicados o aparicion en el menu de inicio
+    const oldPill = document.getElementById("flako-coin-pill");
+    if (oldPill) oldPill.classList.add("hidden");
+
+    const st = (window.__flakoGameBridge && window.__flakoGameBridge.getState)
+      ? window.__flakoGameBridge.getState()
+      : (typeof state !== "undefined" ? state : null);
+    const inLobby = !!(st && st.mode === "LOBBY");
+
+    if (corner) corner.classList.toggle("hidden", !inLobby);
+    if (!inLobby) return;
+
+    const bank = (window.FlakoEconomy && window.FlakoEconomy.getBank) ? window.FlakoEconomy.getBank() : null;
+    if (coinVal) coinVal.textContent = String(bank ? (bank.coins || 0) : 0);
+    if (gemVal) gemVal.textContent = String(bank && bank.gems != null ? bank.gems : 0);
+  }
+
+  setInterval(syncCurrencyCorner, 200);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncCurrencyCorner);
+  } else {
+    syncCurrencyCorner();
+  }
+})();
+</script>
+<!-- FLAKO_CURRENCY_CORNER_END -->
+
 </body>
 </html>
