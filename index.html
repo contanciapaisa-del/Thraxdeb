@@ -2868,6 +2868,18 @@
 
       /* --- ESCENA DEL LOBBY 3D (TARIMA CIRCULAR + ESCALERA ELEGANTE + 4 AURAS) --- */
       function buildLobby() {
+      /* FLAKO_MP_START_START */
+      try {
+        if (typeof playerRig !== "undefined" && playerRig) playerRig.rotation.x = 0;
+        const _v = document.getElementById("damage-vignette");
+        if (_v) _v.style.opacity = "0";
+        const _me = document.getElementById("modal-endgame");
+        if (_me) { _me.classList.add("hidden"); _me.style.display = ""; }
+        const _fb = document.getElementById("flako-fallback-endgame");
+        if (_fb) _fb.classList.add("hidden");
+      } catch (_) {}
+      /* FLAKO_MP_START_END */
+
         clearWorld();
         state.mode = 'LOBBY';
         scene.background = new THREE.Color(0x080a16);
@@ -4508,6 +4520,18 @@
         state.kills = 0;
         state.cannonShots = 0;
         state.player.hp = 100;
+      /* FLAKO_MP_START_START */
+      try {
+        if (typeof playerRig !== "undefined" && playerRig) playerRig.rotation.x = 0;
+        const _v = document.getElementById("damage-vignette");
+        if (_v) _v.style.opacity = "0";
+        const _me = document.getElementById("modal-endgame");
+        if (_me) { _me.classList.add("hidden"); _me.style.display = ""; }
+        const _fb = document.getElementById("flako-fallback-endgame");
+        if (_fb) _fb.classList.add("hidden");
+      } catch (_) {}
+      /* FLAKO_MP_START_END */
+      try { if (window.FlakoMP && window.FlakoMP.onLocalMatchStart) window.FlakoMP.onLocalMatchStart(scenarioKey); } catch (_) {}
         state.player.pos.set(0, 0, 42);
         state.player.vel.set(0, 0, 0);
         state.player.yaw = 0;
@@ -5526,6 +5550,7 @@
       function damageMonster(m, dmg, knockDir = null) {
         if (!m.alive) return;
         m.hp -= dmg;
+      /* FLAKO_MP_DMG_START */ if (!window.__flakoApplyingRemoteDmg && window.FlakoMP && window.FlakoMP.broadcastMobHit) { window.FlakoMP.broadcastMobHit(m, dmg); } /* FLAKO_MP_DMG_END */
         m.hitFlash = 0.14;
         sound.playHit();
 
@@ -5555,22 +5580,25 @@
       }
 
       function damagePlayer(amount) {
-        if (state.mode !== 'PLAYING' || state.player.hurtTimer > 0) return;
-        state.player.hp = Math.max(0, state.player.hp - amount);
-        state.player.hurtTimer = 0.42;
-        state.cameraShake = Math.max(state.cameraShake, 0.35);
-        sound.playHurt();
-
-        const vig = document.getElementById('damage-vignette');
-        vig.style.opacity = '1';
-        setTimeout(() => { vig.style.opacity = '0'; }, 180);
-
-        updateHealthHUD();
-
-        if (state.player.hp <= 0) {
-          triggerEndGame(false);
+      if (state.mode !== "PLAYING" || state.player.hurtTimer > 0) return;
+      const dmg = Number(amount) || 0;
+      state.player.hp = Math.max(0, (Number(state.player.hp) || 0) - dmg);
+      state.player.hurtTimer = 0.42;
+      state.cameraShake = Math.max(state.cameraShake || 0, 0.35);
+      try { if (typeof sound !== "undefined" && sound.playHurt) sound.playHurt(); } catch (_) {}
+      try {
+        const vig = document.getElementById("damage-vignette");
+        if (vig) {
+          vig.style.opacity = "1";
+          setTimeout(() => { if (state.mode === "PLAYING") vig.style.opacity = "0"; }, 180);
         }
+      } catch (_) {}
+      try { if (typeof updateHealthHUD === "function") updateHealthHUD(); } catch (_) {}
+      if (state.player.hp <= 0) {
+        state.player.hp = 0;
+        triggerEndGame(false);
       }
+    }
 
       function fireActiveWeapon() {
         if (state.mode !== 'PLAYING' || state.paused || state.modalOpen) return;
@@ -6835,24 +6863,116 @@
     };
     /* FLAKO_BRIDGE_END */
     function triggerEndGame(victory) {
-        state.mode = victory ? 'VICTORY' : 'DEFEAT';
-        if (document.pointerLockElement) document.exitPointerLock();
-
-        document.getElementById('endgame-icon').textContent = victory ? '🏆' : '☠';
-        document.getElementById('endgame-title').textContent = victory ? '¡VICTORIA TOTAL!' : 'HAS CAÍDO';
-        document.getElementById('endgame-desc').textContent = victory
-          ? '¡Acabaste con Flako y sus 6 aliados! Excelente trabajo.'
-          : 'Flako y sus amigos te alcanzaron. ¡Inténtalo de nuevo y corre a la Torre!';
-
-        const mins = String(Math.floor(state.matchTime / 60)).padStart(2, '0');
-        const secs = String(Math.floor(state.matchTime % 60)).padStart(2, '0');
-        document.getElementById('stat-time').textContent = `${mins}:${secs}`;
-        document.getElementById('stat-kills').textContent = `${state.kills}/7`;
-        document.getElementById('stat-cannons').textContent = state.cannonShots;
-
-        if (window.FlakoAccounts && window.FlakoAccounts.onMatchEnd) window.FlakoAccounts.onMatchEnd(victory);
-        openModal('modal-endgame');
+      if (state.mode === "VICTORY" || state.mode === "DEFEAT") return;
+      state.mode = victory ? "VICTORY" : "DEFEAT";
+      state.modalOpen = true;
+      window.__flakoFrontViewHold = false;
+      if (state.player) {
+        state.player.mouseDown = false;
+        state.player.isSprinting = false;
+        state.player.runToggle = false;
+        if (!victory) state.player.hp = 0;
       }
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+      try { if (typeof updateHealthHUD === "function") updateHealthHUD(); } catch (_) {}
+
+      // Caida fisica del avatar y aviso al equipo en derrota
+      if (!victory) {
+        try {
+          if (typeof playerRig !== "undefined" && playerRig) {
+            playerRig.rotation.x = -Math.PI * 0.48;
+            playerRig.position.y = Math.max(0.22, (state.player && state.player.pos ? state.player.pos.y : 0) + 0.22);
+          }
+          const vig = document.getElementById("damage-vignette");
+          if (vig) vig.style.opacity = "0.85";
+        } catch (_) {}
+        try { if (window.FlakoMP && window.FlakoMP.broadcastEvent) window.FlakoMP.broadcastEvent("player_down", {}); } catch (_) {}
+      }
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt("endgame-icon", victory ? "🏆" : "☠️");
+      setTxt("endgame-title", victory ? "¡VICTORIA TOTAL!" : "HAS CAÍDO");
+      setTxt(
+        "endgame-desc",
+        victory
+          ? "¡Acabaste con Flako y sus 6 aliados! Excelente trabajo."
+          : "Los monstruos te derrotaron. ¡Reinténtalo o juega en equipo con amigos!"
+      );
+      const mt = Math.max(0, state.matchTime || 0);
+      const mins = String(Math.floor(mt / 60)).padStart(2, "0");
+      const secs = String(Math.floor(mt % 60)).padStart(2, "0");
+      setTxt("stat-time", `${mins}:${secs}`);
+      setTxt("stat-kills", `${state.kills || 0}/7`);
+      setTxt("stat-cannons", String(state.cannonShots || 0));
+
+      try {
+        if (window.FlakoAccounts && window.FlakoAccounts.onMatchEnd) {
+          window.FlakoAccounts.onMatchEnd(!!victory, {
+            scenario: state.scenario,
+            kills: state.kills || 0,
+            time: mt,
+            cannons: state.cannonShots || 0
+          });
+        }
+      } catch (err) {
+        console.warn("onMatchEnd aviso:", err);
+      }
+
+      let opened = false;
+      try {
+        if (typeof openModal === "function") {
+          openModal("modal-endgame");
+          opened = true;
+        }
+      } catch (_) {}
+
+      const modal = document.getElementById("modal-endgame");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        modal.style.display = "flex";
+        modal.style.zIndex = "999";
+        opened = true;
+      }
+
+      // Respaldo absoluto si no existiera modal-endgame en el DOM
+      if (!opened) {
+        let fb = document.getElementById("flako-fallback-endgame");
+        if (!fb) {
+          fb = document.createElement("div");
+          fb.id = "flako-fallback-endgame";
+          fb.className = "fixed inset-0 z-[999] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4";
+          fb.innerHTML = `
+            <div class="w-full max-w-md rounded-3xl bg-slate-900 border-2 border-rose-500/70 p-6 text-center shadow-2xl">
+              <div id="fb-eg-ico" class="text-5xl mb-2">☠️</div>
+              <h2 id="fb-eg-ttl" class="text-2xl font-extrabold text-white">HAS CAÍDO</h2>
+              <p id="fb-eg-dsc" class="text-sm text-slate-300 mt-2"></p>
+              <div class="mt-5 flex gap-3 justify-center">
+                <button id="fb-eg-retry" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold cursor-pointer">🔄 Reintentar</button>
+                <button id="fb-eg-lobby" type="button" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold cursor-pointer">🏛️ Lobby</button>
+              </div>
+            </div>`;
+          document.body.appendChild(fb);
+          document.getElementById("fb-eg-retry").addEventListener("click", () => {
+            fb.classList.add("hidden");
+            startKillFlako(state.scenario || "terror");
+          });
+          document.getElementById("fb-eg-lobby").addEventListener("click", () => {
+            fb.classList.add("hidden");
+            buildLobby();
+          });
+        }
+        fb.classList.remove("hidden");
+        document.getElementById("fb-eg-ico").textContent = victory ? "🏆" : "☠️";
+        document.getElementById("fb-eg-ttl").textContent = victory ? "¡VICTORIA TOTAL!" : "HAS CAÍDO";
+        document.getElementById("fb-eg-dsc").textContent = victory
+          ? "¡Acabaste con todos los monstruos!"
+          : "Los mobs acabaron con tu vida. ¡Vuelve a intentarlo!";
+      }
+    }
 
       /* ==========================================================
          M. CONTROLES PC (TECLADO + POINTER LOCK) Y MÓVIL (JOYSTICK + TOUCH)
@@ -7299,7 +7419,15 @@
 
           if (state.mode === 'LOBBY') {
             updateLobbyPortals(dt, elapsed);
-      /* FLAKO_MOBS_MAPS_HOOKS_START */ if (typeof animateMobsAndPushObjects === "function") animateMobsAndPushObjects(dt, elapsed); /* FLAKO_MOBS_MAPS_HOOKS_END */
+      /* FLAKO_MOBS_MAPS_HOOKS_START */ if (typeof animateMobsAndPushObjects === "function") animateMobsAndPushObjects(dt, elapsed);
+      /* FLAKO_DEATH_GUARD_START */
+      if (state.mode === "PLAYING" && state.player && state.player.hp <= 0) {
+        triggerEndGame(false);
+      }
+      /* FLAKO_DEATH_GUARD_END */
+      /* FLAKO_MP_HOOK_START */
+      if (window.FlakoMP && window.FlakoMP.tick) window.FlakoMP.tick(dt, elapsed);
+      /* FLAKO_MP_HOOK_END */ /* FLAKO_MOBS_MAPS_HOOKS_END */
           } else if (state.mode === 'PLAYING') {
             state.matchTime += dt;
             updateMonsters(dt);
@@ -8782,6 +8910,834 @@
 })();
 </script>
 <!-- FLAKO_FULLSCREEN_UI_END -->
+
+<!-- FLAKO_MP_UI_START -->
+<style id="flako-mp-css">
+  #btn-flako-mp {
+    position: fixed;
+    top: 62px;
+    left: 12px;
+    z-index: 62;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: rgba(9, 14, 28, 0.82);
+    border: 1.5px solid rgba(52, 211, 153, 0.72);
+    color: #d1fae5;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  #btn-flako-mp:active { transform: scale(0.94); }
+  #btn-flako-mp .mp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+  }
+  #btn-flako-mp.is-offline .mp-dot {
+    background: #f59e0b;
+    box-shadow: 0 0 8px #f59e0b;
+  }
+  #flako-mp-invite {
+    position: fixed;
+    top: 108px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 75;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(10, 16, 34, 0.94);
+    border: 2px solid rgba(52, 211, 153, 0.85);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.4);
+    color: #ecfdf5;
+    font-size: 12px;
+    font-weight: 700;
+    max-width: 92vw;
+  }
+  #flako-mp-invite.hidden { display: none !important; }
+  .mp-player-tag {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+    z-index: 25;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .mp-player-tag .mp-tag-name {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 8px;
+    background: rgba(6, 11, 24, 0.78);
+    border: 1px solid rgba(52, 211, 153, 0.75);
+    color: #a7f3d0;
+    font-size: 11px;
+    font-weight: 800;
+    text-shadow: 0 1px 2px #000;
+  }
+  .mp-player-tag .mp-tag-hp {
+    width: 56px;
+    height: 4px;
+    margin: 2px auto 0;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.85);
+    overflow: hidden;
+  }
+  .mp-player-tag .mp-tag-hp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399);
+    width: 100%;
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    #btn-flako-mp {
+      top: 52px;
+      left: 238px;
+      padding: 5px 9px;
+      font-size: 10px;
+    }
+  }
+</style>
+
+<button id="btn-flako-mp" type="button" class="hidden" title="Multijugador en vivo — Únete con amigos">
+  <span class="mp-dot"></span>
+  <span>👥 SALA <span id="mp-hud-room">GLOBAL</span></span>
+  <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 font-mono text-[10px]" id="mp-hud-count">1</span>
+</button>
+
+<div id="flako-mp-invite" class="hidden">
+  <span id="mp-invite-text">🤝 Un amigo inició una partida</span>
+  <button id="btn-mp-accept-invite" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer">UNIRSE</button>
+  <button id="btn-mp-dismiss-invite" type="button" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">✕</button>
+</div>
+
+<div id="modal-flako-mp" class="fixed inset-0 z-[96] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm select-none">
+  <div id="modal-flako-mp-card" class="w-full max-w-lg rounded-3xl bg-slate-900/95 border border-emerald-400/45 shadow-[0_0_50px_rgba(16,185,129,0.28)] overflow-hidden">
+    <div class="px-5 py-4 bg-gradient-to-r from-slate-950 via-emerald-950/60 to-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Multijugador en Vivo · Tiempo Real</div>
+        <h2 class="text-lg sm:text-xl font-extrabold text-white">Juega con tus Amigos</h2>
+      </div>
+      <button id="btn-close-mp-modal" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer">✕</button>
+    </div>
+
+    <div class="p-4 sm:p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+      <!-- Estado de sala actual -->
+      <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Sala Actual</div>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="mp-modal-room-code" class="text-lg font-mono font-extrabold text-emerald-300">GLOBAL</span>
+            <span id="mp-modal-status" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 font-bold">Conectado</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-mp-copy-link" type="button" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold cursor-pointer">📋 Copiar Enlace</button>
+          <button id="btn-mp-new-private" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">🔑 Crear Privada</button>
+        </div>
+      </div>
+
+      <!-- Unirse a otra sala por codigo -->
+      <div class="flex items-center gap-2">
+        <input id="input-mp-room" type="text" maxlength="10" placeholder="Código de sala (ej: FLK7A)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono uppercase focus:outline-none focus:border-emerald-400" />
+        <button id="btn-mp-join-room" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">Unirse</button>
+        <button id="btn-mp-go-global" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer" title="Volver a Sala Pública">🌐</button>
+      </div>
+
+      <!-- Jugar partida cooperativa en equipo -->
+      <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-slate-800 space-y-2">
+        <div class="text-xs font-extrabold text-sky-300">🎮 Lanzar Kill Flako en Equipo (Invita a tu sala)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-mp-map="terror" type="button" class="btn-mp-coop-map py-2 rounded-xl bg-rose-600/85 hover:bg-rose-500 text-white text-xs font-extrabold cursor-pointer">💀 Terror</button>
+          <button data-mp-map="campus" type="button" class="btn-mp-coop-map py-2 rounded-xl bg-amber-600/85 hover:bg-amber-500 text-white text-xs font-extrabold cursor-pointer">🏛️ UDEP</button>
+          <button data-mp-map="ship" type="button" class="btn-mp-coop-map py-2 rounded-xl bg-cyan-600/85 hover:bg-cyan-500 text-white text-xs font-extrabold cursor-pointer">🚢 Crucero</button>
+        </div>
+      </div>
+
+      <!-- Lista de jugadores conectados -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-200">Jugadores en esta sala</span>
+          <span id="mp-players-total" class="text-[11px] font-mono text-emerald-300 font-bold">1 conectado</span>
+        </div>
+        <div id="mp-players-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <!-- Mini Chat en vivo -->
+      <div class="space-y-1.5">
+        <div id="mp-chat-log" class="h-24 overflow-y-auto rounded-xl bg-slate-950/90 border border-slate-800 p-2.5 text-[11px] space-y-1 text-slate-300"></div>
+        <div class="flex gap-2">
+          <input id="input-mp-chat" type="text" maxlength="120" placeholder="Escribe un mensaje a la sala..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-400" />
+          <button id="btn-mp-send-chat" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function initFlakoMultiplayer() {
+  const MP_URL = "https://tiopnvuvsrnnieeppyjx.supabase.co";
+  const MP_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
+
+  const myId = (() => {
+    try {
+      let id = sessionStorage.getItem("flako_mp_uid");
+      if (!id) {
+        id = "p_" + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem("flako_mp_uid", id);
+      }
+      return id;
+    } catch (_) {
+      return "p_" + Math.random().toString(36).slice(2, 10);
+    }
+  })();
+
+  const guestFallbackName = "Jugador-" + myId.slice(-3).toUpperCase();
+
+  function getLocalName() {
+    try {
+      const btn = document.getElementById("btn-hud-account");
+      if (btn && window.FlakoHasAccount) {
+        const raw = (btn.textContent || "").replace(/👤/g, "").split("·")[0].trim();
+        if (raw && raw.length >= 2 && !/cuenta|entrar/i.test(raw)) return raw;
+      }
+    } catch (_) {}
+    return guestFallbackName;
+  }
+
+  function getLocalGender() {
+    try {
+      if (window.FlakoAvatar && window.FlakoAvatar.get) return window.FlakoAvatar.get();
+    } catch (_) {}
+    return "male";
+  }
+
+  function getInitialRoom() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const r = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (r && r.length >= 2 && r.length <= 12) return r;
+    } catch (_) {}
+    return "GLOBAL";
+  }
+
+  const mp = {
+    client: null,
+    channel: null,
+    room: getInitialRoom(),
+    connected: false,
+    peers: new Map(), // id -> { id, name, gender, mode, scenario, x,y,z, tx,ty,tz, yaw,tyaw, hp,maxHp, moving,sprinting, alive, mesh, labelEl, hpFill, lastSeen, walkPhase }
+    presenceIds: new Set(),
+    sendAcc: 0,
+    mobSyncAcc: 0,
+    lastPresenceKey: "",
+    pendingInvite: null
+  };
+
+  function getRealtimeClient() {
+    if (mp.client) return mp.client;
+    if (!window.supabase || !window.supabase.createClient) return null;
+    mp.client = window.supabase.createClient(MP_URL, MP_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      realtime: { params: { eventsPerSecond: 20 } }
+    });
+    return mp.client;
+  }
+
+  function addChatLine(author, text, isSystem) {
+    const log = document.getElementById("mp-chat-log");
+    if (!log) return;
+    const row = document.createElement("div");
+    row.className = isSystem ? "text-emerald-300/90 italic" : "text-slate-200";
+    row.textContent = isSystem ? "• " + text : author + ": " + text;
+    log.appendChild(row);
+    while (log.children.length > 40) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function createRemotePeer(info) {
+    const gender = info.gender === "female" ? "female" : "male";
+    let mesh = null;
+    if (typeof createPlayerRig === "function") {
+      mesh = createPlayerRig(gender);
+    } else {
+      mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.35, 1.9, 10),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+      );
+    }
+    mesh.visible = false;
+    if (typeof worldGroup !== "undefined" && worldGroup) worldGroup.add(mesh);
+
+    const labelEl = document.createElement("div");
+    labelEl.className = "mp-player-tag";
+    labelEl.style.display = "none";
+    labelEl.innerHTML = `<div class="mp-tag-name"></div><div class="mp-tag-hp"><div class="mp-tag-hp-fill"></div></div>`;
+    const nameNode = labelEl.querySelector(".mp-tag-name");
+    if (nameNode) nameNode.textContent = info.name || "Jugador";
+    if (typeof labelsLayer !== "undefined" && labelsLayer) labelsLayer.appendChild(labelEl);
+
+    const peer = {
+      id: info.id,
+      name: info.name || "Jugador",
+      gender,
+      mode: info.mode || "LOBBY",
+      scenario: info.scenario || null,
+      x: Number(info.x) || 0,
+      y: Number(info.y) || 0,
+      z: Number(info.z) || 0,
+      tx: Number(info.x) || 0,
+      ty: Number(info.y) || 0,
+      tz: Number(info.z) || 0,
+      yaw: Number(info.yaw) || 0,
+      tyaw: Number(info.yaw) || 0,
+      hp: info.hp != null ? Number(info.hp) : 100,
+      maxHp: info.maxHp != null ? Number(info.maxHp) : 100,
+      moving: !!info.moving,
+      sprinting: !!info.sprinting,
+      alive: info.alive !== false,
+      mesh,
+      labelEl,
+      nameNode,
+      hpFill: labelEl.querySelector(".mp-tag-hp-fill"),
+      walkPhase: 0,
+      lastSeen: performance.now()
+    };
+    mp.peers.set(info.id, peer);
+    return peer;
+  }
+
+  function removeRemotePeer(id) {
+    const peer = mp.peers.get(id);
+    if (!peer) return;
+    try { if (peer.mesh && peer.mesh.parent) peer.mesh.parent.remove(peer.mesh); } catch (_) {}
+    try { if (peer.labelEl && peer.labelEl.parentNode) peer.labelEl.parentNode.removeChild(peer.labelEl); } catch (_) {}
+    mp.peers.delete(id);
+  }
+
+  function clearAllPeers() {
+    Array.from(mp.peers.keys()).forEach(removeRemotePeer);
+  }
+
+  function isRoomHost() {
+    const allIds = [myId, ...Array.from(mp.peers.keys())].sort();
+    return allIds[0] === myId;
+  }
+
+  function refreshMPModalList() {
+    const total = 1 + mp.peers.size;
+    const hudCnt = document.getElementById("mp-hud-count");
+    const hudRm = document.getElementById("mp-hud-room");
+    const modRm = document.getElementById("mp-modal-room-code");
+    const modSt = document.getElementById("mp-modal-status");
+    const totEl = document.getElementById("mp-players-total");
+    const list = document.getElementById("mp-players-list");
+    const hudBtn = document.getElementById("btn-flako-mp");
+
+    if (hudCnt) hudCnt.textContent = String(total);
+    if (hudRm) hudRm.textContent = mp.room;
+    if (modRm) modRm.textContent = mp.room;
+    if (totEl) totEl.textContent = total === 1 ? "1 conectado" : total + " conectados";
+    if (hudBtn) hudBtn.classList.toggle("is-offline", !mp.connected);
+    if (modSt) {
+      modSt.textContent = mp.connected ? "Conectado" : "Conectando...";
+      modSt.className = "text-[10px] px-2 py-0.5 rounded-full font-bold " + (mp.connected
+        ? "bg-emerald-500/20 text-emerald-200"
+        : "bg-amber-500/20 text-amber-200");
+    }
+
+    if (!list) return;
+    const allIds = [myId, ...Array.from(mp.peers.keys())].sort();
+    const hostId = allIds[0];
+
+    const rows = [];
+    const localModeTxt = (typeof state !== "undefined" && state.mode === "PLAYING")
+      ? ("En partida (" + (state.scenario || "terror") + ")")
+      : "En Lobby";
+    rows.push({
+      id: myId,
+      name: getLocalName() + " (Tú)",
+      gender: getLocalGender(),
+      zone: localModeTxt,
+      isHost: hostId === myId
+    });
+    mp.peers.forEach(p => {
+      rows.push({
+        id: p.id,
+        name: p.name,
+        gender: p.gender,
+        zone: p.mode === "PLAYING" ? ("En partida (" + (p.scenario || "terror") + ")") : "En Lobby",
+        isHost: hostId === p.id
+      });
+    });
+
+    list.innerHTML = "";
+    rows.forEach(r => {
+      const div = document.createElement("div");
+      div.className = "flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs";
+      const left = document.createElement("div");
+      left.className = "flex items-center gap-2 font-bold text-white";
+      left.textContent = (r.gender === "female" ? "♀️ " : "♂️ ") + r.name + (r.isHost ? " 👑" : "");
+      const right = document.createElement("span");
+      right.className = "text-[10px] font-semibold text-emerald-300";
+      right.textContent = r.zone;
+      div.appendChild(left);
+      div.appendChild(right);
+      list.appendChild(div);
+    });
+  }
+
+  function showInviteBanner(senderName, scenarioKey) {
+    const box = document.getElementById("flako-mp-invite");
+    const txtEl = document.getElementById("mp-invite-text");
+    if (!box || !txtEl) return;
+    mp.pendingInvite = { senderName, scenarioKey };
+    const mapNames = { terror: "Terror", campus: "UDEP", ship: "Crucero" };
+    txtEl.textContent = "🤝 " + senderName + " inició Kill Flako (" + (mapNames[scenarioKey] || scenarioKey) + ")";
+    box.classList.remove("hidden");
+  }
+
+  function connectRoom(roomCode) {
+    const clean = (roomCode || "GLOBAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 12) || "GLOBAL";
+    const client = getRealtimeClient();
+    if (!client) {
+      setTimeout(() => connectRoom(clean), 1200);
+      return;
+    }
+
+    if (mp.channel) {
+      try { client.removeChannel(mp.channel); } catch (_) {}
+      mp.channel = null;
+    }
+    clearAllPeers();
+    mp.room = clean;
+    mp.connected = false;
+    refreshMPModalList();
+
+    try {
+      const u = new URL(window.location.href);
+      if (clean === "GLOBAL") u.searchParams.delete("room");
+      else u.searchParams.set("room", clean);
+      window.history.replaceState({}, "", u.toString());
+    } catch (_) {}
+
+    const ch = client.channel("flako-live-room:" + clean, {
+      config: { broadcast: { self: false }, presence: { key: myId } }
+    });
+
+    ch.on("presence", { event: "sync" }, () => {
+      const st = ch.presenceState();
+      const activeIds = new Set();
+      Object.keys(st).forEach(k => {
+        if (k === myId) return;
+        activeIds.add(k);
+        const arr = st[k];
+        const meta = (Array.isArray(arr) && arr[0]) ? arr[0] : {};
+        let peer = mp.peers.get(k);
+        if (!peer) {
+          peer = createRemotePeer({ id: k, name: meta.name, gender: meta.gender, mode: meta.mode, scenario: meta.scenario });
+          addChatLine("", (peer.name || "Jugador") + " se unió a la sala.", true);
+          if (typeof showToast === "function") showToast("🟢 " + peer.name + " se unió a la sala " + mp.room, 2200);
+        } else {
+          if (meta.name) { peer.name = meta.name; if (peer.nameNode) peer.nameNode.textContent = meta.name; }
+          if (meta.mode) peer.mode = meta.mode;
+          if (meta.scenario !== undefined) peer.scenario = meta.scenario;
+        }
+      });
+      Array.from(mp.peers.keys()).forEach(k => {
+        if (!activeIds.has(k)) {
+          const old = mp.peers.get(k);
+          if (old) addChatLine("", old.name + " salió de la sala.", true);
+          removeRemotePeer(k);
+        }
+      });
+      refreshMPModalList();
+    });
+
+    ch.on("broadcast", { event: "state" }, ({ payload }) => {
+      if (!payload || !payload.id || payload.id === myId) return;
+      let peer = mp.peers.get(payload.id);
+      if (!peer) {
+        peer = createRemotePeer(payload);
+        refreshMPModalList();
+      }
+      const nextGender = payload.gender === "female" ? "female" : "male";
+      if (peer.gender !== nextGender && typeof populatePlayerRig === "function" && peer.mesh) {
+        peer.gender = nextGender;
+        try { populatePlayerRig(peer.mesh, nextGender); } catch (_) {}
+      }
+      if (payload.name && peer.name !== payload.name) {
+        peer.name = payload.name;
+        if (peer.nameNode) peer.nameNode.textContent = payload.name;
+      }
+      const modeChanged = (peer.mode !== payload.mode || peer.scenario !== payload.scenario);
+      peer.mode = payload.mode || "LOBBY";
+      peer.scenario = payload.scenario || null;
+      peer.tx = Number(payload.x) || 0;
+      peer.ty = Number(payload.y) || 0;
+      peer.tz = Number(payload.z) || 0;
+      peer.tyaw = Number(payload.yaw) || 0;
+      peer.hp = payload.hp != null ? Number(payload.hp) : 100;
+      peer.maxHp = payload.maxHp != null ? Number(payload.maxHp) : 100;
+      peer.moving = !!payload.moving;
+      peer.sprinting = !!payload.sprinting;
+      peer.alive = payload.alive !== false;
+      peer.lastSeen = performance.now();
+      if (modeChanged) refreshMPModalList();
+    });
+
+    ch.on("broadcast", { event: "chat" }, ({ payload }) => {
+      if (!payload || !payload.text) return;
+      addChatLine(payload.name || "Jugador", payload.text, false);
+      if (typeof showToast === "function") showToast("💬 " + (payload.name || "Jugador") + ": " + payload.text, 2800);
+    });
+
+    ch.on("broadcast", { event: "match_start" }, ({ payload }) => {
+      if (!payload || !payload.scenario || payload.id === myId) return;
+      addChatLine("", (payload.name || "Un amigo") + " inició Kill Flako (" + payload.scenario + ").", true);
+      if (typeof state !== "undefined" && (state.mode !== "PLAYING" || state.scenario !== payload.scenario)) {
+        showInviteBanner(payload.name || "Un amigo", payload.scenario);
+      }
+    });
+
+    ch.on("broadcast", { event: "mob_hit" }, ({ payload }) => {
+      if (!payload || payload.id === myId || typeof state === "undefined" || state.mode !== "PLAYING") return;
+      if (payload.scenario && state.scenario !== payload.scenario) return;
+      if (!Array.isArray(state.monsters)) return;
+      const target = state.monsters.find(m => m && m.alive && m.mobKey === payload.mobKey);
+      if (target && typeof damageMonster === "function") {
+        window.__flakoApplyingRemoteDmg = true;
+        try {
+          if (!target.activeTurn) {
+            target.activeTurn = true;
+            if (target.bodyGroup) target.bodyGroup.visible = true;
+            if (target.shadow) target.shadow.visible = true;
+          }
+          damageMonster(target, Number(payload.dmg) || 0, null);
+        } finally {
+          window.__flakoApplyingRemoteDmg = false;
+        }
+      }
+    });
+
+    ch.on("broadcast", { event: "mob_sync" }, ({ payload }) => {
+      if (!payload || payload.id === myId || typeof state === "undefined" || state.mode !== "PLAYING") return;
+      if (payload.scenario && state.scenario !== payload.scenario) return;
+      if (!Array.isArray(state.monsters)) return;
+      const m = state.monsters.find(x => x && x.alive && x.mobKey === payload.mobKey);
+      if (m && m.activeTurn && m.emerged) {
+        m.pos.x += (payload.x - m.pos.x) * 0.32;
+        m.pos.z += (payload.z - m.pos.z) * 0.32;
+        if (payload.hp != null && payload.hp < m.hp) {
+          m.hp = payload.hp;
+          if (m.hpFillEl) m.hpFillEl.style.width = Math.max(0, (m.hp / m.maxHp) * 100) + "%";
+        }
+      }
+    });
+
+    ch.on("broadcast", { event: "player_down" }, ({ payload }) => {
+      if (!payload || payload.id === myId) return;
+      addChatLine("", "☠️ " + (payload.name || "Un compañero") + " ha caído en combate.", true);
+      if (typeof showToast === "function") showToast("☠️ " + (payload.name || "Un compañero") + " ha caído", 2500);
+    });
+
+    ch.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        mp.connected = true;
+        refreshMPModalList();
+        addChatLine("", "Conectado a la sala " + mp.room + ".", true);
+        try {
+          await ch.track({
+            id: myId,
+            name: getLocalName(),
+            gender: getLocalGender(),
+            mode: typeof state !== "undefined" ? state.mode : "LOBBY",
+            scenario: typeof state !== "undefined" ? state.scenario : null
+          });
+        } catch (_) {}
+      }
+    });
+
+    mp.channel = ch;
+  }
+
+  function broadcastNow(eventName, data) {
+    if (!mp.channel || !mp.connected) return;
+    try {
+      mp.channel.send({
+        type: "broadcast",
+        event: eventName,
+        payload: Object.assign({ id: myId, name: getLocalName() }, data || {})
+      });
+    } catch (_) {}
+  }
+
+  function updateMultiplayer(dt, elapsed) {
+    const hudBtn = document.getElementById("btn-flako-mp");
+    const inWorld = (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING"));
+    if (hudBtn) hudBtn.classList.toggle("hidden", !inWorld);
+
+    if (!inWorld || !state.player || !state.player.pos) return;
+
+    // 1. Enviar nuestro estado a ~15 Hz
+    mp.sendAcc += dt;
+    if (mp.connected && mp.sendAcc >= 0.068) {
+      mp.sendAcc = 0;
+      const p = state.player;
+      const moving = !!(
+        (state.keys && (state.keys["KeyW"] || state.keys["KeyS"] || state.keys["KeyA"] || state.keys["KeyD"] || state.keys["ArrowUp"] || state.keys["ArrowDown"] || state.keys["ArrowLeft"] || state.keys["ArrowRight"])) ||
+        (state.joy && state.joy.active)
+      );
+      broadcastNow("state", {
+        gender: getLocalGender(),
+        mode: state.mode,
+        scenario: state.mode === "PLAYING" ? state.scenario : null,
+        x: Number(p.pos.x.toFixed(2)),
+        y: Number(p.pos.y.toFixed(2)),
+        z: Number(p.pos.z.toFixed(2)),
+        yaw: Number((p.yaw || 0).toFixed(2)),
+        hp: Math.round(p.hp || 0),
+        maxHp: Math.round(p.maxHp || 100),
+        moving,
+        sprinting: !!p.isSprinting,
+        alive: p.hp > 0
+      });
+
+      const pKey = getLocalName() + "|" + getLocalGender() + "|" + state.mode + "|" + (state.scenario || "");
+      if (pKey !== mp.lastPresenceKey && mp.channel) {
+        mp.lastPresenceKey = pKey;
+        try {
+          mp.channel.track({ id: myId, name: getLocalName(), gender: getLocalGender(), mode: state.mode, scenario: state.mode === "PLAYING" ? state.scenario : null });
+        } catch (_) {}
+      }
+    }
+
+    // 2. Si somos anfitrion en partida, sincronizar suavemente posicion del mob activo
+    if (mp.connected && state.mode === "PLAYING" && mp.peers.size > 0 && isRoomHost()) {
+      mp.mobSyncAcc += dt;
+      if (mp.mobSyncAcc >= 0.22 && Array.isArray(state.monsters)) {
+        mp.mobSyncAcc = 0;
+        const activeMob = state.monsters.find(m => m && m.alive && m.activeTurn && m.emerged);
+        if (activeMob) {
+          broadcastNow("mob_sync", {
+            scenario: state.scenario,
+            mobKey: activeMob.mobKey,
+            x: Number(activeMob.pos.x.toFixed(2)),
+            z: Number(activeMob.pos.z.toFixed(2)),
+            hp: Math.round(activeMob.hp)
+          });
+        }
+      }
+    }
+
+    // 3. Interpolar y renderizar jugadores remotos en 3D
+    const now = performance.now();
+    const lerpK = Math.min(1, dt * 12);
+    mp.peers.forEach((peer) => {
+      if (!peer.mesh) return;
+      if (typeof worldGroup !== "undefined" && worldGroup && peer.mesh.parent !== worldGroup) {
+        worldGroup.add(peer.mesh);
+      }
+      if (typeof labelsLayer !== "undefined" && labelsLayer && peer.labelEl && peer.labelEl.parentNode !== labelsLayer) {
+        labelsLayer.appendChild(peer.labelEl);
+      }
+
+      const sameSpace = (peer.mode === state.mode) && (state.mode === "LOBBY" || peer.scenario === state.scenario);
+      const stale = (now - peer.lastSeen) > 20000;
+      const showPeer = sameSpace && !stale;
+
+      peer.mesh.visible = showPeer;
+      if (!showPeer) {
+        if (peer.labelEl) peer.labelEl.style.display = "none";
+        return;
+      }
+
+      peer.x += (peer.tx - peer.x) * lerpK;
+      peer.y += (peer.ty - peer.y) * lerpK;
+      peer.z += (peer.tz - peer.z) * lerpK;
+      let dyaw = peer.tyaw - peer.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      peer.yaw += dyaw * lerpK;
+
+      peer.mesh.position.set(peer.x, peer.y, peer.z);
+      peer.mesh.rotation.y = peer.yaw + Math.PI;
+      peer.mesh.rotation.x = peer.alive ? 0 : -Math.PI * 0.48;
+
+      const ud = peer.mesh.userData;
+      if (ud && ud.leftLeg && ud.rightLeg && ud.leftArm && ud.rightArm) {
+        if (peer.moving && peer.alive) {
+          peer.walkPhase += dt * (peer.sprinting ? 14 : 9);
+          const sw = Math.sin(peer.walkPhase) * (peer.sprinting ? 0.72 : 0.48);
+          ud.leftLeg.rotation.x = sw;
+          ud.rightLeg.rotation.x = -sw;
+          ud.leftArm.rotation.x = -sw * 0.65;
+          ud.rightArm.rotation.x = sw * 0.65;
+        } else {
+          ud.leftLeg.rotation.x *= 0.82;
+          ud.rightLeg.rotation.x *= 0.82;
+          ud.leftArm.rotation.x *= 0.82;
+          ud.rightArm.rotation.x *= 0.82;
+        }
+      }
+
+      if (peer.labelEl && typeof camera !== "undefined") {
+        const proj = new THREE.Vector3(peer.x, peer.y + 2.55, peer.z).project(camera);
+        if (proj.z > -1 && proj.z < 1) {
+          const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+          peer.labelEl.style.display = "";
+          peer.labelEl.style.left = sx + "px";
+          peer.labelEl.style.top = sy + "px";
+          if (peer.hpFill) {
+            const pct = Math.max(0, Math.min(100, (peer.hp / Math.max(1, peer.maxHp)) * 100));
+            peer.hpFill.style.width = pct + "%";
+          }
+        } else {
+          peer.labelEl.style.display = "none";
+        }
+      }
+    });
+  }
+
+  // Enlazar interfaz del Modal Multijugador
+  const modal = document.getElementById("modal-flako-mp");
+  const card = document.getElementById("modal-flako-mp-card");
+  if (modal) modal.addEventListener("click", e => { e.stopPropagation(); if (e.target === modal) closeMPModal(); });
+  if (card) card.addEventListener("click", e => e.stopPropagation());
+
+  function openMPModal() {
+    if (!modal) return;
+    refreshMPModalList();
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    if (typeof state !== "undefined") state.modalOpen = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  function closeMPModal() {
+    if (!modal) return;
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+    if (typeof state !== "undefined") state.modalOpen = false;
+  }
+
+  const btnHud = document.getElementById("btn-flako-mp");
+  if (btnHud) btnHud.addEventListener("click", e => { e.stopPropagation(); openMPModal(); });
+  const btnClose = document.getElementById("btn-close-mp-modal");
+  if (btnClose) btnClose.addEventListener("click", e => { e.stopPropagation(); closeMPModal(); });
+
+  const btnCopy = document.getElementById("btn-mp-copy-link");
+  if (btnCopy) btnCopy.addEventListener("click", async () => {
+    const shareUrl = window.location.origin + window.location.pathname + (mp.room === "GLOBAL" ? "" : ("?room=" + mp.room));
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      if (typeof showToast === "function") showToast("📋 Enlace de sala " + mp.room + " copiado. ¡Pásalo a tu amigo!", 2600);
+    } catch (_) {
+      window.prompt("Copia este enlace y pásalo a tu amigo:", shareUrl);
+    }
+  });
+
+  const btnPriv = document.getElementById("btn-mp-new-private");
+  if (btnPriv) btnPriv.addEventListener("click", () => {
+    const code = "FLK" + Math.random().toString(36).slice(2, 5).toUpperCase();
+    connectRoom(code);
+    if (typeof showToast === "function") showToast("🔑 Sala privada " + code + " creada. Copia el enlace para invitar.", 2800);
+  });
+
+  const btnJoin = document.getElementById("btn-mp-join-room");
+  const inpRoom = document.getElementById("input-mp-room");
+  if (btnJoin && inpRoom) {
+    const doJoin = () => {
+      const code = (inpRoom.value || "").trim().toUpperCase();
+      if (code.length < 2) return;
+      connectRoom(code);
+      inpRoom.value = "";
+    };
+    btnJoin.addEventListener("click", doJoin);
+    inpRoom.addEventListener("keydown", e => { if (e.key === "Enter") doJoin(); });
+  }
+
+  const btnGlobal = document.getElementById("btn-mp-go-global");
+  if (btnGlobal) btnGlobal.addEventListener("click", () => connectRoom("GLOBAL"));
+
+  document.querySelectorAll(".btn-mp-coop-map").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sc = btn.getAttribute("data-mp-map") || "terror";
+      closeMPModal();
+      if (typeof startKillFlako === "function") startKillFlako(sc);
+    });
+  });
+
+  const inpChat = document.getElementById("input-mp-chat");
+  const btnSend = document.getElementById("btn-mp-send-chat");
+  if (inpChat && btnSend) {
+    const sendChat = () => {
+      const msg = (inpChat.value || "").trim();
+      if (!msg) return;
+      inpChat.value = "";
+      addChatLine(getLocalName(), msg, false);
+      broadcastNow("chat", { text: msg });
+    };
+    btnSend.addEventListener("click", sendChat);
+    inpChat.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") sendChat(); });
+  }
+
+  const btnAccInv = document.getElementById("btn-mp-accept-invite");
+  const btnDisInv = document.getElementById("btn-mp-dismiss-invite");
+  if (btnAccInv) btnAccInv.addEventListener("click", () => {
+    const box = document.getElementById("flako-mp-invite");
+    if (box) box.classList.add("hidden");
+    if (mp.pendingInvite && typeof startKillFlako === "function") {
+      const sc = mp.pendingInvite.scenarioKey;
+      mp.pendingInvite = null;
+      window.__flakoJoiningInvite = true;
+      try { startKillFlako(sc); } finally { window.__flakoJoiningInvite = false; }
+    }
+  });
+  if (btnDisInv) btnDisInv.addEventListener("click", () => {
+    const box = document.getElementById("flako-mp-invite");
+    if (box) box.classList.add("hidden");
+    mp.pendingInvite = null;
+  });
+
+  window.FlakoMP = {
+    tick: updateMultiplayer,
+    connectRoom,
+    openModal: openMPModal,
+    broadcastEvent: broadcastNow,
+    onLocalMatchStart: (scenarioKey) => {
+      if (!window.__flakoJoiningInvite && mp.peers.size > 0) {
+        broadcastNow("match_start", { scenario: scenarioKey });
+      }
+      refreshMPModalList();
+    },
+    broadcastMobHit: (mob, dmg) => {
+      if (!mob || mp.peers.size === 0) return;
+      broadcastNow("mob_hit", {
+        scenario: typeof state !== "undefined" ? state.scenario : null,
+        mobKey: mob.mobKey,
+        dmg: Math.round(dmg || 0)
+      });
+    }
+  };
+
+  setTimeout(() => connectRoom(mp.room), 700);
+})();
+</script>
+<!-- FLAKO_MP_UI_END -->
 
 </body>
 </html>
