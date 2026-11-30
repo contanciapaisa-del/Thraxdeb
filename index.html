@@ -514,6 +514,422 @@
 </style>
 <!-- FLAKO_PRO_HUD_CSS_END -->
 
+<!-- FLAKO_CLEAN_UI_CSS_START -->
+<style id="flako-clean-ui-css">
+  /* ===== 1. MENUS COMPACTOS, LEGIBLES Y ORDENADOS EN HORIZONTAL Y VERTICAL ===== */
+  #modal-avatar-select,
+  #modal-flako-matchmaking,
+  #modal-scenarios,
+  #modal-modes,
+  #modal-endgame,
+  #modal-settings,
+  #modal-accounts,
+  #flako-account-modal,
+  #modal-flako-accounts {
+    padding: 8px !important;
+  }
+  #modal-avatar-select > div,
+  #modal-flako-matchmaking > div,
+  #modal-scenarios > div,
+  #modal-modes > div,
+  #modal-endgame > div,
+  #modal-settings > div,
+  #flako-account-modal > div,
+  #modal-flako-accounts > div {
+    max-width: min(92vw, 430px) !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+    border-radius: 18px !important;
+  }
+  #modal-avatar-select h2,
+  #modal-flako-matchmaking h2,
+  #modal-scenarios h2,
+  #modal-modes h2,
+  #modal-endgame h2,
+  #modal-settings h2 {
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+  }
+  #modal-avatar-select p,
+  #modal-flako-matchmaking p,
+  #modal-scenarios p,
+  #modal-endgame p {
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+  }
+  #modal-avatar-card > div:first-child,
+  #modal-flako-mm-card > div:first-child {
+    padding: 9px 14px !important;
+  }
+  #modal-avatar-card .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  #modal-avatar-card #btn-pick-avatar-male,
+  #modal-avatar-card #btn-pick-avatar-female {
+    padding: 8px !important;
+    border-radius: 14px !important;
+  }
+  #modal-avatar-card #av-preview-male,
+  #modal-avatar-card #av-preview-female {
+    width: 68px !important;
+    height: 78px !important;
+  }
+  #modal-avatar-card #av-preview-male ~ *,
+  #modal-avatar-card #btn-pick-avatar-male > div:first-child,
+  #modal-avatar-card #btn-pick-avatar-female > div:first-child {
+    width: 72px !important;
+    height: 82px !important;
+    margin-bottom: 5px !important;
+    border-radius: 12px !important;
+  }
+  #modal-avatar-card .text-lg {
+    font-size: 13px !important;
+  }
+  #modal-avatar-card .text-2xl {
+    font-size: 16px !important;
+  }
+  #modal-avatar-card #btn-confirm-avatar {
+    padding: 7px 14px !important;
+    font-size: 11.5px !important;
+    border-radius: 11px !important;
+  }
+  #modal-avatar-card > div:last-child {
+    padding: 0 12px 10px !important;
+  }
+  #modal-flako-mm-card > div:nth-child(2) {
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+  #modal-flako-mm-card .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 8px !important;
+  }
+  #modal-flako-mm-card #mm-slots-list > div {
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+  }
+  #modal-flako-mm-card #mm-timer-badge {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+  #modal-flako-mm-card #btn-mm-cancel,
+  #modal-flako-mm-card #btn-mm-force-start {
+    padding: 6px 14px !important;
+    font-size: 11.5px !important;
+    border-radius: 10px !important;
+  }
+
+  /* ===== 2. PORTALES DEL LOBBY: TEXTO MINIMALISTA SIN CAJA PESADA, SOLO DE CERCA ===== */
+  .flako-portal-prox {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 2px 4px !important;
+    pointer-events: none !important;
+    transition: opacity 0.16s ease;
+    text-align: center !important;
+    max-width: 150px !important;
+  }
+  .flako-portal-prox * {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.85) !important;
+  }
+  .flako-portal-prox > div:first-child,
+  .flako-portal-prox .text-sm,
+  .flako-portal-prox .text-base,
+  .flako-portal-prox .font-display {
+    font-size: 11px !important;
+    letter-spacing: 0.06em !important;
+    line-height: 1.15 !important;
+  }
+  .flako-portal-prox > div:nth-child(2),
+  .flako-portal-prox .text-xs,
+  .flako-portal-prox .text-\[10px\] {
+    font-size: 9px !important;
+    opacity: 0.82 !important;
+    line-height: 1.1 !important;
+  }
+
+  /* ===== 3. BOTON DE GRANADA: SOLO FORMA FISICA (CERO TEXTO), SOLO AL RECOGERLA ===== */
+  #flako-grenade-hud {
+    position: fixed !important;
+    right: 16px !important;
+    bottom: 102px !important;
+    z-index: 48 !important;
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
+    background: radial-gradient(circle at 32% 28%, rgba(51, 65, 85, 0.88), rgba(15, 23, 42, 0.92)) !important;
+    border: 2px solid rgba(251, 146, 60, 0.92) !important;
+    box-shadow: 0 0 16px rgba(249, 115, 22, 0.45), 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    touch-action: manipulation !important;
+    transition: transform 0.1s ease, filter 0.15s ease !important;
+  }
+  #flako-grenade-hud.hidden { display: none !important; }
+  #flako-grenade-hud:active { transform: scale(0.90) !important; }
+  #flako-grenade-hud .flako-grenade-svg {
+    width: 28px;
+    height: 28px;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+  }
+  #flako-grenade-hud .g-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #f97316, #dc2626);
+    border: 1.5px solid #ffedd5;
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  }
+
+  /* ===== 4. BARRA DE ARMAS CON SILUETAS FISICAS COMPACTAS (SIN NOMBRES) ===== */
+  #hud-weapons-bar {
+    position: fixed !important;
+    left: 50% !important;
+    bottom: 8px !important;
+    transform: translateX(-50%) !important;
+    width: min(268px, 56vw) !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    z-index: 45 !important;
+    padding: 0 !important;
+    pointer-events: auto !important;
+  }
+  #hud-weapons-bar.hidden { display: none !important; }
+  .flako-wep-slot {
+    position: relative;
+    height: 44px;
+    border-radius: 11px;
+    padding: 3px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(9, 14, 28, 0.62);
+    border: 1.5px solid rgba(148, 163, 184, 0.30);
+    backdrop-filter: blur(4px);
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .flako-wep-slot.is-active {
+    background: rgba(124, 58, 237, 0.42);
+    border-color: #c4b5fd;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.55);
+    transform: translateY(-2px);
+  }
+  .flako-wep-slot.is-locked {
+    background: rgba(9, 12, 22, 0.42);
+    border-color: rgba(71, 85, 105, 0.28);
+    opacity: 0.48;
+  }
+  .flako-wep-slot .wep-key {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 8px;
+    font-weight: 800;
+    color: #94a3b8;
+    line-height: 1;
+  }
+  .flako-wep-slot.is-active .wep-key { color: #f5d0fe; }
+  .flako-wep-slot .wep-svg-wrap {
+    width: 34px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .flako-wep-slot .wep-svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+  }
+  .flako-wep-slot .wep-ammo {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9px;
+    font-weight: 900;
+    color: #e0f2fe;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* ===== 5. MONSTRUOS, TORRE, OBJETOS Y ZONA ULTRA COMPACTOS CON ICONOS ===== */
+  #hud-combat-stats {
+    gap: 5px !important;
+  }
+  #hud-combat-stats > div {
+    padding: 3px 8px !important;
+    border-radius: 10px !important;
+    background: rgba(8, 13, 26, 0.52) !important;
+    border: 1px solid rgba(148, 163, 184, 0.30) !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+    line-height: 1.1 !important;
+  }
+  .flako-stat-ico {
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #hud-zone-title {
+    font-size: 11px !important;
+    letter-spacing: 0.04em !important;
+  }
+  #hud-zone-title + * {
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    opacity: 0.78 !important;
+  }
+  /* Compactar paneles superiores en horizontal */
+  @media (orientation: landscape) and (max-height: 600px) {
+    #hud-zone-title + * {
+      display: none !important;
+    }
+    #hud-hp-container {
+      position: fixed !important;
+      top: 44px !important;
+      left: 10px !important;
+      bottom: auto !important;
+      right: auto !important;
+      transform: none !important;
+      width: 172px !important;
+      max-width: 30vw !important;
+      z-index: 46 !important;
+    }
+    #hud-hp-container #hud-hp-text {
+      font-size: 10px !important;
+    }
+    .flako-liquid-tube {
+      width: 5.5rem !important;
+      height: 0.52rem !important;
+    }
+    #hud-oxygen-bubbles span {
+      width: 0.62rem !important;
+      height: 0.62rem !important;
+    }
+    #btn-mobile-sprint {
+      left: 126px !important;
+      bottom: 12px !important;
+      width: 42px !important;
+      height: 42px !important;
+    }
+    #btn-mobile-sprint span:nth-child(2) {
+      display: none !important;
+    }
+    #btn-flako-fullscreen {
+      top: 42px !important;
+      right: 10px !important;
+      padding: 4px 8px !important;
+      font-size: 9.5px !important;
+      border-radius: 9px !important;
+    }
+    #btn-hold-front-view {
+      top: 72px !important;
+      right: 10px !important;
+      padding: 4px 8px !important;
+      font-size: 9.5px !important;
+      border-radius: 9px !important;
+    }
+    #flako-grenade-hud {
+      right: 14px !important;
+      bottom: 92px !important;
+      width: 44px !important;
+      height: 44px !important;
+    }
+    #btn-flako-qmsg {
+      top: 44px !important;
+      left: 192px !important;
+      width: 32px !important;
+      height: 32px !important;
+      font-size: 14px !important;
+      border-radius: 10px !important;
+    }
+    #flako-qmsg-drawer {
+      top: 80px !important;
+      left: 192px !important;
+      width: 190px !important;
+      padding: 6px !important;
+    }
+    .flako-qmsg-item {
+      padding: 5px 8px !important;
+      font-size: 10.5px !important;
+    }
+    #flako-msg-feed {
+      top: 44px !important;
+      left: 230px !important;
+    }
+    .flako-msg-bubble {
+      padding: 3px 8px !important;
+      font-size: 10px !important;
+    }
+  }
+  /* En PC / pantallas altas: HP arriba de las armas sin encimarse */
+  @media (min-height: 601px) {
+    #hud-hp-container {
+      position: fixed !important;
+      left: 50% !important;
+      bottom: 58px !important;
+      transform: translateX(-50%) !important;
+      width: 265px !important;
+      z-index: 46 !important;
+    }
+    #hud-weapons-bar {
+      width: 310px !important;
+      bottom: 8px !important;
+    }
+    .flako-wep-slot { height: 46px; }
+  }
+  /* Etiquetas de objetos / pickups con icono compacto (sin texto largo) */
+  .flako-obj-icon-label {
+    background: rgba(9, 14, 28, 0.58) !important;
+    border: 1px solid rgba(148, 163, 184, 0.42) !important;
+    border-radius: 9999px !important;
+    padding: 3px !important;
+    width: 24px !important;
+    height: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+  }
+  .world-label .lbl-name {
+    font-size: 9.5px !important;
+    letter-spacing: 0.03em !important;
+    text-shadow: 0 1px 3px #000 !important;
+  }
+</style>
+<!-- FLAKO_CLEAN_UI_CSS_END -->
+
 </head>
 <body>
 
@@ -5196,7 +5612,7 @@
       state.thrownGrenades = [];
       state.grenadeExplosions = [];
       if (state.player) {
-        state.player.grenades = Math.max(2, state.player.grenades || 0);
+        state.player.grenades = 0;
       }
 
       const mapKey = state.scenario || "terror";
@@ -5313,11 +5729,10 @@
       const hud = document.getElementById("flako-grenade-hud");
       const cnt = document.getElementById("hud-grenade-count");
       if (!hud || !cnt) return;
-      const active = (typeof state !== "undefined" && state.mode === "PLAYING");
-      hud.classList.toggle("hidden", !active);
-      if (active && state.player) {
-        cnt.textContent = String(state.player.grenades != null ? state.player.grenades : 0);
-      }
+      const gCount = (typeof state !== "undefined" && state.player && state.player.grenades) ? state.player.grenades : 0;
+      const show = (typeof state !== "undefined" && state.mode === "PLAYING" && gCount > 0);
+      hud.classList.toggle("hidden", !show);
+      if (show) cnt.textContent = String(gCount);
     }
 
     window.FlakoThrowGrenade = function () {
@@ -6088,26 +6503,34 @@
 
       function updateLobbyPortals(dt, elapsed) {
       /* FLAKO_LOBBY_UPD_START */ if (typeof updateLobbyEnhancements === "function") updateLobbyEnhancements(dt, elapsed); /* FLAKO_LOBBY_UPD_END */
-        let activePortal = null;
-        state.portals.forEach((pt) => {
-          pt.outerRing.rotation.z += dt * 0.9;
-          pt.innerRing.rotation.z -= dt * 1.4;
-          pt.beam.material.opacity = 0.11 + Math.sin(elapsed * 3.5 + pt.x) * 0.05;
-
-          const dist = Math.hypot(state.player.pos.x - pt.x, state.player.pos.z - pt.z);
-          if (dist < pt.radius) {
-            activePortal = pt;
-          }
-
-          projectLabelToScreen(new THREE.Vector3(pt.x, 3.6, pt.z), pt.labelEl);
-        });
-
-        if (activePortal) {
-          setInteractPrompt(`Entrar a: ${activePortal.title}`, () => activatePortal(activePortal.id));
-        } else {
-          setInteractPrompt(null);
+      let activePortal = null;
+      state.portals.forEach((pt) => {
+        pt.outerRing.rotation.z += dt * 0.9;
+        pt.innerRing.rotation.z -= dt * 1.4;
+        pt.beam.material.opacity = 0.11 + Math.sin(elapsed * 3.5 + pt.x) * 0.05;
+        const dist = Math.hypot(state.player.pos.x - pt.x, state.player.pos.z - pt.z);
+        if (dist < pt.radius) {
+          activePortal = pt;
         }
+        if (pt.labelEl) {
+          pt.labelEl.classList.add("flako-portal-prox");
+          const showDist = 9.2;
+          if (dist > showDist) {
+            pt.labelEl.style.display = "none";
+            pt.labelEl.style.opacity = "0";
+          } else {
+            projectLabelToScreen(new THREE.Vector3(pt.x, 3.1, pt.z), pt.labelEl);
+            const alpha = Math.min(1, Math.max(0, (showDist - dist) / 3.4));
+            pt.labelEl.style.opacity = alpha.toFixed(2);
+          }
+        }
+      });
+      if (activePortal) {
+        setInteractPrompt("Entrar a: " + activePortal.title, () => activatePortal(activePortal.id));
+      } else {
+        setInteractPrompt(null);
       }
+    }
 
       function updateMonsters(dt) {
       if (!Array.isArray(state.monsters) || state.monsters.length === 0) return;
@@ -6716,26 +7139,25 @@
       }
 
       function renderWeaponsHUD() {
-        const bar = document.getElementById('hud-weapons-bar');
-        bar.innerHTML = '';
-        WEAPONS.forEach((w, idx) => {
-          const active = idx === state.player.activeWeaponIdx;
-          const btn = document.createElement('button');
-          btn.className = `rounded-xl p-1.5 sm:p-2 text-left border transition flex flex-col justify-between ${
-            active
-              ? 'bg-purple-600/45 border-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.5)]'
-              : w.unlocked
-                ? 'bg-slate-950/75 border-white/15 hover:bg-slate-800/80'
-                : 'bg-black/45 border-white/5 opacity-45'
-          }`;
-          btn.innerHTML = `
-            <div class="flex items-center justify-between text-[10px] font-bold">
-              <span class="px-1.5 rounded bg-black/50 text-slate-300">${w.key}</span>
-              <span>${w.icon}</span>
-            </div>
-            <div class="text-[10px] sm:text-xs font-bold text-white truncate mt-1">${w.shortName}</div>
-            <div class="text-[10px] text-cyan-300 font-semibold">${w.unlocked ? (w.melee ? '∞' : w.ammo) : 'Mapa'}</div>
-          `;
+      const bar = document.getElementById("hud-weapons-bar");
+      if (!bar) return;
+      bar.innerHTML = "";
+      WEAPONS.forEach((w, idx) => {
+        const active = idx === state.player.activeWeaponIdx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = w.name || "";
+        btn.className = "flako-wep-slot " + (active ? "is-active" : (w.unlocked ? "is-unlocked" : "is-locked"));
+        const isInf = (idx === 0 || w.ammo === Infinity || w.infinite);
+        const ammoDisp = !w.unlocked
+          ? `<svg viewBox="0 0 16 16" class="w-2.5 h-2.5 opacity-75"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7 V5 A3 3 0 0 1 11 5 V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`
+          : (isInf ? "∞" : String(w.ammo != null ? w.ammo : 0));
+        const svgShape = (window.FlakoWeaponSVG ? window.FlakoWeaponSVG(idx, active, w.unlocked) : "");
+        btn.innerHTML = `
+          <span class="wep-key">${w.key}</span>
+          <div class="wep-svg-wrap">${svgShape}</div>
+          <span class="wep-ammo">${ammoDisp}</span>
+        `;
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             selectWeapon(idx);
@@ -8749,20 +9171,26 @@
 <!-- FLAKO_AVATAR_UI_END -->
 
 <!-- FLAKO_GRENADE_UI_START -->
-<div id="flako-grenade-hud" class="hidden">
-  <span>💣 GRANADAS</span>
-  <span id="hud-grenade-count" class="g-count">0</span>
-  <button id="btn-throw-grenade" type="button" title="Lanzar granada (Tecla G)">LANZAR [G]</button>
-</div>
+<button id="flako-grenade-hud" type="button" class="hidden" title="Lanzar [G]" aria-label="Granada">
+  <svg viewBox="0 0 36 36" class="flako-grenade-svg" aria-hidden="true">
+    <path d="M16 4 H21 V8 H16 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.4"/>
+    <path d="M21 5.5 C25 5.5 27.5 8 27.5 13.5" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="13.5" cy="6.2" r="2.6" fill="none" stroke="#fde047" stroke-width="1.6"/>
+    <rect x="10.5" y="9.5" width="16" height="21.5" rx="7.5" fill="#334155" stroke="#fb923c" stroke-width="1.7"/>
+    <line x1="11.5" y1="15.5" x2="25.5" y2="15.5" stroke="#fb923c" stroke-width="1.2" opacity="0.8"/>
+    <line x1="11.2" y1="20.5" x2="25.8" y2="20.5" stroke="#fb923c" stroke-width="1.2" opacity="0.8"/>
+    <line x1="12" y1="25.5" x2="25" y2="25.5" stroke="#fb923c" stroke-width="1.2" opacity="0.8"/>
+    <line x1="18.5" y1="10.2" x2="18.5" y2="30.2" stroke="#0f172a" stroke-width="1.2" opacity="0.7"/>
+  </svg>
+  <span id="hud-grenade-count" class="g-badge">0</span>
+</button>
 <script>
 (function initGrenadeControls() {
   function throwNow(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    if (typeof window.FlakoThrowGrenade === "function") {
-      window.FlakoThrowGrenade();
-    }
+    if (typeof window.FlakoThrowGrenade === "function") window.FlakoThrowGrenade();
   }
-  const btn = document.getElementById("btn-throw-grenade");
+  const btn = document.getElementById("flako-grenade-hud");
   if (btn) btn.addEventListener("click", throwNow);
 
   window.addEventListener("keydown", function (e) {
@@ -8770,9 +9198,7 @@
       const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea") return;
       if (typeof state !== "undefined" && state.mode === "PLAYING" && !state.modalOpen) {
-        if (typeof window.FlakoThrowGrenade === "function") {
-          window.FlakoThrowGrenade();
-        }
+        if (typeof window.FlakoThrowGrenade === "function") window.FlakoThrowGrenade();
       }
     }
   });
@@ -10842,6 +11268,165 @@
 })();
 </script>
 <!-- FLAKO_SQUAD_UI_END -->
+
+<!-- FLAKO_CLEAN_UI_JS_START -->
+<script>
+(function initFlakoCleanIconsAndShapes() {
+  // Siluetas fisicas SVG de cada arma (0:Cuchillo, 1:Pistola, 2:Escopeta, 3:Rifle, 4:Plasma)
+  window.FlakoWeaponSVG = function (idx, active, unlocked) {
+    const col = !unlocked ? "#94a3b8" : (active ? "#ffffff" : "#e2e8f0");
+    const acc = !unlocked ? "#64748b" : (active ? "#f0abfc" : "#38bdf8");
+    if (idx === 0) {
+      // Cuchillo tactico
+      return `<svg viewBox="0 0 48 24" aria-hidden="true">
+        <path d="M8 18 L15 11 L18 14 L11 21 Z" fill="${acc}"/>
+        <path d="M14 9 L20 15" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M17 12 L34 3 C37 2 39 4 36 8 L21 15 Z" fill="${col}"/>
+      </svg>`;
+    }
+    if (idx === 1) {
+      // Pistola
+      return `<svg viewBox="0 0 48 24" aria-hidden="true">
+        <path d="M12 6 H35 V12 H22 L19 20 H13 L15 12 H12 Z" fill="${col}"/>
+        <rect x="21" y="12" width="5" height="3.5" rx="1" fill="none" stroke="${acc}" stroke-width="1.4"/>
+        <rect x="35" y="7.2" width="3" height="3" fill="${acc}"/>
+      </svg>`;
+    }
+    if (idx === 2) {
+      // Escopeta corredera
+      return `<svg viewBox="0 0 48 24" aria-hidden="true">
+        <path d="M4 16 L12 10 H24 V14 H16 L9 19 Z" fill="${col}"/>
+        <rect x="20" y="9" width="23" height="2.8" rx="1" fill="${col}"/>
+        <rect x="26" y="12.2" width="11" height="2.8" rx="1" fill="${acc}"/>
+      </svg>`;
+    }
+    if (idx === 3) {
+      // Rifle de asalto
+      return `<svg viewBox="0 0 48 24" aria-hidden="true">
+        <path d="M4 10 H12 V15 L4 17 Z" fill="${col}"/>
+        <rect x="12" y="9" width="19" height="5" rx="1" fill="${col}"/>
+        <rect x="31" y="10.2" width="13" height="2.4" rx="0.8" fill="${col}"/>
+        <path d="M23 14 L26 21 H22 L20 14 Z" fill="${acc}"/>
+        <path d="M15 14 L13 20 H16.5 L18 14 Z" fill="${col}"/>
+        <rect x="17" y="6.2" width="7" height="2.4" rx="0.8" fill="${acc}"/>
+      </svg>`;
+    }
+    // Lanzador Plasma
+    return `<svg viewBox="0 0 48 24" aria-hidden="true">
+      <rect x="6" y="7" width="29" height="9" rx="3" fill="${col}"/>
+      <rect x="35" y="8.5" width="8" height="6" rx="1.5" fill="${acc}"/>
+      <rect x="13" y="9.2" width="16" height="4.4" rx="2" fill="#0f172a"/>
+      <circle cx="17" cy="11.4" r="1.6" fill="${acc}"/>
+      <circle cx="22" cy="11.4" r="1.6" fill="${acc}"/>
+      <circle cx="27" cy="11.4" r="1.6" fill="${acc}"/>
+      <path d="M13 16 L11 21 H15.5 L17 16 Z" fill="${col}"/>
+    </svg>`;
+  };
+
+  const MONSTER_LOGO_SVG = `<span class="flako-stat-ico" title="Monstruos"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5"><path d="M4 5 C5 2 8 3 9 6 H15 C16 3 19 2 20 5 C19 8 18 9 18 11 C18 16 15.5 20 12 20 C8.5 20 6 16 6 11 C6 9 5 8 4 5 Z" fill="#fb7185" stroke="#4c0519" stroke-width="1.3"/><circle cx="9.2" cy="12" r="1.8" fill="#090d16"/><circle cx="14.8" cy="12" r="1.8" fill="#090d16"/><path d="M9.5 16.2 H14.5" stroke="#090d16" stroke-width="1.6" stroke-linecap="round"/></svg></span>`;
+  const TOWER_LOGO_SVG = `<span class="flako-stat-ico" title="Torre"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5"><path d="M7 20 L9 8 H15 L17 20 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.3"/><rect x="8" y="4" width="8" height="4" rx="1" fill="#bae6fd"/><circle cx="12" cy="2.5" r="1.8" fill="#f97316"/></svg></span>`;
+
+  function compactCombatStatsIcons() {
+    const stats = document.getElementById("hud-combat-stats");
+    if (!stats || stats.dataset.iconized) return;
+    stats.dataset.iconized = "1";
+
+    const walker = document.createTreeWalker(stats, NodeFilter.SHOW_TEXT, null);
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) textNodes.push(n);
+
+    textNodes.forEach(tn => {
+      const val = tn.nodeValue || "";
+      if (/MONSTRUOS/i.test(val)) {
+        const parent = tn.parentElement;
+        tn.nodeValue = val.replace(/☠️?\s*|MONSTRUOS\s*:?\s*/gi, "");
+        if (parent && !parent.querySelector(".flako-stat-ico")) {
+          const first = parent.firstElementChild;
+          if (first && /☠|💀|👹/.test(first.textContent || "")) first.remove();
+          parent.insertAdjacentHTML("afterbegin", MONSTER_LOGO_SVG);
+        }
+      } else if (/TORRE/i.test(val)) {
+        const parent = tn.parentElement;
+        tn.nodeValue = val.replace(/🗼\s*|🏰\s*|TORRE\s*:?\s*/gi, "");
+        if (parent && !parent.querySelector(".flako-stat-ico")) {
+          const first = parent.firstElementChild;
+          if (first && /🗼|🏰|🏛/.test(first.textContent || "")) first.remove();
+          parent.insertAdjacentHTML("afterbegin", TOWER_LOGO_SVG);
+        }
+      }
+    });
+
+    // Asegurar limpieza si habia un span dedicado solo a "MONSTRUOS:" o "TORRE:"
+    stats.querySelectorAll("span").forEach(sp => {
+      const t = (sp.textContent || "").trim();
+      if (/^(☠️?\s*)?MONSTRUOS:?$/i.test(t)) {
+        sp.outerHTML = MONSTER_LOGO_SVG;
+      } else if (/^(🗼\s*)?TORRE:?$/i.test(t)) {
+        sp.outerHTML = TOWER_LOGO_SVG;
+      }
+    });
+  }
+
+  // Convertir etiquetas de objetos/pickups del mundo en iconos pequenos en vez de palabras
+  function iconizePickupLabel(el) {
+    if (!el || el.dataset.objIconized) return;
+    if (el.classList.contains("flako-portal-prox") || el.classList.contains("ally-world-tag")) return;
+    if (el.querySelector(".lbl-hp") || el.querySelector(".hp-fill")) return; // Es barra de mob
+
+    const raw = (el.textContent || "").trim();
+    if (!raw) return;
+
+    let iconHtml = null;
+    if (/escopeta/i.test(raw)) iconHtml = window.FlakoWeaponSVG(2, true, true);
+    else if (/rifle/i.test(raw)) iconHtml = window.FlakoWeaponSVG(3, true, true);
+    else if (/plasma/i.test(raw)) iconHtml = window.FlakoWeaponSVG(4, true, true);
+    else if (/pistola/i.test(raw)) iconHtml = window.FlakoWeaponSVG(1, true, true);
+    else if (/cuchillo/i.test(raw)) iconHtml = window.FlakoWeaponSVG(0, true, true);
+    else if (/botiqu|vida|cura|orbe/i.test(raw)) {
+      iconHtml = `<svg viewBox="0 0 20 20" class="w-3.5 h-3.5"><rect x="8" y="3" width="4" height="14" rx="1" fill="#34d399"/><rect x="3" y="8" width="14" height="4" rx="1" fill="#34d399"/></svg>`;
+    } else if (/munici|balas|ammo/i.test(raw)) {
+      iconHtml = `<svg viewBox="0 0 20 20" class="w-3.5 h-3.5"><path d="M7 16 V8 C7 5 10 3 10 3 C10 3 13 5 13 8 V16 Z" fill="#fbbf24"/></svg>`;
+    } else if (/torre|ca[nñ][oó]n/i.test(raw)) {
+      iconHtml = `<svg viewBox="0 0 20 20" class="w-3.5 h-3.5"><path d="M5 17 L7 7 H13 L15 17 Z" fill="#38bdf8"/><circle cx="10" cy="4" r="2" fill="#f97316"/></svg>`;
+    }
+
+    if (iconHtml) {
+      el.dataset.objIconized = "1";
+      el.classList.add("flako-obj-icon-label");
+      el.innerHTML = iconHtml;
+    }
+  }
+
+  function bindLabelObserver() {
+    const layer = document.getElementById("labels-layer");
+    if (!layer) return;
+    Array.from(layer.children).forEach(iconizePickupLabel);
+    const obs = new MutationObserver(muts => {
+      muts.forEach(m => m.addedNodes.forEach(node => {
+        if (node.nodeType === 1) iconizePickupLabel(node);
+      }));
+    });
+    obs.observe(layer, { childList: true });
+  }
+
+  // Re-renderizar armas con siluetas al cargar si ya existe la barra
+  function bootCleanUI() {
+    compactCombatStatsIcons();
+    bindLabelObserver();
+    if (typeof renderWeaponsHUD === "function" && typeof state !== "undefined" && state.player) {
+      try { renderWeaponsHUD(); } catch (_) {}
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootCleanUI);
+  } else {
+    setTimeout(bootCleanUI, 120);
+  }
+})();
+</script>
+<!-- FLAKO_CLEAN_UI_JS_END -->
 
 </body>
 </html>
