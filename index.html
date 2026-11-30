@@ -6724,6 +6724,7 @@
       if (!Array.isArray(state.monsters) || state.monsters.length === 0) return;
       const props = Array.isArray(state.pushableProps) ? state.pushableProps : [];
       const bound = (state.arenaBound || 90) - 2.5;
+      const obsList = Array.isArray(state.obstacles) ? state.obstacles : [];
 
       // Garantizar exactamente UN mob ofensivo activo a la vez (uno por uno)
       let activeMob = state.monsters.find(m => m.alive && m.activeTurn);
@@ -6743,20 +6744,51 @@
             showToast(
               nextMob.boss
                 ? "👑 ¡JEFE FINAL " + nextMob.name + " salió de su tumba!"
-                : "💀 [" + num + "/7] ¡" + nextMob.name + " salió de su tumba y viene por el equipo!",
+                : "💀 [" + num + "/7] ¡" + nextMob.name + " salió de su tumba y recorre todo el mapa!",
               3400
             );
           }
         }
       }
 
-      // Recolectar todos los objetivos vivos del escuadron (jugador local + bots + companeros humanos)
+      // Recolectar objetivos vivos del escuadron
       const livingTargets = [];
       if (state.mode === "PLAYING" && state.player && state.player.hp > 0) {
         livingTargets.push({ kind: "local", pos: state.player.pos, ref: state.player });
       }
       if (window.FlakoSquad && window.FlakoSquad.getLivingTargets) {
         window.FlakoSquad.getLivingTargets().forEach(t => livingTargets.push(t));
+      }
+
+      // Helper para calcular altura del suelo en (x, z) si el mapa tiene plataformas o torre
+      function sampleFloorY(x, z, curY) {
+        let floorY = 0;
+        if (typeof getGroundHeight === "function") {
+          try {
+            const gy = getGroundHeight(x, z, curY);
+            if (typeof gy === "number" && !Number.isNaN(gy)) floorY = gy;
+          } catch (_) {}
+        }
+        return floorY;
+      }
+
+      // Helper para comprobar si un obstaculo bloquea el avance directo
+      function blockedByObstacle(nx, nz, rad) {
+        for (let o = 0; o < obsList.length; o++) {
+          const ob = obsList[o];
+          if (!ob) continue;
+          const ox = ob.x != null ? ob.x : (ob.pos ? ob.pos.x : null);
+          const oz = ob.z != null ? ob.z : (ob.pos ? ob.pos.z : null);
+          const orad = ob.radius || ob.r || 0;
+          const oh = ob.height || ob.h || 99;
+          if (ox == null || oz == null || orad <= 0) continue;
+          if (oh < 1.1) continue;
+          const d = Math.hypot(nx - ox, nz - oz);
+          if (d < rad + orad * 0.85) {
+            return { ox, oz, dist: d, minD: rad + orad * 0.85 };
+          }
+        }
+        return null;
       }
 
       state.monsters.forEach((m) => {
@@ -6770,12 +6802,11 @@
           return;
         }
 
-        // Elegir el aliado vivo mas cercano
         let bestTarget = livingTargets[0] || { kind: "none", pos: state.player.pos };
         let bestDist = Infinity;
         for (let t = 0; t < livingTargets.length; t++) {
           const cand = livingTargets[t];
-          const d = Math.hypot(cand.pos.x - m.pos.x, cand.pos.z - m.pos.z);
+          const d = Math.hypot(cand.pos.x - m.pos.x, cand.pos.z - m.pos.z, (cand.pos.y || 0) - (m.pos.y || 0));
           if (d < bestDist) {
             bestDist = d;
             bestTarget = cand;
@@ -6820,6 +6851,7 @@
             }
             posAttr.needsUpdate = true;
           }
+          m.pos.y = sampleFloorY(m.pos.x, m.pos.z, m.pos.y || 0);
           m.mesh.rotation.y = Math.atan2(tPos.x - m.pos.x, tPos.z - m.pos.z);
           m.mesh.position.copy(m.pos);
 
@@ -6836,12 +6868,14 @@
           return;
         }
 
-        // FASE 2: Persecucion agresiva hacia el aliado vivo mas cercano
+        // FASE 2: Recorrido libre por todo el mapa y persecucion cercana
         const dx = tPos.x - m.pos.x;
         const dz = tPos.z - m.pos.z;
-        const distTarget = Math.hypot(dx, dz) || 0.001;
-        const dirX = dx / distTarget;
-        const dirZ = dz / distTarget;
+        const dy = (tPos.y || 0) - (m.pos.y || 0);
+        const distXZ = Math.hypot(dx, dz) || 0.001;
+        const dist3D = Math.hypot(dx, dy, dz);
+        let dirX = dx / distXZ;
+        let dirZ = dz / distXZ;
 
         const targetRot = Math.atan2(dx, dz);
         let diffRot = targetRot - m.mesh.rotation.y;
@@ -6849,8 +6883,9 @@
         while (diffRot < -Math.PI) diffRot += Math.PI * 2;
         m.mesh.rotation.y += diffRot * Math.min(1, dt * 8.5);
 
-        if (m.specialCd <= 0 && distTarget > m.range + 1.2 && distTarget < 18) {
-          m.lungeTimer = 0.55;
+        // Embestida solo cuando esta en el mismo plano de altura y a distancia media
+        if (m.specialCd <= 0 && Math.abs(dy) < 2.2 && distXZ > m.range + 1.0 && distXZ < 16) {
+          m.lungeTimer = 0.48;
           m.lungeDirX = dirX;
           m.lungeDirZ = dirZ;
           m.specialCd = m.lungeBaseCd || 4.0;
@@ -6861,15 +6896,40 @@
         let stepZ = dirZ;
         if (m.lungeTimer > 0) {
           m.lungeTimer -= dt;
-          moveSpd = m.speed * 1.95;
+          moveSpd = m.speed * 1.85;
           stepX = m.lungeDirX;
           stepZ = m.lungeDirZ;
         }
 
-        const stopDist = Math.max(1.5, m.range - 0.55);
-        if (distTarget > stopDist) {
-          m.pos.x += stepX * moveSpd * dt;
-          m.pos.z += stepZ * moveSpd * dt;
+        // El mob se acerca hasta tocar/golpear de cerca (no ataca a distancia ni desde abajo)
+        const meleeReach = Math.min(2.75, Math.max(1.85, (m.range || 2.5) * 0.78));
+        if (distXZ > meleeReach * 0.72) {
+          let nextX = m.pos.x + stepX * moveSpd * dt;
+          let nextZ = m.pos.z + stepZ * moveSpd * dt;
+
+          // Rodear obstaculos si estan frente al mob para recorrer todo el mapa
+          const mobRad = m.boss ? 1.55 : 1.15;
+          const hitObs = blockedByObstacle(nextX, nextZ, mobRad);
+          if (hitObs) {
+            const awayX = nextX - hitObs.ox;
+            const awayZ = nextZ - hitObs.oz;
+            const al = Math.hypot(awayX, awayZ) || 0.001;
+            const tangSign = ((m.orderIdx + Math.floor(m.animPhase)) % 2 === 0) ? 1 : -1;
+            const tanX = (-awayZ / al) * tangSign;
+            const tanZ = (awayX / al) * tangSign;
+            const slideX = m.pos.x + (awayX / al * 0.35 + tanX * 0.85) * moveSpd * dt;
+            const slideZ = m.pos.z + (awayZ / al * 0.35 + tanZ * 0.85) * moveSpd * dt;
+            if (!blockedByObstacle(slideX, slideZ, mobRad)) {
+              nextX = slideX;
+              nextZ = slideZ;
+            } else {
+              nextX = m.pos.x + (awayX / al) * moveSpd * dt * 0.5;
+              nextZ = m.pos.z + (awayZ / al) * moveSpd * dt * 0.5;
+            }
+          }
+
+          m.pos.x = nextX;
+          m.pos.z = nextZ;
         }
 
         const dCenter = Math.hypot(m.pos.x, m.pos.z);
@@ -6877,23 +6937,28 @@
           m.pos.x = (m.pos.x / dCenter) * bound;
           m.pos.z = (m.pos.z / dCenter) * bound;
         }
+
+        // Altura real del suelo/plataforma donde esta parado el mob
+        const floorY = sampleFloorY(m.pos.x, m.pos.z, m.pos.y || 0);
+        m.pos.y += (floorY - (m.pos.y || 0)) * Math.min(1, dt * 14);
         m.mesh.position.copy(m.pos);
 
         if (m.bodyGroup) {
-          const walkAmp = distTarget > stopDist ? 1.0 : 0.25;
+          const walkAmp = distXZ > meleeReach * 0.72 ? 1.0 : 0.25;
           const bob = Math.abs(Math.sin(m.animPhase)) * 0.14 * walkAmp;
           const sway = Math.sin(m.animPhase) * 0.08 * walkAmp;
           const lungeLean = m.lungeTimer > 0 ? 0.24 : 0;
-          const strikeLean = Math.sin(m.attackAnim * Math.PI) * 0.42;
+          const strikeLean = Math.sin(m.attackAnim * Math.PI) * 0.45;
           m.bodyGroup.position.y = bob;
           m.bodyGroup.rotation.z = sway;
           m.bodyGroup.rotation.x = lungeLean + strikeLean;
         }
 
-        // Empuje fisico de objetos en el camino
+        // Empujar objetos que se crucen en su camino por todo el mapa
         const mobRad = m.boss ? 1.65 : 1.25;
         for (let p = 0; p < props.length; p++) {
           const pr = props[p];
+          if (Math.abs((pr.mesh.position.y || 0) - m.pos.y) > 2.2) continue;
           const pdx = pr.mesh.position.x - m.pos.x;
           const pdz = pr.mesh.position.z - m.pos.z;
           const pdist = Math.hypot(pdx, pdz);
@@ -6912,14 +6977,16 @@
           }
         }
 
-        // ATAQUE OFENSIVO AL OBJETIVO VIVO MAS CERCANO
-        if (distTarget < m.range + 0.55 && m.attackCd <= 0 && bestTarget.kind !== "none") {
-          m.attackCd = m.boss ? 0.92 : (m.speed >= 6.0 ? 0.95 : 1.18);
+        // ATAQUE SOLO DE CERCA Y EN ALTURA REAL (nunca desde abajo de la torre ni a distancia)
+        const sameLevel = Math.abs(dy) <= 1.85;
+        const canTouchAndHit = sameLevel && distXZ <= meleeReach && dist3D <= meleeReach + 0.45;
+        if (canTouchAndHit && m.attackCd <= 0 && bestTarget.kind !== "none") {
+          m.attackCd = m.boss ? 0.90 : (m.speed >= 6.0 ? 0.95 : 1.15);
           m.attackAnim = 1.0;
           if (bestTarget.kind === "local") {
             damagePlayer(m.damage);
-            state.player.pos.x += dirX * (m.boss ? 1.35 : 0.85);
-            state.player.pos.z += dirZ * (m.boss ? 1.35 : 0.85);
+            state.player.pos.x += dirX * (m.boss ? 1.25 : 0.75);
+            state.player.pos.z += dirZ * (m.boss ? 1.25 : 0.75);
           } else if (bestTarget.kind === "bot" && window.FlakoSquad && window.FlakoSquad.damageBot) {
             window.FlakoSquad.damageBot(bestTarget.ref, m.damage, dirX, dirZ);
           }
