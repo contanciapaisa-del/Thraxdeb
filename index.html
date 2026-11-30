@@ -4593,150 +4593,331 @@
 
       /* --- GENERACIÓN DE LOS 7 MONSTRUOS --- */
       /* FLAKO_MOBS_MAPS_JS_START */
+    // Orden secuencial: 6 mobs uno por uno y al final FLAK0 (JEFE)
     const FLAKO_MOB_PROFILES = [
-      { key: "mob1", sprite: "assets/mobs/mob1.webp", label: "ONI HANNYA",        speed: 5.3, hp: 460, dmg: 18, pushForce: 10.5, scale: 3.15, tint: 0xe2e8f0, graveColor: 0x334155 },
-      { key: "mob2", sprite: "assets/mobs/mob2.webp", label: "HONGO CARNÍVORO",   speed: 2.9, hp: 620, dmg: 22, pushForce: 17.5, scale: 3.35, tint: 0xfca5a5, graveColor: 0x3f2e21 },
-      { key: "mob3", sprite: "assets/mobs/mob3.webp", label: "BESTIA CARNERO",    speed: 6.8, hp: 420, dmg: 19, pushForce: 16.0, scale: 3.25, tint: 0xfde68a, graveColor: 0x27272a },
-      { key: "mob4", label: "SAMURÁI MIL OJOS",  sprite: "assets/mobs/mob4.webp", speed: 4.6, hp: 480, dmg: 17, pushForce: 11.0, scale: 3.20, tint: 0xfef08a, graveColor: 0x1e293b },
-      { key: "mob5", sprite: "assets/mobs/mob5.webp", label: "OJO ESPIRAL",       speed: 3.2, hp: 560, dmg: 20, pushForce: 14.5, scale: 3.10, tint: 0xf1f5f9, graveColor: 0x18181b },
-      { key: "mob6", sprite: "assets/mobs/mob6.webp", label: "ESPONJA PESADILLA", speed: 7.4, hp: 390, dmg: 17, pushForce: 13.0, scale: 3.20, tint: 0xfef08a, graveColor: 0x3b3316 },
-      { key: "mob7", sprite: "assets/mobs/mob7.webp", label: "SONRISA VACÍA",     speed: 6.2, hp: 410, dmg: 18, pushForce: 12.0, scale: 3.15, tint: 0xe2e8f0, graveColor: 0x1f2937 }
+      { key: "mob2", sprite: "assets/mobs/mob2.webp", label: "HONGO CARNÍVORO",   speed: 3.6, hp: 540, dmg: 20, range: 3.1, pushForce: 18.0, height: 2.75, lungeCd: 4.8, graveColor: 0x3f2e21, isBoss: false },
+      { key: "mob3", sprite: "assets/mobs/mob3.webp", label: "BESTIA CARNERO",    speed: 6.7, hp: 430, dmg: 19, range: 3.0, pushForce: 17.5, height: 2.85, lungeCd: 3.6, graveColor: 0x27272a, isBoss: false },
+      { key: "mob4", sprite: "assets/mobs/mob4.webp", label: "SAMURÁI MIL OJOS",  speed: 5.1, hp: 480, dmg: 18, range: 3.2, pushForce: 12.5, height: 2.80, lungeCd: 4.1, graveColor: 0x1e293b, isBoss: false },
+      { key: "mob5", sprite: "assets/mobs/mob5.webp", label: "OJO ESPIRAL",       speed: 3.8, hp: 520, dmg: 19, range: 2.9, pushForce: 15.0, height: 2.65, lungeCd: 4.4, graveColor: 0x18181b, isBoss: false },
+      { key: "mob6", sprite: "assets/mobs/mob6.webp", label: "ESPONJA PESADILLA", speed: 7.4, hp: 410, dmg: 17, range: 2.9, pushForce: 14.0, height: 2.75, lungeCd: 3.2, graveColor: 0x3b3316, isBoss: false },
+      { key: "mob7", sprite: "assets/mobs/mob7.webp", label: "SONRISA VACÍA",     speed: 6.4, hp: 420, dmg: 18, range: 2.8, pushForce: 13.0, height: 2.70, lungeCd: 3.5, graveColor: 0x1f2937, isBoss: false },
+      { key: "mob1", sprite: "assets/mobs/mob1.webp", label: "ONI HANNYA",        speed: 5.9, hp: 920, dmg: 25, range: 3.6, pushForce: 22.0, height: 3.45, lungeCd: 3.3, graveColor: 0x450a0a, isBoss: true }
     ];
 
-    const __flakoMobTexCache = new Map();
-    function getPixelMobTexture(path) {
-      if (__flakoMobTexCache.has(path)) return __flakoMobTexCache.get(path);
-      const loader = new THREE.TextureLoader();
-      const tex = loader.load(path, (loaded) => {
-        loaded.magFilter = THREE.NearestFilter;
-        loaded.minFilter = THREE.NearestFilter;
-        loaded.generateMipmaps = false;
-        loaded.needsUpdate = true;
-      });
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
-      tex.needsUpdate = true;
-      __flakoMobTexCache.set(path, tex);
-      return tex;
+    const __flakoSculptGeoCache = new Map();
+
+    // Esculpe una malla 3D solida y ancha (como el fisico del avatar) directamente desde el WebP
+    function buildThick3DMobGeometryFromImage(img, targetHeight) {
+      const H = 44;
+      const aspect = (img.width || 1) / Math.max(1, img.height || 1);
+      const W = Math.max(18, Math.min(44, Math.round(H * aspect)));
+
+      const cv = document.createElement("canvas");
+      cv.width = W;
+      cv.height = H;
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(img, 0, 0, W, H);
+
+      const data = ctx.getImageData(0, 0, W, H).data;
+      const mask = new Uint8Array(W * H);
+      const dist = new Uint16Array(W * H);
+
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          const idx = r * W + c;
+          const a = data[idx * 4 + 3];
+          if (a > 95) {
+            mask[idx] = 1;
+            dist[idx] = 999;
+          } else {
+            mask[idx] = 0;
+            dist[idx] = 0;
+          }
+        }
+      }
+
+      // Transformada de distancia en 2 pasadas para inflar el volumen 3D (torso/cabeza gruesos, bordes redondeados)
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          const idx = r * W + c;
+          if (!mask[idx]) continue;
+          let d = (r === 0 || c === 0 || r === H - 1 || c === W - 1) ? 1 : dist[idx];
+          if (r > 0) d = Math.min(d, dist[(r - 1) * W + c] + 1);
+          if (c > 0) d = Math.min(d, dist[r * W + (c - 1)] + 1);
+          dist[idx] = d;
+        }
+      }
+      for (let r = H - 1; r >= 0; r--) {
+        for (let c = W - 1; c >= 0; c--) {
+          const idx = r * W + c;
+          if (!mask[idx]) continue;
+          let d = dist[idx];
+          if (r < H - 1) d = Math.min(d, dist[(r + 1) * W + c] + 1);
+          if (c < W - 1) d = Math.min(d, dist[r * W + (c + 1)] + 1);
+          dist[idx] = d;
+        }
+      }
+
+      const halfZ = new Uint8Array(W * H);
+      const maxHZ = 7;
+      for (let i = 0; i < W * H; i++) {
+        if (!mask[i]) { halfZ[i] = 0; continue; }
+        // Grosor minimo solido (2 capas por lado) y volumen completo en el centro (hasta 7 por lado)
+        halfZ[i] = Math.min(maxHZ, Math.max(2, Math.round(1.55 + Math.sqrt(dist[i]) * 2.05)));
+      }
+
+      const cell = targetHeight / H;
+      const zCell = cell * 1.18; // Grosor fisico real equivalente al ancho/fondo del avatar
+      const offX = -W * cell * 0.5;
+
+      const pos = [];
+      const norm = [];
+      const col = [];
+
+      function pushQuad(v0, v1, v2, v3, nx, ny, nz, r, g, b) {
+        pos.push(
+          v0[0], v0[1], v0[2], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2],
+          v0[0], v0[1], v0[2], v2[0], v2[1], v2[2], v3[0], v3[1], v3[2]
+        );
+        for (let k = 0; k < 6; k++) {
+          norm.push(nx, ny, nz);
+          col.push(r, g, b);
+        }
+      }
+
+      function emitSideBands(hz, nhz, emitFn) {
+        if (nhz >= hz) return;
+        if (nhz === 0) {
+          emitFn(-hz * zCell, hz * zCell);
+        } else {
+          emitFn(nhz * zCell, hz * zCell);
+          emitFn(-hz * zCell, -nhz * zCell);
+        }
+      }
+
+      for (let row = 0; row < H; row++) {
+        const gy = (H - 1) - row;
+        const y0 = gy * cell;
+        const y1 = (gy + 1) * cell;
+
+        for (let c = 0; c < W; c++) {
+          const idx = row * W + c;
+          const hz = halfZ[idx];
+          if (hz === 0) continue;
+
+          const r = data[idx * 4] / 255;
+          const g = data[idx * 4 + 1] / 255;
+          const b = data[idx * 4 + 2] / 255;
+
+          const x0 = offX + c * cell;
+          const x1 = x0 + cell;
+          const zF = hz * zCell;
+          const zB = -zF;
+
+          // Cara frontal (+Z)
+          pushQuad([x0, y0, zF], [x1, y0, zF], [x1, y1, zF], [x0, y1, zF], 0, 0, 1, r, g, b);
+          // Cara trasera (-Z, volumen completo con sombreado natural)
+          pushQuad([x1, y0, zB], [x0, y0, zB], [x0, y1, zB], [x1, y1, zB], 0, 0, -1, r * 0.78, g * 0.78, b * 0.80);
+
+          // Pared derecha (+X)
+          const hzR = (c + 1 < W) ? halfZ[row * W + (c + 1)] : 0;
+          emitSideBands(hz, hzR, (za, zb) => {
+            pushQuad([x1, y0, zb], [x1, y0, za], [x1, y1, za], [x1, y1, zb], 1, 0, 0, r * 0.88, g * 0.88, b * 0.90);
+          });
+
+          // Pared izquierda (-X)
+          const hzL = (c - 1 >= 0) ? halfZ[row * W + (c - 1)] : 0;
+          emitSideBands(hz, hzL, (za, zb) => {
+            pushQuad([x0, y0, za], [x0, y0, zb], [x0, y1, zb], [x0, y1, za], -1, 0, 0, r * 0.88, g * 0.88, b * 0.90);
+          });
+
+          // Pared superior (+Y -> row - 1)
+          const hzT = (row - 1 >= 0) ? halfZ[(row - 1) * W + c] : 0;
+          emitSideBands(hz, hzT, (za, zb) => {
+            pushQuad([x0, y1, zb], [x1, y1, zb], [x1, y1, za], [x0, y1, za], 0, 1, 0, Math.min(1, r * 1.06), Math.min(1, g * 1.06), Math.min(1, b * 1.06));
+          });
+
+          // Pared inferior (-Y -> row + 1)
+          const hzD = (row + 1 < H) ? halfZ[(row + 1) * W + c] : 0;
+          emitSideBands(hz, hzD, (za, zb) => {
+            pushQuad([x0, y0, za], [x1, y0, za], [x1, y0, zb], [x0, y0, zb], 0, -1, 0, r * 0.72, g * 0.72, b * 0.75);
+          });
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      return geo;
     }
 
-    function buildTombSpawner(x, z, graveHex) {
+    function attachSculpted3DMobBody(bodyGroup, profile, targetHeight) {
+      const cacheKey = profile.sprite + "|" + targetHeight.toFixed(2);
+      const makeMesh = (geo) => {
+        while (bodyGroup.children.length) bodyGroup.remove(bodyGroup.children[0]);
+        const mat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.76,
+          metalness: 0.06,
+          emissive: new THREE.Color(profile.isBoss ? 0x260808 : 0x0b101b),
+          emissiveIntensity: profile.isBoss ? 0.30 : 0.22
+        });
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        bodyGroup.add(m);
+      };
+
+      if (__flakoSculptGeoCache.has(cacheKey)) {
+        makeMesh(__flakoSculptGeoCache.get(cacheKey));
+        return;
+      }
+
+      // Cuerpo fisico temporal mientras termina de cargar el WebP
+      const placeholder = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.48, 0.54, targetHeight, 12),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+      );
+      placeholder.position.y = targetHeight * 0.5;
+      bodyGroup.add(placeholder);
+
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const geo = buildThick3DMobGeometryFromImage(img, targetHeight);
+          __flakoSculptGeoCache.set(cacheKey, geo);
+          makeMesh(geo);
+        } catch (err) {
+          console.warn("No se pudo esculpir 3D mob:", profile.sprite, err);
+        }
+      };
+      img.src = profile.sprite;
+    }
+
+    function buildTombSpawner(x, z, graveHex, isBoss) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
 
       const dirtMat = new THREE.MeshStandardMaterial({ color: 0x241911, roughness: 0.96, metalness: 0.04 });
       const stoneMat = new THREE.MeshStandardMaterial({ color: graveHex || 0x334155, roughness: 0.85, metalness: 0.25 });
-      const rimMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.65 });
+      const rimMat = new THREE.MeshBasicMaterial({ color: isBoss ? 0xef4444 : 0xf97316, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
 
-      // Monticulo de tierra removida alrededor de la tumba
-      const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.05, 0.26, 14), dirtMat);
+      const s = isBoss ? 1.32 : 1.0;
+      const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.45 * s, 2.05 * s, 0.28, 14), dirtMat);
       mound.scale.set(1.15, 1, 1.35);
-      mound.position.y = 0.12;
+      mound.position.y = 0.13;
       g.add(mound);
 
-      // Borde de tumba en piedra
-      const border = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 2.7), stoneMat);
-      border.position.y = 0.14;
+      const border = new THREE.Mesh(new THREE.BoxGeometry(2.1 * s, 0.24, 2.7 * s), stoneMat);
+      border.position.y = 0.15;
       g.add(border);
 
-      // Lapida inclinada
-      const headstone = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 0.24), stoneMat);
-      headstone.position.set(0, 0.78, -1.05);
+      const headstone = new THREE.Mesh(new THREE.BoxGeometry(1.18 * s, 1.55 * s, 0.26), stoneMat);
+      headstone.position.set(0, 0.82 * s, -1.08 * s);
       headstone.rotation.x = -0.14;
       g.add(headstone);
 
-      const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.52, 24), rimMat);
+      const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.38 * s, 1.58 * s, 24), rimMat);
       glowRing.rotation.x = -Math.PI / 2;
-      glowRing.position.y = 0.04;
+      glowRing.position.y = 0.05;
       g.add(glowRing);
 
       worldGroup.add(g);
       return { group: g, headstone, glowRing, x, z };
     }
 
-    function createPixelMobEntity(profile, isBoss, x, z) {
+    function createPhysicalMobEntity(profile, orderIdx, x, z) {
       const root = new THREE.Group();
       root.position.set(x, 0, z);
 
-      const tex = getPixelMobTexture(profile.sprite);
-      const spriteMat = new THREE.SpriteMaterial({
-        map: tex,
-        transparent: true,
-        alphaTest: 0.15,
-        color: profile.tint || 0xffffff
-      });
-      const sprite = new THREE.Sprite(spriteMat);
-      const sc = profile.scale * (isBoss ? 1.42 : 1.0);
-      sprite.scale.set(sc * 0.82, sc, 1);
-      // Anclado en su base para emerger desde abajo de la tierra
-      sprite.position.set(0, sc * 0.5, 0);
-      root.add(sprite);
+      const bodyGroup = new THREE.Group();
+      attachSculpted3DMobBody(bodyGroup, profile, profile.height);
+      // Empieza enterrado debajo de la tumba hasta que le toque su turno
+      bodyGroup.position.y = -profile.height - 0.6;
+      bodyGroup.visible = false;
+      root.add(bodyGroup);
 
-      // Sombra / aura bajo el sprite
       const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(sc * 0.36, 20),
+        new THREE.CircleGeometry(profile.isBoss ? 1.35 : 0.95, 20),
         new THREE.MeshBasicMaterial({
-          color: isBoss ? 0xef4444 : 0x090d16,
+          color: profile.isBoss ? 0xef4444 : 0x090d16,
           transparent: true,
-          opacity: isBoss ? 0.52 : 0.42,
+          opacity: profile.isBoss ? 0.55 : 0.45,
           depthWrite: false
         })
       );
       shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.03;
+      shadow.position.y = 0.04;
+      shadow.visible = false;
       root.add(shadow);
 
       // Particulas de tierra al salir de la tumba
-      const dirtCount = 18;
+      const dirtCount = 22;
       const pPos = new Float32Array(dirtCount * 3);
       const pVel = [];
       for (let i = 0; i < dirtCount; i++) {
         const ang = (i / dirtCount) * Math.PI * 2;
-        const rad = 0.35 + Math.random() * 0.9;
+        const rad = 0.35 + Math.random() * 0.95;
         pPos[i * 3]     = Math.cos(ang) * rad;
-        pPos[i * 3 + 1] = 0.15 + Math.random() * 0.6;
+        pPos[i * 3 + 1] = 0.12 + Math.random() * 0.55;
         pPos[i * 3 + 2] = Math.sin(ang) * rad;
         pVel.push({
-          vx: Math.cos(ang) * (1.5 + Math.random() * 2.4),
-          vy: 2.6 + Math.random() * 3.5,
-          vz: Math.sin(ang) * (1.5 + Math.random() * 2.4)
+          vx: Math.cos(ang) * (1.8 + Math.random() * 2.6),
+          vy: 3.0 + Math.random() * 3.8,
+          vz: Math.sin(ang) * (1.8 + Math.random() * 2.6)
         });
       }
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
       const dirtParticles = new THREE.Points(
         pGeo,
-        new THREE.PointsMaterial({ color: 0x5c3a21, size: 0.24, transparent: true, opacity: 0.92 })
+        new THREE.PointsMaterial({ color: 0x5c3a21, size: 0.26, transparent: true, opacity: 0.92 })
       );
+      dirtParticles.visible = false;
       root.add(dirtParticles);
 
-      const tomb = buildTombSpawner(x, z, profile.graveColor);
+      const tomb = buildTombSpawner(x, z, profile.graveColor, profile.isBoss);
       worldGroup.add(root);
 
-      const hpFinal = isBoss ? Math.round(profile.hp * 1.65) : profile.hp;
-      const spdFinal = isBoss ? profile.speed * 0.92 : profile.speed;
-
       return {
+        type: profile.isBoss ? "flako" : profile.key,
+        mobKey: profile.key,
+        orderIdx,
+        boss: !!profile.isBoss,
+        isBoss: !!profile.isBoss,
+        name: (profile.isBoss ? "👑 FLAK0 • " : "") + profile.label,
+        alive: true,
+        activeTurn: false,
+        emerged: false,
+        emergeProgress: 0,
+        pos: new THREE.Vector3(x, 0, z),
         mesh: root,
-        sprite,
+        bodyGroup,
         shadow,
         tomb,
         dirtParticles,
         dirtGeo: pGeo,
         dirtVel: pVel,
-        emergeProgress: 0,
-        emerged: false,
-        baseSpriteY: sc * 0.5,
-        spriteHeight: sc,
-        pushForce: profile.pushForce * (isBoss ? 1.45 : 1.0),
-        hp: hpFinal,
-        maxHp: hpFinal,
-        speed: spdFinal,
-        damage: isBoss ? Math.round(profile.dmg * 1.35) : profile.dmg,
-        isBoss: !!isBoss,
-        name: profile.label,
-        mobKey: profile.key
+        hp: profile.hp,
+        maxHp: profile.hp,
+        speed: profile.speed,
+        damage: profile.dmg,
+        range: profile.range,
+        height: profile.height,
+        pushForce: profile.pushForce,
+        lungeBaseCd: profile.lungeCd,
+        attackCd: 0.4,
+        specialCd: 2.2,
+        lungeTimer: 0,
+        lungeDirX: 0,
+        lungeDirZ: 0,
+        attackAnim: 0,
+        hitFlash: 0,
+        animPhase: orderIdx * 1.3
       };
     }
 
@@ -4761,15 +4942,14 @@
       state.grenadePickups = [];
       state.thrownGrenades = [];
       state.grenadeExplosions = [];
-      if (state.player && state.player.grenades == null) {
-        state.player.grenades = 2;
+      if (state.player) {
+        state.player.grenades = Math.max(2, state.player.grenades || 0);
       }
 
       const mapKey = state.scenario || "terror";
       const arenaRadius = mapKey === "ship" ? 68 : (mapKey === "campus" ? 92 : 96);
       state.arenaBound = arenaRadius;
 
-      // Edificios / estructuras adicionales y objetos empujables distribuidos por el mapa ampliado
       const bldgMatA = new THREE.MeshStandardMaterial({ color: 0x1e2538, roughness: 0.75, metalness: 0.25 });
       const bldgMatB = new THREE.MeshStandardMaterial({ color: 0x29324a, roughness: 0.7, metalness: 0.3 });
       const winMat = new THREE.MeshBasicMaterial({ color: mapKey === "terror" ? 0xf97316 : 0x38bdf8, transparent: true, opacity: 0.55 });
@@ -4809,7 +4989,6 @@
         }
       });
 
-      // Objetos movibles / empujables en el camino (cajas, barriles, bloques de piedra)
       const propSpots = [
         [-8, 26], [8, 24], [-14, 12], [15, 10], [-6, -6], [7, -14],
         [-20, -4], [21, -2], [-28, 14], [28, 12], [-18, -28], [19, -26],
@@ -4840,7 +5019,6 @@
         registerPushableProp(mesh, rad, mass, isLight);
       });
 
-      // Granadas coleccionables a lo largo del camino en los 3 mapas
       const grenadeCoords = [
         [-4, 30], [5, 18], [-11, 6], [10, -4], [-16, -18],
         [14, -22], [0, -36], [-24, 8], [25, -12], [18, 20],
@@ -4872,13 +5050,7 @@
         gGroup.add(sphere, band, spoon, halo);
         worldGroup.add(gGroup);
 
-        state.grenadePickups.push({
-          mesh: gGroup,
-          x: gx,
-          z: gz,
-          collected: false,
-          phase: idx * 0.8
-        });
+        state.grenadePickups.push({ mesh: gGroup, x: gx, z: gz, collected: false, phase: idx * 0.8 });
       });
 
       updateGrenadeHUD();
@@ -4932,12 +5104,12 @@
         vx: dirX * 19.5,
         vy: dirY * 14.5,
         vz: dirZ * 19.5,
-        timer: 1.55
+        timer: 1.5
       });
     };
 
     function detonateGrenadeAt(x, y, z) {
-      const blastRadius = 9.5;
+      const blastRadius = 10.0;
       const expGeo = new THREE.SphereGeometry(0.7, 16, 12);
       const expMat = new THREE.MeshBasicMaterial({ color: 0xff7700, transparent: true, opacity: 0.92 });
       const expMesh = new THREE.Mesh(expGeo, expMat);
@@ -4946,36 +5118,29 @@
       if (!state.grenadeExplosions) state.grenadeExplosions = [];
       state.grenadeExplosions.push({ mesh: expMesh, mat: expMat, age: 0, maxAge: 0.42 });
 
-      // Dano y empuje a los mobs cercanos
+      if (typeof spawnExplosion === "function") {
+        try { spawnExplosion(new THREE.Vector3(x, Math.max(0.6, y), z), 0xf97316, 6.5); } catch (_) {}
+      }
+
       if (Array.isArray(state.monsters)) {
-        for (let i = state.monsters.length - 1; i >= 0; i--) {
-          const m = state.monsters[i];
-          if (!m || !m.mesh) continue;
-          const dx = m.mesh.position.x - x;
-          const dz = m.mesh.position.z - z;
+        state.monsters.forEach((m) => {
+          if (!m || !m.alive || !m.activeTurn) return;
+          const dx = m.pos.x - x;
+          const dz = m.pos.z - z;
           const dist = Math.hypot(dx, dz);
           if (dist < blastRadius) {
             const falloff = 1 - (dist / blastRadius);
-            const dmg = Math.round(95 * falloff + 30);
-            m.hp -= dmg;
+            const dmg = Math.round(115 * falloff + 45);
             const nx = dist > 0.01 ? dx / dist : 0;
             const nz = dist > 0.01 ? dz / dist : 1;
-            m.mesh.position.x += nx * 4.5 * falloff;
-            m.mesh.position.z += nz * 4.5 * falloff;
-            if (m.hp <= 0) {
-              worldGroup.remove(m.mesh);
-              if (m.tomb && m.tomb.group) worldGroup.remove(m.tomb.group);
-              if (m.hpEl && m.hpEl.parentNode) m.hpEl.parentNode.removeChild(m.hpEl);
-              state.monsters.splice(i, 1);
-              state.kills = (state.kills || 0) + 1;
-              const leftEl = document.getElementById("hud-monsters-left");
-              if (leftEl) leftEl.textContent = String(state.monsters.length);
+            const knock = new THREE.Vector3(nx * 2.8 * falloff, 0, nz * 2.8 * falloff);
+            if (typeof damageMonster === "function") {
+              damageMonster(m, dmg, knock);
             }
           }
-        }
+        });
       }
 
-      // Lanzar objetos empujables cercanos por la onda expansiva
       if (Array.isArray(state.pushableProps)) {
         state.pushableProps.forEach(pr => {
           const dx = pr.mesh.position.x - x;
@@ -4994,7 +5159,12 @@
     function updatePropsAndGrenades(dt, elapsed) {
       updateGrenadeHUD();
 
-      // Recoger granadas en el camino
+      const fvBtn = document.getElementById("btn-hold-front-view");
+      if (fvBtn) {
+        const showBtn = (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING"));
+        fvBtn.classList.toggle("hidden", !showBtn);
+      }
+
       if (Array.isArray(state.grenadePickups) && state.player) {
         state.grenadePickups.forEach(gp => {
           if (gp.collected || !gp.mesh) return;
@@ -5013,7 +5183,6 @@
         });
       }
 
-      // Actualizar granadas lanzadas
       if (Array.isArray(state.thrownGrenades)) {
         for (let i = state.thrownGrenades.length - 1; i >= 0; i--) {
           const tg = state.thrownGrenades[i];
@@ -5040,7 +5209,6 @@
         }
       }
 
-      // Expansiones visuales de granadas
       if (Array.isArray(state.grenadeExplosions)) {
         for (let i = state.grenadeExplosions.length - 1; i >= 0; i--) {
           const ex = state.grenadeExplosions[i];
@@ -5055,7 +5223,6 @@
         }
       }
 
-      // Fisica de objetos empujables
       if (Array.isArray(state.pushableProps)) {
         const bound = (state.arenaBound || 90) - 2;
         state.pushableProps.forEach(pr => {
@@ -5070,11 +5237,8 @@
 
             if (m.position.y <= pr.baseY) {
               m.position.y = pr.baseY;
-              if (Math.abs(pr.vy) > 1.8) {
-                pr.vy = -pr.vy * 0.28;
-              } else {
-                pr.vy = 0;
-              }
+              if (Math.abs(pr.vy) > 1.8) pr.vy = -pr.vy * 0.28;
+              else pr.vy = 0;
               pr.vx *= Math.pow(0.08, dt);
               pr.vz *= Math.pow(0.08, dt);
               pr.rotVelX *= Math.pow(0.06, dt);
@@ -5097,97 +5261,25 @@
 
     function animateMobsAndPushObjects(dt, elapsed) {
       updatePropsAndGrenades(dt, elapsed);
-      if (!Array.isArray(state.monsters)) return;
-
-      const props = Array.isArray(state.pushableProps) ? state.pushableProps : [];
-
-      state.monsters.forEach((mob, idx) => {
-        if (!mob || !mob.mesh || !mob.sprite) return;
-
-        // 1. Aparicion desde la tumba / tierra
-        if (!mob.emerged) {
-          mob.emergeProgress = Math.min(1, (mob.emergeProgress || 0) + dt * 0.62);
-          const ep = mob.emergeProgress;
-          const easeOut = 1 - Math.pow(1 - ep, 2.4);
-
-          mob.sprite.scale.y = Math.max(0.05, mob.spriteHeight * easeOut);
-          mob.sprite.position.y = mob.sprite.scale.y * 0.5;
-
-          if (mob.tomb && mob.tomb.headstone) {
-            mob.tomb.headstone.rotation.x = -0.14 - Math.sin(ep * Math.PI) * 0.35;
-          }
-          if (mob.dirtGeo) {
-            const posAttr = mob.dirtGeo.attributes.position;
-            for (let k = 0; k < posAttr.count; k++) {
-              const v = mob.dirtVel[k];
-              const px = posAttr.getX(k) + v.vx * dt;
-              const pz = posAttr.getZ(k) + v.vz * dt;
-              let py = posAttr.getY(k) + v.vy * dt;
-              v.vy -= 9.8 * dt;
-              if (py < 0.05) { py = 0.05; v.vy = Math.abs(v.vy) * 0.3; }
-              posAttr.setXYZ(k, px, py, pz);
-            }
-            posAttr.needsUpdate = true;
-          }
-
-          if (ep >= 1) {
-            mob.emerged = true;
-            mob.sprite.scale.y = mob.spriteHeight;
-            mob.sprite.position.y = mob.baseSpriteY;
-            if (mob.dirtParticles) mob.dirtParticles.visible = false;
-            if (mob.tomb && mob.tomb.glowRing) mob.tomb.glowRing.visible = false;
-          }
-        } else {
-          // Respiracion / paso sutil de sprite pixelado
-          const bob = Math.sin(elapsed * (3.5 + mob.speed * 0.6) + idx) * 0.07;
-          mob.sprite.position.y = mob.baseSpriteY + bob;
-        }
-
-        // 2. Empujar objetos que se crucen en su camino
-        const mx = mob.mesh.position.x;
-        const mz = mob.mesh.position.z;
-        const mobRad = mob.isBoss ? 1.85 : 1.35;
-
-        for (let p = 0; p < props.length; p++) {
-          const pr = props[p];
-          const dx = pr.mesh.position.x - mx;
-          const dz = pr.mesh.position.z - mz;
-          const dist = Math.hypot(dx, dz);
-          const minDist = mobRad + pr.radius;
-          if (dist < minDist && dist > 0.001) {
-            const nx = dx / dist;
-            const nz = dz / dist;
-            const overlap = minDist - dist;
-            pr.mesh.position.x += nx * overlap;
-            pr.mesh.position.z += nz * overlap;
-            const pushImpulse = (mob.pushForce || 12) * (mob.speed / 4.5) / pr.mass;
-            pr.vx += nx * pushImpulse * 0.65;
-            pr.vz += nz * pushImpulse * 0.65;
-            if (pr.isLight || mob.speed > 5.5) {
-              pr.vy = Math.max(pr.vy, 2.2 * Math.min(2.2, mob.speed / 4.5));
-              pr.rotVelX = nz * 6.5;
-              pr.rotVelZ = -nx * 6.5;
-            }
-          }
-        }
-      });
     }
     /* FLAKO_MOBS_MAPS_JS_END */
     function spawnSevenMonsters() {
       state.monsters = [];
+      state.activeMobTurnIdx = -1;
       const coords = [
-        [  0, -34], [-22, -20], [ 22, -20], [-28,   8],
-        [ 28,   8], [-16,  28], [ 16,  28]
+        [  0,  16], [-18,  10], [ 18,  10], [-24, -10],
+        [ 24, -10], [-14, -26], [  0, -34]
       ];
       FLAKO_MOB_PROFILES.forEach((prof, idx) => {
-        const isBoss = (idx === 0);
-        const [cx, cz] = coords[idx] || [idx * 6 - 18, -16];
-        const ent = createPixelMobEntity(prof, isBoss, cx, cz);
+        const [cx, cz] = coords[idx] || [idx * 6 - 18, -14];
+        const ent = createPhysicalMobEntity(prof, idx, cx, cz);
 
         const el = document.createElement("div");
         el.className = "world-label";
-        el.innerHTML = `<div class="lbl-name">${isBoss ? "👑 FLAK0 • " : ""}${prof.label}</div><div class="lbl-hp"><div class="hp-fill" style="width:100%"></div></div>`;
+        el.style.display = "none";
+        el.innerHTML = `<div class="lbl-name">${ent.name}</div><div class="lbl-hp"><div class="hp-fill" style="width:100%"></div></div>`;
         labelsLayer.appendChild(el);
+        ent.labelEl = el;
         ent.el = el;
         ent.hpFillEl = el.querySelector(".hp-fill");
         state.monsters.push(ent);
@@ -5750,158 +5842,209 @@
       }
 
       function updateMonsters(dt) {
-        const pPos = state.player.pos;
+      if (!Array.isArray(state.monsters) || state.monsters.length === 0) return;
+      const pPos = state.player.pos;
+      const props = Array.isArray(state.pushableProps) ? state.pushableProps : [];
+      const bound = (state.arenaBound || 90) - 2.5;
 
-        state.monsters.forEach((m) => {
-          if (!m.alive) return;
-          m.animPhase += dt * (m.speed * 1.6);
-          if (m.attackCd > 0) m.attackCd -= dt;
-          if (m.specialCd > 0) m.specialCd -= dt;
-
-          // Destello de impacto
-          if (m.hitFlash > 0) {
-            m.hitFlash -= dt;
-            m.mesh.scale.setScalar(1.06);
-          } else {
-            m.mesh.scale.setScalar(1.0);
+      // Garantizar exactamente UN mob ofensivo activo a la vez (uno por uno)
+      let activeMob = state.monsters.find(m => m.alive && m.activeTurn);
+      if (!activeMob) {
+        const nextMob = state.monsters.find(m => m.alive);
+        if (nextMob) {
+          nextMob.activeTurn = true;
+          nextMob.emerged = false;
+          nextMob.emergeProgress = 0;
+          if (nextMob.bodyGroup) nextMob.bodyGroup.visible = true;
+          if (nextMob.shadow) nextMob.shadow.visible = true;
+          if (nextMob.dirtParticles) nextMob.dirtParticles.visible = true;
+          if (nextMob.labelEl) nextMob.labelEl.style.display = "";
+          activeMob = nextMob;
+          const num = nextMob.orderIdx + 1;
+          if (typeof showToast === "function") {
+            showToast(
+              nextMob.boss
+                ? "👑 ¡JEFE FINAL " + nextMob.name + " salió de su tumba a destruirte!"
+                : "💀 [" + num + "/7] ¡" + nextMob.name + " salió de su tumba y viene por ti!",
+              3400
+            );
           }
+        }
+      }
 
-          // Mod 4 (Estilo Chucky): Busca cuchillos tirados en el mapa si aún no tiene uno
-          let goalPos = pPos;
-          if (m.type === 'mod4' && !m.hasKnife) {
-            const availKnife = state.mapKnives.find(k => !k.taken);
-            if (availKnife) {
-              goalPos = availKnife.pos;
-              if (m.pos.distanceTo(availKnife.pos) < 1.8) {
-                availKnife.taken = true;
-                availKnife.mesh.visible = false;
-                m.hasKnife = true;
-                m.damage = 24;
-                m.speed = 7.2;
-                if (m.mesh.userData.animParts.heldKnife) {
-                  m.mesh.userData.animParts.heldKnife.visible = true;
-                }
-                showToast('🔪 ¡Mod 4 encontró un cuchillo en el mapa y ahora es más letal!', 2600);
-              }
+      state.monsters.forEach((m) => {
+        if (!m.alive) {
+          if (m.labelEl) m.labelEl.style.display = "none";
+          return;
+        }
+
+        // Si aun no le toca su turno, permanece oculto en su tumba sellada
+        if (!m.activeTurn) {
+          if (m.labelEl) m.labelEl.style.display = "none";
+          if (m.tomb && m.tomb.glowRing) {
+            m.tomb.glowRing.rotation.z += dt * 0.8;
+          }
+          return;
+        }
+
+        m.animPhase += dt * (m.speed * 1.45);
+        if (m.attackCd > 0) m.attackCd -= dt;
+        if (m.specialCd > 0) m.specialCd -= dt;
+        if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt * 3.6);
+
+        // Destello fisico al recibir dano
+        if (m.hitFlash > 0) {
+          m.hitFlash -= dt;
+          m.mesh.scale.setScalar(1.07);
+        } else {
+          m.mesh.scale.setScalar(1.0);
+        }
+
+        // FASE 1: Emersion desde la tumba / tierra
+        if (!m.emerged) {
+          m.emergeProgress = Math.min(1, m.emergeProgress + dt * 0.78);
+          const ease = 1 - Math.pow(1 - m.emergeProgress, 2.3);
+          if (m.bodyGroup) {
+            m.bodyGroup.visible = true;
+            m.bodyGroup.position.y = (-m.height - 0.3) * (1 - ease);
+            m.bodyGroup.rotation.z = Math.sin(m.emergeProgress * Math.PI * 5) * 0.08 * (1 - ease);
+          }
+          if (m.tomb && m.tomb.headstone) {
+            m.tomb.headstone.rotation.x = -0.14 - Math.sin(m.emergeProgress * Math.PI) * 0.42;
+          }
+          if (m.dirtGeo) {
+            const posAttr = m.dirtGeo.attributes.position;
+            for (let k = 0; k < posAttr.count; k++) {
+              const v = m.dirtVel[k];
+              const px = posAttr.getX(k) + v.vx * dt;
+              const pz = posAttr.getZ(k) + v.vz * dt;
+              let py = posAttr.getY(k) + v.vy * dt;
+              v.vy -= 10.5 * dt;
+              if (py < 0.05) { py = 0.05; v.vy = Math.abs(v.vy) * 0.25; }
+              posAttr.setXYZ(k, px, py, pz);
             }
+            posAttr.needsUpdate = true;
           }
 
-          const toGoal = new THREE.Vector3(goalPos.x - m.pos.x, 0, goalPos.z - m.pos.z);
-          const distGoal = toGoal.length();
-          const distPlayer = m.pos.distanceTo(pPos);
-
-          if (distGoal > 0.01) {
-            toGoal.normalize();
-            m.mesh.rotation.y = Math.atan2(toGoal.x, toGoal.z);
-
-            const stopDist = (m.type === 'mod1' || m.type === 'mod3') ? 10.5 : 2.1;
-            if (distGoal > stopDist || goalPos !== pPos) {
-              m.pos.x += toGoal.x * m.speed * dt;
-              m.pos.z += toGoal.z * m.speed * dt;
-            }
-          }
-
-          // Mantener sobre el suelo y respetar obstáculos
-          m.pos.y = getFloorHeightAt(m.pos.x, m.pos.z);
-          resolveCollisions(m.pos, m.boss ? 1.15 : 0.65);
+          // Girar ya mirando hacia el jugador al emerger
+          const gx = pPos.x - m.pos.x;
+          const gz = pPos.z - m.pos.z;
+          m.mesh.rotation.y = Math.atan2(gx, gz);
           m.mesh.position.copy(m.pos);
 
-          // Animaciones procedurales de extremidades
-          const ap = m.mesh.userData.animParts;
-          const sw = Math.sin(m.animPhase) * 0.55;
-          if (ap.legL) ap.legL.rotation.x = sw;
-          if (ap.legR) ap.legR.rotation.x = -sw;
-          if (ap.armL) ap.armL.rotation.x = -sw * 0.7;
-          if (ap.armR) ap.armR.rotation.x = sw * 0.7;
-          if (ap.floatHead) ap.floatHead.position.y = 2.65 + Math.sin(m.animPhase) * 0.18;
-
-          // Animación de súper lengua del Mod 2
-          if (m.type === 'mod2' && ap.tonguePivot) {
-            if (m.tongueExtend > 0) {
-              m.tongueExtend = Math.max(0, m.tongueExtend - dt * 3.2);
-              ap.tonguePivot.scale.z = 1 + Math.sin(m.tongueExtend * Math.PI) * 7.8;
-            } else {
-              ap.tonguePivot.scale.z = 1.0;
-            }
+          if (m.emergeProgress >= 1) {
+            m.emerged = true;
+            if (m.bodyGroup) { m.bodyGroup.position.y = 0; m.bodyGroup.rotation.z = 0; }
+            if (m.dirtParticles) m.dirtParticles.visible = false;
+            if (m.tomb && m.tomb.glowRing) m.tomb.glowRing.visible = false;
           }
-
-          // --- ATAQUES ÚNICOS DE CADA MONSTRUO ---
-          if (m.attackCd <= 0) {
-            if (m.type === 'flako' && distPlayer < 9.5 && m.specialCd <= 0) {
-              // FLAKO: Golpe de onda expansiva masiva
-              m.specialCd = 5.5;
-              m.attackCd = 1.6;
-              spawnExplosion(new THREE.Vector3(m.pos.x, m.pos.y + 0.3, m.pos.z), 0xef4444, 8.5);
-              state.cameraShake = Math.max(state.cameraShake, 0.45);
-              if (distPlayer < 7.8 && pPos.y < m.pos.y + 1.4) {
-                damagePlayer(26);
-              }
-            } else if (m.type === 'mod1' && distPlayer < 28 && m.specialCd <= 0) {
-              // MOD 1: Lanza su cabeza gigante giratoria
-              m.specialCd = 4.2;
-              m.attackCd = 1.5;
-              const headProj = new THREE.Mesh(
-                new THREE.SphereGeometry(0.62, 12, 12),
-                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xfacc15, emissiveIntensity: 0.45 })
-              );
-              const startP = new THREE.Vector3(m.pos.x, m.pos.y + 2.7, m.pos.z);
-              headProj.position.copy(startP);
-              worldGroup.add(headProj);
-              const dir = new THREE.Vector3().subVectors(new THREE.Vector3(pPos.x, pPos.y + 1.2, pPos.z), startP).normalize();
-              state.projectiles.push({
-                fromPlayer: false,
-                damage: 18,
-                mesh: headProj,
-                pos: startP,
-                vel: dir.multiplyScalar(18),
-                spin: true,
-                life: 3.0
-              });
-            } else if (m.type === 'mod2' && distPlayer < 9.2) {
-              // MOD 2: Látigo de súper lengua a media distancia
-              m.attackCd = 1.75;
-              m.tongueExtend = 1.0;
-              if (distPlayer < 8.4) damagePlayer(m.damage);
-            } else if (m.type === 'mod3' && distPlayer < 26) {
-              // MOD 3: Lanza cuchillas giratorias (ráfaga extra si el jugador usa cuchillo)
-              const playerUsingKnife = state.player.activeWeaponIdx === 0;
-              const bladeCount = playerUsingKnife ? 3 : 1;
-              m.attackCd = playerUsingKnife ? 2.1 : 2.8;
-              if (playerUsingKnife && Math.random() < 0.35) {
-                showToast('⚔ ¡Mod 3 replicó tu cuchillo y lanzó ráfaga de cuchillas!', 2200);
-              }
-              for (let b = 0; b < bladeCount; b++) {
-                const blade = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.55, 0.08, 0.55),
-                  new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-                );
-                const startP = new THREE.Vector3(m.pos.x, m.pos.y + 2.2, m.pos.z);
-                blade.position.copy(startP);
-                worldGroup.add(blade);
-                const dir = new THREE.Vector3().subVectors(new THREE.Vector3(pPos.x, pPos.y + 1.2, pPos.z), startP).normalize();
-                dir.x += (b - (bladeCount - 1) / 2) * 0.14;
-                dir.normalize();
-                state.projectiles.push({
-                  fromPlayer: false,
-                  damage: 14,
-                  mesh: blade,
-                  pos: startP,
-                  vel: dir.multiplyScalar(22),
-                  spin: true,
-                  life: 2.6
-                });
-              }
-            } else if (distPlayer < m.range + 0.6) {
-              // Ataque cuerpo a cuerpo estándar (Flako, Mod 4, Mod 5, Mod 6)
-              m.attackCd = m.type === 'mod5' ? 0.95 : 1.25;
-              damagePlayer(m.damage);
-            }
+          if (m.labelEl) {
+            m.labelEl.style.display = "";
+            projectLabelToScreen(new THREE.Vector3(m.pos.x, m.pos.y + m.height + 0.45, m.pos.z), m.labelEl);
           }
+          return;
+        }
 
-          // Proyectar barra de vida sobre el monstruo
+        // FASE 2: Persecucion agresiva + embestidas ofensivas
+        const dx = pPos.x - m.pos.x;
+        const dz = pPos.z - m.pos.z;
+        const distPlayer = Math.hypot(dx, dz) || 0.001;
+        const dirX = dx / distPlayer;
+        const dirZ = dz / distPlayer;
+
+        // Giro fisico 3D suave hacia el jugador
+        const targetRot = Math.atan2(dx, dz);
+        let diffRot = targetRot - m.mesh.rotation.y;
+        while (diffRot > Math.PI) diffRot -= Math.PI * 2;
+        while (diffRot < -Math.PI) diffRot += Math.PI * 2;
+        m.mesh.rotation.y += diffRot * Math.min(1, dt * 8.5);
+
+        // Embestida ofensiva periodica cuando esta a media distancia
+        if (m.specialCd <= 0 && distPlayer > m.range + 1.2 && distPlayer < 18) {
+          m.lungeTimer = 0.55;
+          m.lungeDirX = dirX;
+          m.lungeDirZ = dirZ;
+          m.specialCd = m.lungeBaseCd || 4.0;
+        }
+
+        let moveSpd = m.speed;
+        let stepX = dirX;
+        let stepZ = dirZ;
+        if (m.lungeTimer > 0) {
+          m.lungeTimer -= dt;
+          moveSpd = m.speed * 1.95;
+          stepX = m.lungeDirX;
+          stepZ = m.lungeDirZ;
+        }
+
+        // Avanzar hacia el jugador sin encimarse completamente
+        const stopDist = Math.max(1.5, m.range - 0.55);
+        if (distPlayer > stopDist) {
+          m.pos.x += stepX * moveSpd * dt;
+          m.pos.z += stepZ * moveSpd * dt;
+        }
+
+        // Mantener dentro del mapa ampliado
+        const dCenter = Math.hypot(m.pos.x, m.pos.z);
+        if (dCenter > bound) {
+          m.pos.x = (m.pos.x / dCenter) * bound;
+          m.pos.z = (m.pos.z / dCenter) * bound;
+        }
+        m.mesh.position.copy(m.pos);
+
+        // Animacion fisica 3D (pisada pesada, balanceo lateral e inclinacion al golpear)
+        if (m.bodyGroup) {
+          const walkAmp = distPlayer > stopDist ? 1.0 : 0.25;
+          const bob = Math.abs(Math.sin(m.animPhase)) * 0.14 * walkAmp;
+          const sway = Math.sin(m.animPhase) * 0.08 * walkAmp;
+          const lungeLean = m.lungeTimer > 0 ? 0.24 : 0;
+          const strikeLean = Math.sin(m.attackAnim * Math.PI) * 0.42;
+          m.bodyGroup.position.y = bob;
+          m.bodyGroup.rotation.z = sway;
+          m.bodyGroup.rotation.x = lungeLean + strikeLean;
+        }
+
+        // Empujar y lanzar objetos que se crucen en su camino
+        const mobRad = m.boss ? 1.65 : 1.25;
+        for (let p = 0; p < props.length; p++) {
+          const pr = props[p];
+          const pdx = pr.mesh.position.x - m.pos.x;
+          const pdz = pr.mesh.position.z - m.pos.z;
+          const pdist = Math.hypot(pdx, pdz);
+          const minD = mobRad + pr.radius;
+          if (pdist < minD && pdist > 0.001) {
+            const pnx = pdx / pdist;
+            const pnz = pdz / pdist;
+            pr.mesh.position.x += pnx * (minD - pdist);
+            pr.mesh.position.z += pnz * (minD - pdist);
+            const imp = (m.pushForce || 14) * (moveSpd / 4.2) / pr.mass;
+            pr.vx += pnx * imp * 0.72;
+            pr.vz += pnz * imp * 0.72;
+            pr.vy = Math.max(pr.vy, 2.5 * Math.min(2.3, moveSpd / 4.2));
+            pr.rotVelX = pnz * 7.0;
+            pr.rotVelZ = -pnx * 7.0;
+          }
+        }
+
+        // ATAQUE OFENSIVO AL JUGADOR
+        if (distPlayer < m.range + 0.55 && m.attackCd <= 0) {
+          m.attackCd = m.boss ? 0.92 : (m.speed >= 6.0 ? 0.95 : 1.18);
+          m.attackAnim = 1.0;
+          if (typeof damagePlayer === "function") {
+            damagePlayer(m.damage);
+          }
+          // Empuje fisico leve sobre el jugador para que sienta el impacto
+          state.player.pos.x += dirX * (m.boss ? 1.35 : 0.85);
+          state.player.pos.z += dirZ * (m.boss ? 1.35 : 0.85);
+        }
+
+        // Barra de vida sobre la cabeza del mob 3D
+        if (m.labelEl) {
+          m.labelEl.style.display = "";
           projectLabelToScreen(new THREE.Vector3(m.pos.x, m.pos.y + m.height + 0.45, m.pos.z), m.labelEl);
-        });
-      }
+        }
+      });
+    }
 
       function updatePickupsAndTower(dt, elapsed) {
         const pPos = state.player.pos;
@@ -6998,7 +7141,36 @@
           }
         }
 
-        renderer.render(scene, camera);
+        /* FLAKO_FRONTVIEW_CAM_START */
+      if (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING") && state.player && state.player.pos) {
+        if (window.__flakoFrontViewHold) {
+          if (!window.__flakoFrontViewActive) {
+            window.__flakoFrontViewActive = true;
+            if (typeof playerRig !== "undefined" && playerRig) {
+              window.__flakoPrevRigVisible = playerRig.visible;
+              playerRig.visible = true;
+            }
+          }
+          const fp = state.player;
+          const fyaw = fp.yaw || 0;
+          const fpitch = fp.pitch || 0;
+          // Direccion exacta hacia donde mira la cara del avatar
+          const fwdX = -Math.sin(fyaw);
+          const fwdZ = -Math.cos(fyaw);
+          const camDist = 4.15;
+          const pitchY = Math.max(-0.55, Math.min(0.65, -fpitch)) * 1.35;
+          const camY = Math.max(fp.pos.y + 0.85, fp.pos.y + 1.92 + pitchY);
+          camera.position.set(fp.pos.x + fwdX * camDist, camY, fp.pos.z + fwdZ * camDist);
+          camera.lookAt(fp.pos.x, fp.pos.y + 1.32, fp.pos.z);
+        } else if (window.__flakoFrontViewActive) {
+          window.__flakoFrontViewActive = false;
+          if (typeof playerRig !== "undefined" && playerRig && typeof window.__flakoPrevRigVisible === "boolean") {
+            playerRig.visible = window.__flakoPrevRigVisible;
+          }
+        }
+      }
+      /* FLAKO_FRONTVIEW_CAM_END */
+      renderer.render(scene, camera);
       }
 
       window.addEventListener('resize', () => {
@@ -8306,6 +8478,55 @@
 })();
 </script>
 <!-- FLAKO_GRENADE_UI_END -->
+
+<!-- FLAKO_FRONTVIEW_UI_START -->
+<button id="btn-hold-front-view" type="button" title="Mantén presionado (o tecla C) para ver tu avatar de frente" class="hidden fixed right-4 bottom-36 z-[45] px-3.5 py-2.5 rounded-2xl bg-slate-950/90 hover:bg-sky-950/90 active:bg-sky-600 border-2 border-sky-400/75 shadow-[0_0_18px_rgba(56,189,248,0.35)] backdrop-blur-md text-sky-100 text-xs font-extrabold tracking-wide select-none cursor-pointer transition">
+  👁️ DE FRENTE [C]
+</button>
+<script>
+(function bindHoldFrontView() {
+  const btn = document.getElementById("btn-hold-front-view");
+  window.__flakoFrontViewHold = false;
+
+  const setHold = (on) => {
+    window.__flakoFrontViewHold = !!on;
+    if (btn) {
+      btn.classList.toggle("ring-2", !!on);
+      btn.classList.toggle("ring-cyan-300", !!on);
+      btn.classList.toggle("bg-sky-600/95", !!on);
+      btn.textContent = on ? "👁️ VIENDO DE FRENTE..." : "👁️ DE FRENTE [C]";
+    }
+  };
+
+  if (btn) {
+    const startHold = (e) => { e.preventDefault(); e.stopPropagation(); setHold(true); };
+    const endHold = (e) => { if (e) e.stopPropagation(); setHold(false); };
+    btn.addEventListener("pointerdown", startHold);
+    btn.addEventListener("pointerup", endHold);
+    btn.addEventListener("pointercancel", endHold);
+    btn.addEventListener("pointerleave", endHold);
+    btn.addEventListener("touchstart", startHold, { passive: false });
+    btn.addEventListener("touchend", endHold);
+    btn.addEventListener("touchcancel", endHold);
+    btn.addEventListener("contextmenu", e => e.preventDefault());
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyC") {
+      const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      if (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING") && !state.modalOpen) {
+        setHold(true);
+      }
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "KeyC") setHold(false);
+  });
+  window.addEventListener("blur", () => setHold(false));
+})();
+</script>
+<!-- FLAKO_FRONTVIEW_UI_END -->
 
 </body>
 </html>
