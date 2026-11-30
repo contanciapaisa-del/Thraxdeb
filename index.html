@@ -5803,7 +5803,7 @@
             const nz = dist > 0.01 ? dz / dist : 1;
             const knock = new THREE.Vector3(nx * 2.8 * falloff, 0, nz * 2.8 * falloff);
             if (typeof damageMonster === "function") {
-              damageMonster(m, dmg, knock);
+              damageMonster(m, dmg, knock, { isLocal: true, explosive: true });
             }
           }
         });
@@ -6003,7 +6003,15 @@
       }
       const killed = m.hp <= 0;
       try {
-        if (window.FlakoSquad && window.FlakoSquad.recordMobDamage) {
+        /* FLAKO_ECON_DMG_START */
+      try {
+        const _expHit = !!(attackerInfo && attackerInfo.explosive) || !!window.__flakoExplosiveCtx;
+        if (window.FlakoEconomy && window.FlakoEconomy.onMobDamaged) {
+          window.FlakoEconomy.onMobDamaged(m, realDmg, killed, attackerInfo, _expHit);
+        }
+      } catch (_) {}
+      /* FLAKO_ECON_DMG_END */
+      if (window.FlakoSquad && window.FlakoSquad.recordMobDamage) {
           window.FlakoSquad.recordMobDamage(m, realDmg, killed, attackerInfo);
         }
       } catch (_) {}
@@ -6878,7 +6886,7 @@
                 break;
               }
             }
-            if (remove && pr.explosive) {
+            if (remove && pr.explosive) { window.__flakoExplosiveCtx = true; try {
               spawnExplosion(pr.pos, 0xc084fc, pr.blastRadius);
               sound.playCannonBlast();
               state.monsters.forEach((m) => {
@@ -6887,7 +6895,7 @@
                   damageMonster(m, pr.damage);
                 }
               });
-            }
+            } finally { window.__flakoExplosiveCtx = false; } }
           } else {
             const pCenter = new THREE.Vector3(state.player.pos.x, state.player.pos.y + 1.2, state.player.pos.z);
             if (pr.pos.distanceTo(pCenter) < 1.15) {
@@ -8087,13 +8095,14 @@
     const p = accState.perfil;
     const pts = Number(p.puntos_totales || 0);
     const lvl = Number(p.nivel || 1);
-    const xpActual = pts % 300;
-    const pct = Math.min(100, Math.round((xpActual / 300) * 100));
-
-    document.getElementById("fp-apodo").textContent = p.apodo;
-    document.getElementById("fp-nivel-badge").textContent = "Nivel " + lvl;
-    document.getElementById("fp-email").textContent = accState.user.email || "";
-    document.getElementById("fp-xp-text").textContent = xpActual + " / 300 pts";
+    const _xpInfo = (window.FlakoEconomy && window.FlakoEconomy.computeLevelFromXp)
+        ? window.FlakoEconomy.computeLevelFromXp(pts)
+        : { level: lvl, xpInLevel: pts % 300, xpNeeded: 300, pct: Math.min(100, Math.round(((pts % 300) / 300) * 100)) };
+      const xpActual = _xpInfo.xpInLevel;
+      const pct = _xpInfo.pct;
+      const _lvlDisp = Math.max(lvl, _xpInfo.level);
+      document.getElementById("fp-nivel-badge").textContent = "Nivel " + _lvlDisp;
+      document.getElementById("fp-xp-text").textContent = xpActual + " / " + _xpInfo.xpNeeded + " XP";
     document.getElementById("fp-xp-bar").style.width = pct + "%";
     document.getElementById("fp-puntos").textContent = String(pts);
     document.getElementById("fp-partidas").textContent = String(p.partidas_jugadas || 0);
@@ -11184,6 +11193,7 @@
       connectMatchChannel(sq.matchId, humans);
 
       if (qBtn) qBtn.classList.remove("hidden");
+      if (window.FlakoEconomy && window.FlakoEconomy.onMatchStarted) window.FlakoEconomy.onMatchStarted(scenarioKey, sq);
       const totalSquad = humans.length + fillNeeded;
       const allyNames = [
         ...humans.filter(h => h.id !== myId).map(h => h.name),
@@ -11255,12 +11265,14 @@
       const specHud = document.getElementById("flako-spectator-hud");
       if (specHud) specHud.classList.add("hidden");
       if (qDrawer) qDrawer.classList.add("hidden");
+      if (window.FlakoEconomy && window.FlakoEconomy.onMatchEnded) window.FlakoEconomy.onMatchEnded(sq);
       renderTeamScoreInEndgame();
     },
     tick: (dt) => {
       if (!sq.active) return;
       updateSurvivorAllies(dt);
       updateRemoteTeammates(dt);
+      if (window.FlakoEconomy && window.FlakoEconomy.tick) window.FlakoEconomy.tick(dt, sq);
       const st = gState();
       if (st && st.mode === "SPECTATING") updateSpectatorCamera(dt);
     }
@@ -11427,6 +11439,649 @@
 })();
 </script>
 <!-- FLAKO_CLEAN_UI_JS_END -->
+
+<!-- FLAKO_ECON_START -->
+<style id="flako-econ-css">
+  #flako-coin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(15, 23, 42, 0.88));
+    border: 1.5px solid rgba(251, 191, 36, 0.78);
+    color: #fef08a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 900;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
+    backdrop-filter: blur(8px);
+    user-select: none;
+    white-space: nowrap;
+  }
+  #flako-coin-pill.is-floating {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 61;
+  }
+  #flako-coin-pill.hidden { display: none !important; }
+  .flako-coin-svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.7));
+  }
+  #flako-endgame-rewards-box {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(30, 27, 75, 0.86));
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    text-align: left;
+  }
+  .flako-rew-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.65);
+    font-size: 11px;
+  }
+  .flako-rew-row.is-dim {
+    opacity: 0.52;
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #flako-coin-pill {
+      padding: 3px 8px;
+      font-size: 10.5px;
+    }
+    #flako-endgame-rewards-box {
+      padding: 7px 9px;
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+    .flako-rew-row {
+      font-size: 10px;
+      padding: 2px 5px;
+    }
+  }
+</style>
+
+<script>
+(function initFlakoEconomySystem() {
+  const SB_URL = "https://tiopnvuvsrnnieeppyjx.supabase.co";
+  const SB_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
+  const STORAGE_KEY = "flako_economy_bank_v1";
+
+  const COIN_SVG = `<svg viewBox="0 0 24 24" class="flako-coin-svg" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#fde047" stroke-width="1.2" stroke-dasharray="2 1.5"/><text x="12" y="15.8" text-anchor="middle" font-size="10" font-weight="900" fill="#451a03">F</text></svg>`;
+
+  // Reglas oficiales de Monedas para Kill Flako
+  const COIN_RULES = {
+    VICTORY:       18, // Matar hasta el ultimo mob (7/7)
+    PER_MOB_KILL:   3, // Por cada mob eliminado por el jugador
+    TOP_DAMAGE:     5, // Mayor dano a mobs en la partida
+    TAKA_DAMAGE:    1, // Causar dano con armas TAKA (futuras)
+    TOP_RUNNER:     3, // Mayor corredor de la partida
+    FIRST_TOWER:    1, // Primero en llegar a la Torre
+    ELITE_ITEM:     1, // Jugar con un objeto de premio Elite (futuros)
+    EXPLOSIVE_KILL: 3  // Por cada mob eliminado con explosiones
+  };
+
+  // Curva progresiva de XP (gradual, poco a poco por nivel)
+  function xpRequiredForLevel(level) {
+    const lv = Math.max(1, Math.floor(level || 1));
+    return 250 + (lv - 1) * 150;
+  }
+
+  function computeLevelFromXp(totalXp) {
+    let rem = Math.max(0, Math.floor(Number(totalXp) || 0));
+    let level = 1;
+    let needed = xpRequiredForLevel(level);
+    while (rem >= needed) {
+      rem -= needed;
+      level += 1;
+      needed = xpRequiredForLevel(level);
+    }
+    const pct = Math.min(100, Math.max(0, Math.round((rem / needed) * 100)));
+    return { level, xpInLevel: rem, xpNeeded: needed, pct, totalXp: Math.max(0, Math.floor(Number(totalXp) || 0)) };
+  }
+
+  function loadBank() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          coins: Math.max(0, Math.floor(Number(parsed.coins) || 0)),
+          xpTotal: Math.max(0, Math.floor(Number(parsed.xpTotal) || 0)),
+          matches: Math.max(0, Math.floor(Number(parsed.matches) || 0)),
+          wins: Math.max(0, Math.floor(Number(parsed.wins) || 0)),
+          eliteEquipped: parsed.eliteEquipped || null,
+          takaOwned: Array.isArray(parsed.takaOwned) ? parsed.takaOwned : [],
+          syncedProfileId: parsed.syncedProfileId || null
+        };
+      }
+    } catch (_) {}
+    return { coins: 0, xpTotal: 0, matches: 0, wins: 0, eliteEquipped: null, takaOwned: [], syncedProfileId: null };
+  }
+
+  function saveBank(b) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(b)); } catch (_) {}
+  }
+
+  const bank = loadBank();
+
+  function getLocalUid() {
+    try { return sessionStorage.getItem("flako_player_uid") || "local"; } catch (_) { return "local"; }
+  }
+
+  function getGameState() {
+    if (window.__flakoGameBridge && window.__flakoGameBridge.getState) return window.__flakoGameBridge.getState();
+    return typeof state !== "undefined" ? state : null;
+  }
+
+  function toast(msg, ms) {
+    if (window.__flakoGameBridge && window.__flakoGameBridge.showToast) {
+      window.__flakoGameBridge.showToast(msg, ms);
+    } else if (typeof showToast === "function") {
+      showToast(msg, ms);
+    }
+  }
+
+  // Estado por partida de Kill Flako
+  const match = {
+    active: false,
+    finalized: false,
+    scenario: "terror",
+    localId: getLocalUid(),
+    localKills: 0,
+    localDamage: 0,
+    explosiveKills: 0,
+    takaDamageDealt: false,
+    usedEliteItem: false,
+    firstTowerId: null,
+    distances: new Map(),   // id -> meters
+    lastPos: new Map(),     // id -> { x, z }
+    damages: new Map(),     // id -> damage
+    lastReport: null
+  };
+
+  function ensureCoinPillUI() {
+    let pill = document.getElementById("flako-coin-pill");
+    if (!pill) {
+      pill = document.createElement("div");
+      pill.id = "flako-coin-pill";
+      pill.title = "Monedas acumuladas (permanentes)";
+      pill.innerHTML = COIN_SVG + `<span id="flako-coin-val">0</span>`;
+
+      const accBtn = document.getElementById("btn-hud-account");
+      if (accBtn && accBtn.parentElement) {
+        accBtn.parentElement.insertBefore(pill, accBtn);
+      } else {
+        pill.classList.add("is-floating");
+        document.body.appendChild(pill);
+      }
+    }
+    updateCoinAndLevelBadges();
+  }
+
+  function updateCoinAndLevelBadges() {
+    const valEl = document.getElementById("flako-coin-val");
+    if (valEl) valEl.textContent = String(bank.coins);
+
+    const lvlInfo = computeLevelFromXp(bank.xpTotal);
+
+    // Sincronizar nivel y barra de XP en el modal de Perfil si esta abierto/presente
+    const badgeEl = document.getElementById("fp-nivel-badge");
+    const xpTxtEl = document.getElementById("fp-xp-text");
+    const xpBarEl = document.getElementById("fp-xp-bar");
+    if (badgeEl) badgeEl.textContent = "Nivel " + lvlInfo.level;
+    if (xpTxtEl) xpTxtEl.textContent = lvlInfo.xpInLevel + " / " + lvlInfo.xpNeeded + " XP";
+    if (xpBarEl) xpBarEl.style.width = lvlInfo.pct + "%";
+
+    // Mostrar monedas tambien dentro del modal de perfil de cuenta
+    if (badgeEl && badgeEl.parentElement && !document.getElementById("fp-coins-badge")) {
+      const cBadge = document.createElement("span");
+      cBadge.id = "fp-coins-badge";
+      cBadge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 font-mono text-[11px] font-extrabold ml-1.5";
+      cBadge.innerHTML = COIN_SVG + `<span id="fp-coins-val">${bank.coins}</span>`;
+      badgeEl.parentElement.appendChild(cBadge);
+    } else {
+      const cVal = document.getElementById("fp-coins-val");
+      if (cVal) cVal.textContent = String(bank.coins);
+    }
+
+    // Actualizar nivel mostrado en el boton superior de cuenta (ej: UniversoT · Nv.2)
+    const accBtn = document.getElementById("btn-hud-account");
+    if (accBtn && window.FlakoHasAccount) {
+      const txt = accBtn.textContent || "";
+      if (/Nv\.\d+/i.test(txt)) {
+        const replaced = txt.replace(/Nv\.\d+/i, "Nv." + lvlInfo.level);
+        if (replaced !== txt) {
+          // Actualizar solo el nodo de texto que contiene Nv.X
+          const walk = document.createTreeWalker(accBtn, NodeFilter.SHOW_TEXT, null);
+          let n;
+          while ((n = walk.nextNode())) {
+            if (/Nv\.\d+/i.test(n.nodeValue || "")) {
+              n.nodeValue = n.nodeValue.replace(/Nv\.\d+/i, "Nv." + lvlInfo.level);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function getActiveSupabaseClient() {
+    try {
+      if (window.FlakoAccounts && window.FlakoAccounts.sb) return window.FlakoAccounts.sb;
+    } catch (_) {}
+    if (!window.__flakoEconSB && window.supabase && window.supabase.createClient) {
+      window.__flakoEconSB = window.supabase.createClient(SB_URL, SB_KEY);
+    }
+    return window.__flakoEconSB || null;
+  }
+
+  // Cargar monedas/XP guardadas en Supabase al entrar con cuenta (siempre conserva el mayor saldo, nunca se pierde nada)
+  async function hydrateFromSupabaseAccount() {
+    const sb = getActiveSupabaseClient();
+    if (!sb || !sb.auth) return;
+    try {
+      const { data: sessData } = await sb.auth.getSession();
+      const user = sessData && sessData.session && sessData.session.user;
+      if (!user) return;
+      const { data: prof } = await sb
+        .from("perfiles")
+        .select("id, nivel, puntos_totales, progreso")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!prof) return;
+      const prog = (prof.progreso && typeof prof.progreso === "object") ? prof.progreso : {};
+      const cloudCoins = Math.max(0, Math.floor(Number(prog.monedas) || 0));
+      const cloudXp = Math.max(
+        Math.floor(Number(prog.xp_total) || 0),
+        Math.floor(Number(prof.puntos_totales) || 0)
+      );
+
+      // Si es el mismo perfil o si tenia monedas locales ganadas antes, conservar siempre el valor mas alto sin perder nada
+      if (bank.syncedProfileId === user.id) {
+        bank.coins = Math.max(bank.coins, cloudCoins);
+        bank.xpTotal = Math.max(bank.xpTotal, cloudXp);
+      } else {
+        bank.coins = Math.max(bank.coins, cloudCoins);
+        bank.xpTotal = Math.max(bank.xpTotal, cloudXp);
+        bank.syncedProfileId = user.id;
+      }
+      if (prog.elite_equipado && !bank.eliteEquipped) bank.eliteEquipped = prog.elite_equipado;
+      if (Array.isArray(prog.taka_armas) && prog.taka_armas.length) bank.takaOwned = prog.taka_armas;
+
+      saveBank(bank);
+      updateCoinAndLevelBadges();
+    } catch (_) {}
+  }
+
+  async function persistToSupabaseAccount(report) {
+    const sb = getActiveSupabaseClient();
+    if (!sb || !sb.auth) return;
+    try {
+      const { data: sessData } = await sb.auth.getSession();
+      const user = sessData && sessData.session && sessData.session.user;
+      if (!user) return;
+      const { data: prof } = await sb
+        .from("perfiles")
+        .select("id, nivel, puntos_totales, progreso")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!prof) return;
+
+      const prog = (prof.progreso && typeof prof.progreso === "object") ? Object.assign({}, prof.progreso) : {};
+      const finalCoins = Math.max(bank.coins, (Math.floor(Number(prog.monedas) || 0) + (report ? report.coinsEarned : 0)));
+      const finalXp = Math.max(bank.xpTotal, (Math.floor(Number(prog.xp_total || prof.puntos_totales) || 0) + (report ? report.xpEarned : 0)));
+      bank.coins = finalCoins;
+      bank.xpTotal = finalXp;
+      bank.syncedProfileId = user.id;
+      saveBank(bank);
+
+      const lvlInfo = computeLevelFromXp(finalXp);
+      prog.monedas = finalCoins;
+      prog.xp_total = finalXp;
+      prog.xp_en_nivel = lvlInfo.xpInLevel;
+      prog.xp_siguiente = lvlInfo.xpNeeded;
+      if (bank.eliteEquipped) prog.elite_equipado = bank.eliteEquipped;
+      if (bank.takaOwned.length) prog.taka_armas = bank.takaOwned;
+
+      await sb
+        .from("perfiles")
+        .update({
+          nivel: lvlInfo.level,
+          puntos_totales: finalXp,
+          progreso: prog
+        })
+        .eq("id", user.id);
+
+      updateCoinAndLevelBadges();
+    } catch (err) {
+      console.warn("Persistencia monedas/XP Supabase:", err);
+    }
+  }
+
+  function trackMovement(id, pos) {
+    if (!id || !pos) return;
+    const prev = match.lastPos.get(id);
+    if (prev) {
+      const d = Math.hypot(pos.x - prev.x, pos.z - prev.z);
+      if (d > 0.004 && d < 3.5) {
+        match.distances.set(id, (match.distances.get(id) || 0) + d);
+      }
+    }
+    match.lastPos.set(id, { x: pos.x, z: pos.z });
+  }
+
+  function checkTowerArrival(st, sqRef) {
+    if (match.firstTowerId) return;
+    const tw = st && st.tower;
+    let tx = null, tz = null, tr = 7.8;
+    if (tw) {
+      if (tw.pos) { tx = tw.pos.x; tz = tw.pos.z; }
+      else if (tw.x != null && tw.z != null) { tx = tw.x; tz = tw.z; }
+      else if (tw.mesh && tw.mesh.position) { tx = tw.mesh.position.x; tz = tw.mesh.position.z; }
+      if (tw.radius) tr = Math.max(6.0, Number(tw.radius) + 1.5);
+    }
+
+    // Respaldo: si disparo el canon local, ya llego primero a la torre
+    if (st && (st.cannonShots || 0) > 0) {
+      match.firstTowerId = match.localId;
+      toast("🗼 ¡Primero en llegar a la Torre! (+1 🪙 al finalizar)", 2600);
+      return;
+    }
+    if (tx == null || tz == null) return;
+
+    const candidates = [];
+    if (st.mode === "PLAYING" && st.player && st.player.hp > 0 && st.player.pos) {
+      candidates.push({ id: match.localId, name: "Tú", pos: st.player.pos, isLocal: true });
+    }
+    if (sqRef && Array.isArray(sqRef.bots)) {
+      sqRef.bots.forEach(b => { if (b.alive && b.pos) candidates.push({ id: b.id, name: b.name, pos: b.pos, isLocal: false }); });
+    }
+    if (sqRef && sqRef.peers && sqRef.peers.forEach) {
+      sqRef.peers.forEach(p => { if (p.alive && p.pos) candidates.push({ id: p.id, name: p.name, pos: p.pos, isLocal: false }); });
+    }
+
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      if (Math.hypot(c.pos.x - tx, c.pos.z - tz) <= tr) {
+        match.firstTowerId = c.id;
+        if (c.isLocal) {
+          toast("🗼 ¡Primero en llegar a la Torre! (+1 🪙)", 2800);
+        }
+        break;
+      }
+    }
+  }
+
+  function renderRewardsInEndgame(report) {
+    const modal = document.getElementById("modal-endgame");
+    if (!modal || !report) return;
+    const card = modal.firstElementChild || modal;
+    let box = document.getElementById("flako-endgame-rewards-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "flako-endgame-rewards-box";
+      const squadBox = document.getElementById("flako-endgame-squad-box");
+      if (squadBox && squadBox.parentElement === card) {
+        card.insertBefore(box, squadBox);
+      } else {
+        const btn = card.querySelector("button");
+        if (btn && btn.parentElement && btn.parentElement.parentElement === card) {
+          card.insertBefore(box, btn.parentElement);
+        } else {
+          card.appendChild(box);
+        }
+      }
+    }
+
+    const lvlBanner = report.leveledUp
+      ? `<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500/30 via-fuchsia-500/30 to-sky-500/30 border border-amber-300/80 text-center text-[11px] font-extrabold text-amber-200">🎉 ¡SUBISTE AL NIVEL ${report.levelAfter.level}!</div>`
+      : "";
+
+    const rowsHtml = report.breakdown.map(item => `
+      <div class="flako-rew-row ${item.coins > 0 ? "" : "is-dim"}">
+        <span class="text-slate-200 font-bold truncate">${item.label}</span>
+        <span class="font-mono font-extrabold ${item.coins > 0 ? "text-amber-300" : "text-slate-500"} shrink-0">+${item.coins} 🪙</span>
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-400/25">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">🪙 Recompensas Kill Flako</span>
+        <div class="flex items-center gap-2 font-mono text-xs font-extrabold">
+          <span class="text-amber-300">+${report.coinsEarned} 🪙</span>
+          <span class="text-sky-300">+${report.xpEarned} XP</span>
+        </div>
+      </div>
+      <div class="mt-1.5 space-y-1 max-h-32 overflow-y-auto pr-0.5">
+        ${rowsHtml}
+      </div>
+      <div class="mt-2 pt-1.5 border-t border-slate-700/70 space-y-1">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-slate-300">Banco guardado: <b class="text-amber-300 font-mono">${report.bankCoinsAfter} 🪙</b></span>
+          <span class="font-mono font-extrabold text-sky-200">Nv.${report.levelAfter.level} (${report.levelAfter.xpInLevel}/${report.levelAfter.xpNeeded} XP)</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 transition-all duration-700" style="width: ${report.levelAfter.pct}%"></div>
+        </div>
+        ${lvlBanner}
+      </div>
+    `;
+  }
+
+  function finalizeKillFlakoRewards(sqRef) {
+    if (!match.active || match.finalized) return;
+    match.finalized = true;
+    const st = getGameState();
+    const isVictory = !!(st && st.mode === "VICTORY");
+
+    // Consolidar dano de todo el escuadron
+    if (sqRef && sqRef.stats && sqRef.stats.forEach) {
+      sqRef.stats.forEach((s, id) => {
+        match.damages.set(id, Math.max(match.damages.get(id) || 0, Number(s.damage) || 0));
+      });
+    }
+    const myDmg = Math.round(match.damages.get(match.localId) || match.localDamage || 0);
+    let maxDmg = 0;
+    match.damages.forEach(v => { if (v > maxDmg) maxDmg = v; });
+    const isTopDamage = myDmg > 0 && myDmg >= maxDmg;
+
+    const myDist = Math.round(match.distances.get(match.localId) || 0);
+    let maxDist = 0;
+    match.distances.forEach(v => { if (v > maxDist) maxDist = v; });
+    const isTopRunner = myDist >= 15 && myDist >= maxDist - 0.5;
+
+    const isFirstTower = (match.firstTowerId === match.localId);
+
+    // Calcular monedas segun las 8 reglas exactas
+    const cVictory   = isVictory ? COIN_RULES.VICTORY : 0;
+    const cKills     = match.localKills * COIN_RULES.PER_MOB_KILL;
+    const cTopDmg    = isTopDamage ? COIN_RULES.TOP_DAMAGE : 0;
+    const cExplosive = match.explosiveKills * COIN_RULES.EXPLOSIVE_KILL;
+    const cTopRunner = isTopRunner ? COIN_RULES.TOP_RUNNER : 0;
+    const cTower     = isFirstTower ? COIN_RULES.FIRST_TOWER : 0;
+    const cTaka      = match.takaDamageDealt ? COIN_RULES.TAKA_DAMAGE : 0;
+    const cElite     = match.usedEliteItem ? COIN_RULES.ELITE_ITEM : 0;
+
+    const coinsEarned = cVictory + cKills + cTopDmg + cExplosive + cTopRunner + cTower + cTaka + cElite;
+
+    // Calcular XP gradual basada en datos alcanzados en batalla
+    const activeBattle = (myDmg > 0 || match.localKills > 0 || myDist >= 20);
+    const xpBase      = activeBattle ? 5 : 2;
+    const xpKills     = match.localKills * 12;
+    const xpDamage    = Math.min(45, Math.floor(myDmg / 55));
+    const xpExplosive = match.explosiveKills * 6;
+    const xpRunner    = Math.min(10, Math.floor(myDist / 40)) + (isTopRunner ? 8 : 0);
+    const xpTopDmg    = isTopDamage ? 15 : 0;
+    const xpTower     = isFirstTower ? 8 : 0;
+    const xpExtras    = (match.takaDamageDealt ? 5 : 0) + (match.usedEliteItem ? 5 : 0);
+    const xpVictory   = isVictory ? 35 : 0;
+    const xpEarned    = xpBase + xpKills + xpDamage + xpExplosive + xpRunner + xpTopDmg + xpTower + xpExtras + xpVictory;
+
+    const levelBefore = computeLevelFromXp(bank.xpTotal);
+    bank.coins += coinsEarned;
+    bank.xpTotal += xpEarned;
+    bank.matches += 1;
+    if (isVictory) bank.wins += 1;
+    saveBank(bank);
+
+    const levelAfter = computeLevelFromXp(bank.xpTotal);
+    const leveledUp = levelAfter.level > levelBefore.level;
+
+    const breakdown = [
+      { label: "👑 Victoria total (7/7 mobs)", coins: cVictory },
+      { label: "☠️ Mobs eliminados (" + match.localKills + " × 3)", coins: cKills },
+      { label: "🔥 Mayor daño de la partida (" + myDmg + ")", coins: cTopDmg },
+      { label: "💥 Bajas con explosiones (" + match.explosiveKills + " × 3)", coins: cExplosive },
+      { label: "🏃 Mayor corredor (" + myDist + " m)", coins: cTopRunner },
+      { label: "🗼 Primero en llegar a la Torre", coins: cTower },
+      { label: "⚡ Daño con armas TAKA", coins: cTaka },
+      { label: "💎 Objeto premio Élite", coins: cElite }
+    ];
+
+    const report = {
+      coinsEarned,
+      xpEarned,
+      bankCoinsAfter: bank.coins,
+      levelBefore,
+      levelAfter,
+      leveledUp,
+      breakdown
+    };
+    match.lastReport = report;
+
+    updateCoinAndLevelBadges();
+    renderRewardsInEndgame(report);
+
+    // Sincronizar con Supabase despues de que FlakoAccounts termine su registro de logros
+    setTimeout(() => persistToSupabaseAccount(report), 650);
+  }
+
+  window.FlakoEconomy = {
+    RULES: COIN_RULES,
+    computeLevelFromXp,
+    getBank: () => Object.assign({}, bank, { levelInfo: computeLevelFromXp(bank.xpTotal) }),
+    equipEliteItem: (itemName) => {
+      bank.eliteEquipped = itemName || null;
+      saveBank(bank);
+    },
+    registerTakaWeapon: (weaponId) => {
+      if (weaponId && !bank.takaOwned.includes(weaponId)) {
+        bank.takaOwned.push(weaponId);
+        saveBank(bank);
+      }
+    },
+    onMatchStarted: (scenarioKey, sqRef) => {
+      match.active = true;
+      match.finalized = false;
+      match.scenario = scenarioKey || "terror";
+      match.localId = getLocalUid();
+      match.localKills = 0;
+      match.localDamage = 0;
+      match.explosiveKills = 0;
+      match.takaDamageDealt = false;
+      match.firstTowerId = null;
+      match.distances.clear();
+      match.lastPos.clear();
+      match.damages.clear();
+      match.lastReport = null;
+
+      const st = getGameState();
+      match.usedEliteItem = !!(
+        bank.eliteEquipped ||
+        (st && st.player && st.player.eliteItem) ||
+        window.FlakoEquippedElite
+      );
+
+      if (st && st.player && st.player.pos) {
+        match.lastPos.set(match.localId, { x: st.player.pos.x, z: st.player.pos.z });
+        match.distances.set(match.localId, 0);
+      }
+      if (sqRef && Array.isArray(sqRef.bots)) {
+        sqRef.bots.forEach(b => {
+          if (b.pos) {
+            match.lastPos.set(b.id, { x: b.pos.x, z: b.pos.z });
+            match.distances.set(b.id, 0);
+          }
+        });
+      }
+      ensureCoinPillUI();
+    },
+    onMobDamaged: (mob, dmg, killed, attackerInfo, isExplosive) => {
+      if (!match.active || match.finalized) return;
+      const isLocal = !attackerInfo || attackerInfo.isLocal || attackerInfo.id === match.localId;
+      const attId = isLocal ? match.localId : (attackerInfo.id || "ally");
+      match.damages.set(attId, (match.damages.get(attId) || 0) + dmg);
+
+      if (isLocal) {
+        match.localDamage += dmg;
+        if (killed) {
+          match.localKills += 1;
+          if (isExplosive) {
+            match.explosiveKills += 1;
+            toast("💥 ¡Baja explosiva! (+3 🪙 extra)", 2200);
+          }
+        }
+        // Detectar dano con armas TAKA (para armas futuras)
+        const st = getGameState();
+        const activeW = (typeof WEAPONS !== "undefined" && st && st.player) ? WEAPONS[st.player.activeWeaponIdx] : null;
+        if (
+          (attackerInfo && attackerInfo.isTaka) ||
+          window.FlakoEquippedTaka ||
+          (activeW && (activeW.isTaka || activeW.taka || /taka/i.test(activeW.name || "")))
+        ) {
+          match.takaDamageDealt = true;
+        }
+      }
+    },
+    tick: (dt, sqRef) => {
+      if (!match.active || match.finalized) return;
+      const st = getGameState();
+      if (!st) return;
+      if (st.mode === "PLAYING" && st.player && st.player.hp > 0 && st.player.pos) {
+        trackMovement(match.localId, st.player.pos);
+      }
+      if (sqRef && Array.isArray(sqRef.bots)) {
+        sqRef.bots.forEach(b => { if (b.alive && b.pos) trackMovement(b.id, b.pos); });
+      }
+      if (sqRef && sqRef.peers && sqRef.peers.forEach) {
+        sqRef.peers.forEach(p => { if (p.alive && p.pos) trackMovement(p.id, p.pos); });
+      }
+      checkTowerArrival(st, sqRef);
+    },
+    onMatchEnded: (sqRef) => {
+      finalizeKillFlakoRewards(sqRef);
+    },
+    refreshUI: () => {
+      ensureCoinPillUI();
+      updateCoinAndLevelBadges();
+    }
+  };
+
+  function bootEconomy() {
+    ensureCoinPillUI();
+    hydrateFromSupabaseAccount();
+    setTimeout(() => { ensureCoinPillUI(); hydrateFromSupabaseAccount(); }, 1800);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootEconomy);
+  } else {
+    setTimeout(bootEconomy, 200);
+  }
+})();
+</script>
+<!-- FLAKO_ECON_END -->
 
 </body>
 </html>
