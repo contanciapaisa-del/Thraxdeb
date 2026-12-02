@@ -1108,6 +1108,84 @@
 </style>
 <!-- FLAKO_MOBILE_ERGO_CSS_END -->
 
+<!-- FLAKO_OPT_UI_CSS_START -->
+<style id="flako-opt-ui-css">
+  /* 1. Ocultar Logros y Actividad + Cuenta/Nivel SIEMPRE fuera del Lobby/Menu */
+  body.flako-in-match .flako-lobby-only-top {
+    display: none !important;
+  }
+
+  /* 2. Avisos de combate sin recuadro gigante: solo texto limpio ordenado al costado */
+  #toast {
+    left: 12px !important;
+    right: auto !important;
+    top: 84px !important;
+    bottom: auto !important;
+    transform: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    max-width: min(265px, 56vw) !important;
+    text-align: left !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    color: #f8fafc !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.92) !important;
+    pointer-events: none !important;
+  }
+  #flako-msg-feed {
+    left: 12px !important;
+    top: 116px !important;
+    max-width: min(255px, 54vw) !important;
+    gap: 2px !important;
+  }
+  .flako-msg-bubble {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 1px 0 !important;
+    border-radius: 0 !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    color: #e2e8f0 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.90) !important;
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #toast {
+      top: 76px !important;
+      font-size: 10px !important;
+    }
+    #flako-msg-feed {
+      top: 106px !important;
+      left: 12px !important;
+    }
+    .flako-msg-bubble {
+      font-size: 9.5px !important;
+    }
+  }
+
+  /* 3. Garantizar respuesta tactil inmediata en CORRER, ATACAR y SALTAR */
+  #btn-mobile-sprint {
+    pointer-events: auto !important;
+    touch-action: none !important;
+    z-index: 50 !important;
+  }
+  .flako-btn-attack-swap,
+  .flako-btn-jump-swap {
+    pointer-events: auto !important;
+    touch-action: none !important;
+  }
+</style>
+<!-- FLAKO_OPT_UI_CSS_END -->
+
 </head>
 <body>
 
@@ -4596,6 +4674,151 @@
         boardGroup.add(leg);
       });
       worldGroup.add(boardGroup);
+      /* FLAKO_ANN_BOARD_START */
+      (function placeRecordsAndAnnouncementBoard() {
+        const origPos = boardGroup.position.clone();
+        const origRotY = boardGroup.rotation.y;
+        const leftSide = origPos.x <= 0;
+
+        // Mover el panel de Records al espacio lateral-trasero (entre pilares)
+        boardGroup.position.set(
+          origPos.x + (leftSide ? 1.35 : -1.35),
+          origPos.y,
+          origPos.z + 10.6
+        );
+        boardGroup.rotation.y = origRotY + (leftSide ? 0.34 : -0.34);
+
+        // Nuevo Panel de Anuncios en el espacio exacto que dejo libre Records
+        const annGroup = new THREE.Group();
+        annGroup.position.copy(origPos);
+        annGroup.rotation.y = origRotY;
+
+        const frameM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.65 });
+        const trimM = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const goldM = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(8.6, 5.5, 0.35), frameM);
+        frame.position.y = 3.6;
+        annGroup.add(frame);
+
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(8.72, 0.14, 0.42), trimM);
+        topBar.position.y = 6.38;
+        const botBar = new THREE.Mesh(new THREE.BoxGeometry(8.72, 0.14, 0.42), goldM);
+        botBar.position.y = 0.82;
+        annGroup.add(topBar, botBar);
+
+        const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.0, 10), frameM);
+        postL.position.set(-3.2, 0.45, 0);
+        const postR = postL.clone();
+        postR.position.x = 3.2;
+        annGroup.add(postL, postR);
+
+        const annCanvas = document.createElement("canvas");
+        annCanvas.width = 1024;
+        annCanvas.height = 640;
+        const annTex = new THREE.CanvasTexture(annCanvas);
+        annTex.needsUpdate = true;
+
+        function paintAnnouncementCanvas(imgObj) {
+          const ctx = annCanvas.getContext("2d");
+          const W = annCanvas.width, H = annCanvas.height;
+
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, "#070b18");
+          bg.addColorStop(0.5, "#0f172a");
+          bg.addColorStop(1, "#1e1b4b");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Marco interior luminoso
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(18, 18, W - 36, H - 36);
+
+          // Cabecera del anuncio
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "800 22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("★  ANUNCIO OFICIAL · PRÓXIMA ACTUALIZACIÓN  ★", W / 2, 58);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 40px sans-serif";
+          ctx.fillText("NUEVOS AVATARES PRÓXIMAMENTE", W / 2, 106);
+
+          // Ventana central para la imagen de los nuevos avatares
+          const ix = 112, iy = 126, iw = 800, ih = 382;
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(ix, iy, iw, ih, 18);
+          ctx.clip();
+
+          if (imgObj && imgObj.width > 0) {
+            const scale = Math.max(iw / imgObj.width, ih / imgObj.height);
+            const dw = imgObj.width * scale;
+            const dh = imgObj.height * scale;
+            ctx.drawImage(imgObj, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+          } else {
+            const ph = ctx.createLinearGradient(ix, iy, ix + iw, iy + ih);
+            ph.addColorStop(0, "#0c4a6e");
+            ph.addColorStop(1, "#312e81");
+            ctx.fillStyle = ph;
+            ctx.fillRect(ix, iy, iw, ih);
+            ctx.fillStyle = "#e0f2fe";
+            ctx.font = "800 32px sans-serif";
+            ctx.fillText("NUEVO DISEÑO DE AVATARES ♂️ ♀️", W / 2, iy + ih / 2);
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.roundRect(ix, iy, iw, ih, 18);
+          ctx.stroke();
+
+          // Banner inferior de fecha de estreno
+          const bx = 182, by = 528, bw = 660, bh = 74;
+          const bGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+          bGrad.addColorStop(0, "#d97706");
+          bGrad.addColorStop(0.5, "#f59e0b");
+          bGrad.addColorStop(1, "#ea580c");
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 18);
+          ctx.fill();
+          ctx.strokeStyle = "#fef08a";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = "#090d16";
+          ctx.font = "900 34px sans-serif";
+          ctx.fillText("ESTRENO: 5 DE DICIEMBRE", W / 2, by + 48);
+
+          annTex.needsUpdate = true;
+        }
+
+        paintAnnouncementCanvas(null);
+
+        const tryPaths = ["assets/anuncio_avatares.webp", "assets/anuncio_avatares.jpg", "assets/anuncio_avatares.png"];
+        function loadNextAnnImg(idx) {
+          if (idx >= tryPaths.length) return;
+          const im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = () => paintAnnouncementCanvas(im);
+          im.onerror = () => loadNextAnnImg(idx + 1);
+          im.src = tryPaths[idx];
+        }
+        loadNextAnnImg(0);
+
+        const screenMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(8.15, 5.08),
+          new THREE.MeshBasicMaterial({ map: annTex })
+        );
+        screenMesh.position.set(0, 3.6, 0.20);
+        annGroup.add(screenMesh);
+
+        worldGroup.add(annGroup);
+      })();
+      /* FLAKO_ANN_BOARD_END */
       loadLiveLobbyRecordsBoard(recCanvas, recTex, 0);
 
       // Vitrina de armas a la derecha
@@ -6064,6 +6287,7 @@
           ex.mat.opacity = 0.9 * (1 - p);
           if (ex.age >= ex.maxAge) {
             worldGroup.remove(ex.mesh);
+            try { ex.mesh.geometry.dispose(); ex.mat.dispose(); } catch (_) {}
             state.grenadeExplosions.splice(i, 1);
           }
         }
@@ -6506,7 +6730,7 @@
         // Movimiento desde teclado + joystick táctil
         let moveX = 0;
         let moveZ = 0;
-        if (state.keys['KeyW'] || state.keys['ArrowUp']) moveZ += 1;
+        if ((state.keys["KeyW"] || (state.player && state.player.runToggle && !state.player.staminaExhausted && (state.player.stamina == null || state.player.stamina > 0.2) && !(state.joy && state.joy.active) && !state.keys["KeyS"] && !state.keys["ArrowDown"])) || state.keys['ArrowUp']) moveZ += 1;
         if (state.keys['KeyS'] || state.keys['ArrowDown']) moveZ -= 1;
         if (state.keys['KeyD'] || state.keys['ArrowRight']) moveX += 1;
         if (state.keys['KeyA'] || state.keys['ArrowLeft']) moveX -= 1;
@@ -6531,7 +6755,8 @@
       }
       const _isResting = !_isMoving && p.restTimer >= 0.45;
       const _shiftHeld = !!(state.keys["ShiftLeft"] || state.keys["ShiftRight"]);
-      const _wantsRun = _hasAcc && _isMoving && (_shiftHeld || !!p.runToggle || !!p.mobileSprint);
+      const _autoRunActive = !!p.runToggle && !p.staminaExhausted && p.stamina > 0.2;
+      const _wantsRun = (_isMoving || _autoRunActive) && (_shiftHeld || !!p.runToggle || !!p.mobileSprint);
 
       if (p.staminaExhausted && p.stamina >= 22) p.staminaExhausted = false;
 
@@ -6566,13 +6791,13 @@
         p.oxygen = Math.min(p.maxOxygen, p.oxygen + 18 * dt);
       }
 
-      const sprint = (_hasAcc && p.isSprinting) ? 1.72 : 1.0;
+      const sprint = p.isSprinting ? 1.72 : 1.0;
       const speed = (state.mode === "LOBBY" ? 7.2 : 8.0) * sprint;
 
       // Sensacion real de aceleracion en camara al pasar de caminar a correr
       if (typeof camera !== "undefined" && camera.isPerspectiveCamera) {
         if (!camera.userData.baseFov) camera.userData.baseFov = camera.fov;
-        const targetFov = camera.userData.baseFov + ((_hasAcc && p.isSprinting) ? 7.5 : 0);
+        const targetFov = camera.userData.baseFov + (p.isSprinting ? 7.5 : 0);
         if (Math.abs(camera.fov - targetFov) > 0.05) {
           camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
           camera.updateProjectionMatrix();
@@ -11185,6 +11410,7 @@
       tr.mat.opacity = Math.max(0, 1 - tr.age / tr.maxAge);
       if (tr.age >= tr.maxAge) {
         if (tr.mesh.parent) tr.mesh.parent.remove(tr.mesh);
+        try { tr.mesh.geometry.dispose(); tr.mat.dispose(); } catch (_) {}
         sq.tracers.splice(i, 1);
       }
     }
@@ -12502,6 +12728,172 @@
 })();
 </script>
 <!-- FLAKO_CURRENCY_CORNER_END -->
+
+<!-- FLAKO_OPT_CTRL_JS_START -->
+<script>
+(function initFlakoOptimizedControlsAndHUD() {
+  function getSt() {
+    if (window.__flakoGameBridge && window.__flakoGameBridge.getState) {
+      return window.__flakoGameBridge.getState();
+    }
+    return typeof state !== "undefined" ? state : null;
+  }
+
+  // 1. Marcar botones superiores de Logros y Cuenta para ocultarlos fuera del Lobby
+  function tagLobbyOnlyTopControls() {
+    const accBtn = document.getElementById("btn-hud-account");
+    if (accBtn) {
+      accBtn.classList.add("flako-lobby-only-top");
+      if (accBtn.parentElement && accBtn.parentElement.children.length <= 3) {
+        accBtn.parentElement.classList.add("flako-lobby-only-top");
+      }
+    }
+    document.querySelectorAll("button").forEach(btn => {
+      const t = (btn.textContent || "").trim();
+      if (/Logros y Actividad/i.test(t)) {
+        btn.classList.add("flako-lobby-only-top");
+      }
+    });
+  }
+
+  // 2. Boton CORRER: toque instantaneo (auto-correr ON/OFF con stamina, cero fallos tactiles)
+  function bindInstantAutoSprint() {
+    const btn = document.getElementById("btn-mobile-sprint");
+    if (!btn || btn.dataset.autoSprintV2) return;
+    btn.dataset.autoSprintV2 = "1";
+    btn.style.pointerEvents = "auto";
+    btn.style.touchAction = "none";
+
+    // Reemplazar listeners previos clonando limpio el nodo para evitar doble toggle
+    const fresh = btn.cloneNode(true);
+    btn.parentNode.replaceChild(fresh, btn);
+
+    let lastToggleTs = 0;
+    const toggleSprint = (e) => {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const now = performance.now();
+      if (now - lastToggleTs < 220) return;
+      lastToggleTs = now;
+
+      const st = getSt();
+      if (!st || !st.player) return;
+      const p = st.player;
+
+      if (p.runToggle) {
+        p.runToggle = false;
+        p.mobileSprint = false;
+        p.isSprinting = false;
+      } else {
+        if (p.staminaExhausted || (p.stamina != null && p.stamina <= 1)) {
+          return;
+        }
+        p.runToggle = true;
+      }
+      fresh.classList.toggle("is-running", !!p.runToggle);
+    };
+
+    fresh.addEventListener("pointerdown", toggleSprint);
+    fresh.addEventListener("touchstart", toggleSprint, { passive: false });
+  }
+
+  // 3. Boton ATACAR: permite disparar Y mover la mira arrastrando el mismo pulgar
+  function bindAttackAimDrag() {
+    const mob = document.getElementById("mobile-controls");
+    if (!mob) return;
+    let atkBtn = mob.querySelector(".flako-btn-attack-swap");
+    if (!atkBtn) {
+      mob.querySelectorAll("button").forEach(b => {
+        if (b.id === "btn-mobile-sprint") return;
+        const t = (b.textContent || "").toUpperCase();
+        if (t.includes("ATACAR") || b.id.toLowerCase().includes("attack") || b.id.toLowerCase().includes("fire")) {
+          atkBtn = b;
+        }
+      });
+    }
+    if (!atkBtn || atkBtn.dataset.aimDragBound) return;
+    atkBtn.dataset.aimDragBound = "1";
+    atkBtn.style.touchAction = "none";
+    atkBtn.style.pointerEvents = "auto";
+
+    let activeTouchId = null;
+    let lastX = 0;
+    let lastY = 0;
+    const SENS_X = 0.0062;
+    const SENS_Y = 0.0046;
+
+    atkBtn.addEventListener("touchstart", (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const t = e.changedTouches[0];
+      activeTouchId = t.identifier;
+      lastX = t.clientX;
+      lastY = t.clientY;
+      const st = getSt();
+      if (st && st.player) st.player.mouseDown = true;
+    }, { passive: true });
+
+    atkBtn.addEventListener("touchmove", (e) => {
+      if (activeTouchId === null || !e.changedTouches) return;
+      for (let k = 0; k < e.changedTouches.length; k++) {
+        const t = e.changedTouches[k];
+        if (t.identifier === activeTouchId) {
+          e.preventDefault();
+          e.stopPropagation();
+          const dx = t.clientX - lastX;
+          const dy = t.clientY - lastY;
+          lastX = t.clientX;
+          lastY = t.clientY;
+          const st = getSt();
+          if (st && st.player && (st.mode === "PLAYING" || st.mode === "LOBBY") && !st.modalOpen) {
+            st.player.yaw = (st.player.yaw || 0) - dx * SENS_X;
+            const np = (st.player.pitch || 0) - dy * SENS_Y;
+            st.player.pitch = Math.max(-1.18, Math.min(1.18, np));
+          }
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const releaseAttackTouch = (e) => {
+      if (activeTouchId === null || !e.changedTouches) return;
+      for (let k = 0; k < e.changedTouches.length; k++) {
+        if (e.changedTouches[k].identifier === activeTouchId) {
+          activeTouchId = null;
+          const st = getSt();
+          if (st && st.player) st.player.mouseDown = false;
+          break;
+        }
+      }
+    };
+    atkBtn.addEventListener("touchend", releaseAttackTouch, { passive: true });
+    atkBtn.addEventListener("touchcancel", releaseAttackTouch, { passive: true });
+  }
+
+  // 4. Sincronizacion ligera con dirty-check (solo escribe al DOM si cambia el modo)
+  let prevMode = null;
+  function syncMatchModeUI() {
+    tagLobbyOnlyTopControls();
+    bindInstantAutoSprint();
+    bindAttackAimDrag();
+
+    const st = getSt();
+    const curMode = st ? st.mode : "MENU";
+    if (curMode !== prevMode) {
+      prevMode = curMode;
+      const inMatch = (curMode === "PLAYING" || curMode === "SPECTATING" || curMode === "DEFEAT" || curMode === "VICTORY");
+      document.body.classList.toggle("flako-in-match", inMatch);
+      document.body.classList.toggle("flako-is-spectating", curMode === "SPECTATING");
+    }
+  }
+
+  setInterval(syncMatchModeUI, 260);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncMatchModeUI);
+  } else {
+    syncMatchModeUI();
+  }
+})();
+</script>
+<!-- FLAKO_OPT_CTRL_JS_END -->
 
 </body>
 </html>
