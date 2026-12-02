@@ -3547,6 +3547,29 @@
 
       /* --- ESCENA DEL LOBBY 3D (TARIMA CIRCULAR + ESCALERA ELEGANTE + 4 AURAS) --- */
       function buildLobby() {
+      /* FLAKO_SHOP_BRIDGE_START */
+      window.__flakoEngine = {
+        getState: () => (typeof state !== "undefined" ? state : null),
+        getWorldGroup: () => (typeof worldGroup !== "undefined" ? worldGroup : null),
+        getLabelsLayer: () => (typeof labelsLayer !== "undefined" ? labelsLayer : null),
+        getCamera: () => (typeof camera !== "undefined" ? camera : null),
+        getPlayerRig: () => (typeof playerRig !== "undefined" ? playerRig : null),
+        getWeapons: () => (typeof WEAPONS !== "undefined" ? WEAPONS : null),
+        buildLobby: () => buildLobby(),
+        updateHUDMode: () => { if (typeof updateHUDMode === "function") updateHUDMode(); },
+        renderWeaponsHUD: () => { if (typeof renderWeaponsHUD === "function") renderWeaponsHUD(); },
+        setInteractPrompt: (t, fn) => { if (typeof setInteractPrompt === "function") setInteractPrompt(t, fn); },
+        projectLabel: (v, el) => { if (typeof projectLabelToScreen === "function") projectLabelToScreen(v, el); },
+        damageMonster: (m, d, k, a) => { if (typeof damageMonster === "function") damageMonster(m, d, k, a); },
+        spawnExplosion: (p, c, s) => { if (typeof spawnExplosion === "function") spawnExplosion(p, c, s); },
+        showToast: (m, ms) => { if (typeof showToast === "function") showToast(m, ms); },
+        createPlayerRig: (g) => (typeof createPlayerRig === "function" ? createPlayerRig(g) : new THREE.Group()),
+        playClick: () => { try { if (typeof sound !== "undefined" && sound.playClick) sound.playClick(); } catch (_) {} },
+        playWeapon: (id) => { try { if (typeof sound !== "undefined" && sound.playWeapon) sound.playWeapon(id); } catch (_) {} }
+      };
+      if (window.FlakoShop && window.FlakoShop.onEnterLobby) window.FlakoShop.onEnterLobby();
+      /* FLAKO_SHOP_BRIDGE_END */
+
       /* FLAKO_MM_LOBBY_START */
       try {
         if (typeof playerRig !== "undefined" && playerRig) playerRig.rotation.x = 0;
@@ -3678,7 +3701,21 @@
           { id: 'config',     title: 'SKYWAR', subtitle: 'PRÓXIMAMENTE (BLOQUEADO)', color: 0xef4444, css: '#f87171', x: 12,  z: -8 }
         ];
 
-        portalDefs.forEach((p) => {
+        /* FLAKO_SHOP_PORTAL_START */
+      (function addOfficialShopPortal() {
+        const refZ = (portalDefs[0] && portalDefs[0].z != null) ? (portalDefs[0].z + 8.0) : -3.5;
+        portalDefs.push({
+          id: "shop",
+          title: "TIENDA OFICIAL",
+          subtitle: "NIVEL 5 GLOBAL • ARMAMENTO",
+          color: 0xfacc15,
+          css: "#facc15",
+          x: 11.2,
+          z: refZ
+        });
+      })();
+      /* FLAKO_SHOP_PORTAL_END */
+      portalDefs.forEach((p) => {
           const pg = new THREE.Group();
           pg.position.set(p.x, 0.04, p.z);
 
@@ -5594,7 +5631,8 @@
         // Generar los 7 MONSTRUOS (Flako + Mod 1..5 + Mod 6)
         spawnSevenMonsters();
       /* FLAKO_MOBS_MAPS_HOOKS_START */ if (typeof expandMapAndAddProps === "function") expandMapAndAddProps();
-      /* FLAKO_SQUAD_INIT_START */ if (window.FlakoSquad && window.FlakoSquad.onMatchStarted) window.FlakoSquad.onMatchStarted(scenarioKey, __mpOpts || {}); /* FLAKO_SQUAD_INIT_END */ /* FLAKO_MOBS_MAPS_HOOKS_END */
+      /* FLAKO_SQUAD_INIT_START */ if (window.FlakoShopCombat && window.FlakoShopCombat.prepareMatchWeapon) window.FlakoShopCombat.prepareMatchWeapon();
+      if (window.FlakoSquad && window.FlakoSquad.onMatchStarted) window.FlakoSquad.onMatchStarted(scenarioKey, __mpOpts || {}); /* FLAKO_SQUAD_INIT_END */ /* FLAKO_MOBS_MAPS_HOOKS_END */
 
         refreshEquippedWeaponVisuals();
         updateHUDMode();
@@ -6237,7 +6275,7 @@
 
       const fvBtn = document.getElementById("btn-hold-front-view");
       if (fvBtn) {
-        const showBtn = (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING"));
+        const showBtn = (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP"));
         fvBtn.classList.toggle("hidden", !showBtn);
       }
 
@@ -6475,6 +6513,11 @@
         if (state.mode !== 'PLAYING' || state.paused || state.modalOpen) return;
         const w = WEAPONS[state.player.activeWeaponIdx];
         if (!w || !w.unlocked || state.player.fireTimer > 0) return;
+      /* FLAKO_SHOP_FIRE_START */
+      if (w.shopWeaponId && window.FlakoShopCombat && window.FlakoShopCombat.fireShopWeapon) {
+        if (window.FlakoShopCombat.fireShopWeapon(w)) return;
+      }
+      /* FLAKO_SHOP_FIRE_END */
         if (!w.melee && w.ammo <= 0) {
           showToast('Sin munición — cambia de arma o recoge munición en el mapa', 1800);
           return;
@@ -7531,7 +7574,7 @@
     function updateAccountVitalsHUD() {
       ensureAccountVitalsUI();
       const hasAcc = !!window.FlakoHasAccount;
-      const inGameOrLobby = (state.mode === "LOBBY" || state.mode === "PLAYING");
+      const inGameOrLobby = (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP");
       const hpBox = document.getElementById("hud-hp-container");
       const vitals = document.getElementById("flako-acc-vitals");
       const mobSprint = document.getElementById("btn-mobile-sprint");
@@ -7544,6 +7587,8 @@
       if (hpBox) {
         if (hasAcc && inGameOrLobby) {
           hpBox.classList.remove("hidden");
+        } else if (state.mode === "SHOP") {
+          if (window.FlakoShop && window.FlakoShop.tick) window.FlakoShop.tick(dt, elapsed);
         } else if (state.mode === "LOBBY") {
           hpBox.classList.add("hidden");
         }
@@ -7631,6 +7676,7 @@
       const bar = document.getElementById("hud-weapons-bar");
       if (!bar) return;
       bar.innerHTML = "";
+      bar.classList.toggle("has-6-weps", WEAPONS.length >= 6);
       WEAPONS.forEach((w, idx) => {
         const active = idx === state.player.activeWeaponIdx;
         const btn = document.createElement("button");
@@ -7638,10 +7684,11 @@
         btn.title = w.name || "";
         btn.className = "flako-wep-slot " + (active ? "is-active" : (w.unlocked ? "is-unlocked" : "is-locked"));
         const isInf = (idx === 0 || w.ammo === Infinity || w.infinite);
-        const ammoDisp = !w.unlocked
+        if (w.shopWeaponId && window.FlakoShopCombat && window.FlakoShopCombat.getSlotBadge) { btn.dataset.shopWep = w.shopWeaponId; }
+        const ammoDisp = (w.shopWeaponId && window.FlakoShopCombat && window.FlakoShopCombat.getSlotBadge) ? window.FlakoShopCombat.getSlotBadge(w) : !w.unlocked
           ? `<svg viewBox="0 0 16 16" class="w-2.5 h-2.5 opacity-75"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7 V5 A3 3 0 0 1 11 5 V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`
           : (isInf ? "∞" : String(w.ammo != null ? w.ammo : 0));
-        const svgShape = (window.FlakoWeaponSVG ? window.FlakoWeaponSVG(idx, active, w.unlocked) : "");
+        const svgShape = (window.FlakoWeaponSVG ? window.FlakoWeaponSVG(idx, active, w.unlocked, w) : "");
         btn.innerHTML = `
           <span class="wep-key">${w.key}</span>
           <div class="wep-svg-wrap">${svgShape}</div>
@@ -7772,6 +7819,12 @@
 
       function activatePortal(id) {
       sound.playClick();
+      /* FLAKO_SHOP_ACTIVATE_START */
+      if (id === "shop") {
+        if (window.FlakoShop && window.FlakoShop.tryEnterShop) window.FlakoShop.tryEnterShop();
+        return;
+      }
+      /* FLAKO_SHOP_ACTIVATE_END */
       if (id === 'kill_flako') {
         openModal('modal-scenarios');
       } else {
@@ -8326,8 +8379,8 @@
         if (state.mode === 'INTRO' || state.mode === 'MENU') {
           camera.position.set(Math.sin(elapsed * 0.25) * 12, 4.4 + Math.sin(elapsed * 0.5) * 0.5, Math.cos(elapsed * 0.25) * 12);
           camera.lookAt(0, 2.2, -3);
-              } else if ((state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SPECTATING") && !state.modalOpen) {
-        if (state.mode === "LOBBY" || state.mode === "PLAYING") {
+              } else if ((state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SPECTATING" || state.mode === "SHOP") && !state.modalOpen) {
+        if (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP") {
           updatePlayer(dt);
         }
         if (state.mode === "LOBBY") {
@@ -8340,6 +8393,7 @@
           updateProjectilesAndEffects(dt);
           if (typeof animateMobsAndPushObjects === "function") animateMobsAndPushObjects(dt, elapsed);
           if (window.FlakoSquad && window.FlakoSquad.tick) window.FlakoSquad.tick(dt, elapsed);
+          if (window.FlakoShopCombat && window.FlakoShopCombat.tick) window.FlakoShopCombat.tick(dt, elapsed);
           if (state.mode === "PLAYING" && state.player && state.player.hp <= 0) {
             if (!(window.FlakoSquad && window.FlakoSquad.onLocalPlayerDown && window.FlakoSquad.onLocalPlayerDown())) {
               triggerEndGame(false);
@@ -8354,7 +8408,7 @@
         }
       }
       /* FLAKO_FRONTVIEW_CAM_START */
-      if (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING") && state.player && state.player.pos) {
+      if (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP") && state.player && state.player.pos) {
         if (window.__flakoFrontViewHold) {
           if (!window.__flakoFrontViewActive) {
             window.__flakoFrontViewActive = true;
@@ -8415,6 +8469,7 @@
   const SB_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
 
   const CATALOGO_LOGROS = [
+      /* FLAKO_SHOP_ACH_START */ { codigo: "tienda_oficial", titulo: "Tienda Oficial", desc: "Desbloqueaste la Tienda Oficial al alcanzar Nivel 5 Global", premio: "Insignia Oficial + 1,000 Monedas" }, /* FLAKO_SHOP_ACH_END */
     { codigo: "primera_cuenta", titulo: "Nuevo Recluta", desc: "Creaste tu cuenta en Acaba con Flak0", premio: "Insignia Fundador" },
     { codigo: "primera_partida", titulo: "Bautismo de Fuego", desc: "Completaste tu primera partida", premio: "+100 XP Bonus" },
     { codigo: "primera_victoria", titulo: "Cazador de Flak0", desc: "Venciste a Flak0 y sus 6 aliados", premio: "Aura Dorada" },
@@ -8564,6 +8619,12 @@
 
   function renderMyProfile() {
     window.FlakoHasAccount = !!(accState.user && accState.perfil);
+      /* FLAKO_ACC_EXPORT_START */
+      window.__flakoProfileCache = accState.perfil ? Object.assign({}, accState.perfil) : null;
+      window.__flakoUserCache = accState.user ? { id: accState.user.id, email: accState.user.email } : null;
+      window.__flakoUnlockAch = (code) => { try { return unlockAchievement(code, false); } catch (_) {} };
+      if (window.FlakoSocial && window.FlakoSocial.onAccountReady) window.FlakoSocial.onAccountReady();
+      /* FLAKO_ACC_EXPORT_END */
     if (window.FlakoOnAccountStatus) window.FlakoOnAccountStatus(window.FlakoHasAccount);
     updateHudButton();
     const guestBox = document.getElementById("flako-auth-guest");
@@ -9895,7 +9956,7 @@
     if (e.code === "KeyC") {
       const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea") return;
-      if (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING") && !state.modalOpen) {
+      if (typeof state !== "undefined" && (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP") && !state.modalOpen) {
         setHold(true);
       }
     }
@@ -10313,13 +10374,13 @@
   const PRESET_MESSAGES = [
     "Hola, buena partida",
     "Un agrado conocerte",
-    "Qué sad",
-    "F",
-    "Tmr causa",
-    "Bye",
-    "Buen día",
-    "¡Buena jugada!",
-    "¡Cuidado atrás!"
+    "Buen día a todos",
+    "¡Excelente jugada!",
+    "Gracias por el apoyo",
+    "¡Vamos equipo!",
+    "¡Cuidado atrás!",
+    "Buen intento, sigamos",
+    "Hasta pronto, fue un gusto"
   ];
 
   const EMOTES = {
@@ -10395,6 +10456,9 @@
   const guestName = "Sobreviviente-" + myId.slice(-3).toUpperCase();
   function getLocalName() {
     try {
+      if (window.__flakoProfileCache && window.__flakoProfileCache.apodo) {
+        return String(window.__flakoProfileCache.apodo).trim();
+      }
       const btn = document.getElementById("btn-hud-account");
       if (btn && window.FlakoHasAccount) {
         const raw = (btn.textContent || "").replace(/👤/g, "").split("·")[0].trim();
@@ -13087,5 +13151,2280 @@
 })();
 </script>
 <!-- FLAKO_AUTH_TABFIX_END -->
+<!-- FLAKO_SHOP_SOCIAL_UI_START -->
+<style id="flako-shop-social-css">
+  /* ===== 1. HUD SUPERIOR IZQUIERDO ORDENADO Y PROFESIONAL (SIN ESTORBAR COMBATE) ===== */
+  #hud > div:first-child {
+    gap: 4px !important;
+  }
+  #hud-zone-title {
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0.05em !important;
+  }
+  #hud-combat-stats {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  #hud-combat-stats.hidden {
+    display: none !important;
+  }
+  #hud-combat-stats > div {
+    padding: 3px 8px !important;
+    border-radius: 9px !important;
+    background: rgba(8, 13, 26, 0.62) !important;
+    border: 1px solid rgba(148, 163, 184, 0.30) !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  #btn-flako-qmsg {
+    top: 72px !important;
+    left: 12px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+    font-size: 15px !important;
+    z-index: 56 !important;
+  }
+  #flako-qmsg-drawer {
+    top: 110px !important;
+    left: 12px !important;
+  }
+  #flako-msg-feed {
+    top: 74px !important;
+    left: 52px !important;
+    max-width: min(260px, 46vw) !important;
+  }
+  #toast {
+    top: 114px !important;
+    left: 12px !important;
+    max-width: min(275px, 50vw) !important;
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #btn-flako-qmsg {
+      top: 66px !important;
+      left: 10px !important;
+      width: 30px !important;
+      height: 30px !important;
+      font-size: 13px !important;
+    }
+    #flako-msg-feed {
+      top: 67px !important;
+      left: 46px !important;
+    }
+    #toast {
+      top: 102px !important;
+      left: 10px !important;
+    }
+  }
+
+  /* Soporte limpio para 6 ranuras de arma (5 base + 1 Arma de Tienda equipada) */
+  #hud-weapons-bar.has-6-weps {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    width: min(326px, 64vw) !important;
+  }
+  @media (min-height: 601px) {
+    #hud-weapons-bar.has-6-weps {
+      width: 372px !important;
+    }
+  }
+
+  /* Boton tactil especial para Garras Runicas [G] o Martillo Tectonico */
+  #btn-flako-special-wep {
+    position: fixed;
+    right: 74px;
+    bottom: 98px;
+    z-index: 50;
+    width: 50px;
+    height: 50px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 30% 28%, rgba(56, 189, 248, 0.90), rgba(15, 23, 42, 0.94));
+    border: 2px solid #bae6fd;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.62);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    pointer-events: auto;
+  }
+  #btn-flako-special-wep.hidden { display: none !important; }
+  #btn-flako-special-wep:active { transform: scale(0.90); }
+  #btn-flako-special-wep .sp-cnt {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: #0284c7;
+    border: 1.5px solid #e0f2fe;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 900;
+    line-height: 15px;
+    text-align: center;
+  }
+
+  /* Barra de Social en Lobby (Amistades + mssg + Tienda) */
+  #flako-lobby-social-bar {
+    position: fixed;
+    top: 96px;
+    left: 12px;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+  #flako-lobby-social-bar.hidden { display: none !important; }
+  .flako-soc-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 11px;
+    background: rgba(9, 14, 28, 0.84);
+    border: 1.5px solid rgba(148, 163, 184, 0.48);
+    color: #f1f5f9;
+    font-size: 11px;
+    font-weight: 800;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+    transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+  .flako-soc-btn:active { transform: scale(0.94); }
+  .flako-soc-btn.is-gold {
+    border-color: rgba(250, 204, 21, 0.82);
+    color: #fef08a;
+    background: linear-gradient(135deg, rgba(161, 98, 7, 0.35), rgba(15, 23, 42, 0.90));
+  }
+  .flako-soc-btn.is-cyan {
+    border-color: rgba(56, 189, 248, 0.78);
+    color: #e0f2fe;
+  }
+  .flako-soc-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 900;
+    line-height: 16px;
+    text-align: center;
+  }
+  .flako-soc-badge.hidden { display: none !important; }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    #flako-lobby-social-bar { top: 72px; left: 10px; gap: 4px; }
+    .flako-soc-btn { padding: 3px 8px; font-size: 10px; border-radius: 9px; }
+  }
+
+  /* Barra compacta dentro de la Tienda 3D */
+  #flako-shop-topbar {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 64;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: rgba(9, 14, 28, 0.88);
+    border: 1.5px solid rgba(250, 204, 21, 0.78);
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.28);
+    backdrop-filter: blur(8px);
+    color: #fef08a;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  #flako-shop-topbar.hidden { display: none !important; }
+
+  /* Notificacion rapida de solicitud de amistad */
+  #flako-friend-req-toast {
+    position: fixed;
+    top: 56px;
+    right: 12px;
+    z-index: 95;
+    max-width: min(290px, 86vw);
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(9, 15, 32, 0.95);
+    border: 1.5px solid rgba(52, 211, 153, 0.82);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    color: #ecfdf5;
+    font-size: 11.5px;
+  }
+  #flako-friend-req-toast.hidden { display: none !important; }
+
+  /* Boton +Amistad compacto en barra de espectador */
+  .spec-friend-btn {
+    padding: 3px 7px;
+    height: 26px;
+    border-radius: 9999px;
+    background: rgba(16, 185, 129, 0.32);
+    border: 1px solid rgba(52, 211, 153, 0.85);
+    color: #a7f3d0;
+    font-size: 10.5px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .spec-friend-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+</style>
+
+<!-- Botones de Lobby: Amistades, mssg, Reclamar Regalo Nivel 5 -->
+<div id="flako-lobby-social-bar" class="hidden">
+  <button id="btn-open-friends" type="button" class="flako-soc-btn is-cyan">
+    <span>👥</span><span>Amistades</span>
+    <span id="badge-friend-reqs" class="flako-soc-badge hidden">0</span>
+  </button>
+  <button id="btn-open-mssg" type="button" class="flako-soc-btn">
+    <span>💬</span><span>mssg</span>
+    <span id="badge-unread-mssg" class="flako-soc-badge hidden">0</span>
+  </button>
+  <button id="btn-claim-shop-gift" type="button" class="flako-soc-btn is-gold hidden">
+    <span>🎁</span><span>Reclamar +1,000 🪙</span>
+  </button>
+</div>
+
+<!-- Barra superior exclusiva dentro de la Tienda 3D -->
+<div id="flako-shop-topbar" class="hidden">
+  <span>🏪 TIENDA OFICIAL</span>
+  <span class="font-mono text-amber-300" id="shop-top-coins">0 🪙</span>
+  <span class="font-mono text-cyan-300" id="shop-top-gems">0 💎</span>
+  <button id="btn-shop-open-catalog" type="button" class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[10.5px] cursor-pointer">📋 Catálogo</button>
+  <button id="btn-shop-exit-lobby" type="button" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-[10.5px] cursor-pointer">🏛️ Lobby</button>
+</div>
+
+<!-- Boton tactil especial en partida (Garras Runicas [G] / Martillo Roca) -->
+<button id="btn-flako-special-wep" type="button" class="hidden" title="Habilidad especial [G]">
+  <span id="sp-wep-ico" class="text-xl leading-none">🐾</span>
+  <span id="sp-wep-cnt" class="sp-cnt">10</span>
+</button>
+
+<!-- Notificacion rapida de amistad entrante -->
+<div id="flako-friend-req-toast" class="hidden">
+  <div class="font-extrabold text-emerald-300 text-xs">🤝 Solicitud de Amistad</div>
+  <div id="fr-toast-msg" class="text-[11px] text-slate-200 mt-0.5">Un jugador quiere ser tu amigo.</div>
+  <div class="flex items-center gap-2 mt-2">
+    <button id="btn-fr-accept" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] cursor-pointer">Aceptar</button>
+    <button id="btn-fr-ignore" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold text-[11px] cursor-pointer">Ignorar</button>
+  </div>
+</div>
+
+<!-- Modal de Tienda Oficial (Inspeccion, Compra Segura y Catalogo) -->
+<div id="modal-flako-shop" class="fixed inset-0 z-[130] hidden items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md select-none">
+  <div id="modal-flako-shop-card" class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-slate-900/95 border-2 border-amber-400/60 shadow-[0_0_50px_rgba(245,158,11,0.30)] overflow-hidden">
+    <div class="px-4 py-3 bg-gradient-to-r from-slate-950 via-amber-950/50 to-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Tienda Oficial · Armamento TAKA &amp; Pases</div>
+        <h2 id="shop-modal-title" class="text-base font-extrabold text-white">Catálogo Oficial</h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="shop-bal-coins" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 font-mono text-xs font-extrabold">0 🪙</span>
+        <span id="shop-bal-gems" class="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-mono text-xs font-extrabold">0 💎</span>
+        <button id="btn-close-shop-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">✕</button>
+      </div>
+    </div>
+    <div id="shop-modal-alert" class="hidden mx-4 mt-2.5 px-3 py-2 rounded-xl text-xs font-bold"></div>
+    <div id="shop-modal-body" class="p-4 overflow-y-auto space-y-3"></div>
+  </div>
+</div>
+
+<!-- Modal de Amistades (Solicitudes, Agregar, Amigos) -->
+<div id="modal-flako-friends" class="fixed inset-0 z-[130] hidden items-center justify-center p-3 bg-slate-950/82 backdrop-blur-md select-none">
+  <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl bg-slate-900/95 border border-cyan-400/55 shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Plataforma Social</div>
+        <h2 class="text-base font-extrabold text-white">👥 Amistades</h2>
+      </div>
+      <button id="btn-close-friends-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">✕</button>
+    </div>
+    <div class="px-4 pt-3 flex gap-1.5">
+      <button data-ftab="friends" type="button" class="btn-ftab flex-1 py-1.5 rounded-xl bg-cyan-600 text-white text-xs font-extrabold cursor-pointer">Amigos</button>
+      <button data-ftab="requests" type="button" class="btn-ftab flex-1 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-extrabold cursor-pointer">Solicitudes</button>
+      <button data-ftab="add" type="button" class="btn-ftab flex-1 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-extrabold cursor-pointer">Agregar</button>
+    </div>
+    <div id="friends-modal-body" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+  </div>
+</div>
+
+<!-- Modal de Mensajes (mssg: Privados con Amigos y Chat Grupal) -->
+<div id="modal-flako-mssg" class="fixed inset-0 z-[130] hidden items-center justify-center p-3 bg-slate-950/82 backdrop-blur-md select-none">
+  <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl bg-slate-900/95 border border-sky-400/55 shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Mensajes Respetuosos Predeterminados</div>
+        <h2 class="text-base font-extrabold text-white">💬 mssg</h2>
+      </div>
+      <button id="btn-close-mssg-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">✕</button>
+    </div>
+    <div class="px-4 pt-3 flex gap-1.5">
+      <button data-mtab="dm" type="button" class="btn-mtab flex-1 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">Chats Privados</button>
+      <button data-mtab="group" type="button" class="btn-mtab flex-1 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-extrabold cursor-pointer">Chat Grupal</button>
+    </div>
+    <div id="mssg-modal-body" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+  </div>
+</div>
+
+<script>
+(function initFlakoShopWeaponsAndSocial() {
+  const SB_URL = "https://tiopnvuvsrnnieeppyjx.supabase.co";
+  const SB_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
+  const BANK_KEY = "flako_economy_bank_v1";
+  const SOCIAL_KEY = "flako_social_store_v1";
+
+  const POLITE_MSGS = [
+    "Hola, buena partida",
+    "Un agrado conocerte",
+    "Buen día a todos",
+    "¡Excelente jugada!",
+    "Gracias por el apoyo",
+    "¡Vamos equipo!",
+    "¡Cuidado atrás!",
+    "Buen intento, sigamos",
+    "¿Entramos juntos a la Tienda?",
+    "Hasta pronto, fue un gusto"
+  ];
+
+  // Catalogo Oficial completo (Pase de Nick + 8 Armas TAKA de Tienda)
+  const SHOP_ITEMS = [
+    {
+      id: "nick_pass",
+      kind: "pass",
+      name: "Pase de Cambio de Nick",
+      tag: "EMBLEMA OFICIAL",
+      unavailable: true,
+      priceCoins: null,
+      priceGems: null,
+      colorHex: 0xfacc15,
+      css: "#facc15",
+      desc: "Emblema oficial estructurado para cambiar tu nombre permanente de cuenta. Disponible en una futura actualización.",
+      stats: "Estado: Indisponible (Próximamente)"
+    },
+    {
+      id: "singlymortal",
+      kind: "weapon",
+      name: "Singlymortal",
+      tag: "SIERRA FLAMA ROJA",
+      priceCoins: 5794,
+      priceGems: null,
+      colorHex: 0xef4444,
+      css: "#ef4444",
+      desc: "Guitarra-sierra de corte ultrarrápido con flama roja. Funciona con 80 s de combustible continuo por partida.",
+      stats: "Cuerpo a cuerpo rápido · 80 s de uso continuo"
+    },
+    {
+      id: "calvdyxh",
+      kind: "weapon",
+      name: "Calvdyxh",
+      tag: "PISTOLA DE FUEGO",
+      priceCoins: 9999999,
+      priceGems: 9999,
+      colorHex: 0xf97316,
+      css: "#f97316",
+      desc: "Pistola robusta de hueso y calavera con cadencia de rifle. Dispara 15 balas de fuego seguidas y recarga cargador esqueleto.",
+      stats: "15 balas/cartucho · Fuego continuo · Cadencia rifle"
+    },
+    {
+      id: "ballesta_taka",
+      kind: "weapon",
+      name: "Ballesta Metralleta",
+      tag: "PRIMARIA TAMBOR",
+      priceCoins: 9999,
+      priceGems: null,
+      colorHex: 0x94a3b8,
+      css: "#cbd5e1",
+      desc: "Ballesta primaria de alta velocidad con tambor rotativo. 10 disparos por cartucho y de 5 a 9 cartuchos por partida.",
+      stats: "10 disparos/cartucho · 5–9 cartuchos/partida"
+    },
+    {
+      id: "dragon_flamante",
+      kind: "weapon",
+      name: "Dragón Flamante",
+      tag: "PRIMARIA MÍTICA",
+      priceCoins: null,
+      priceGems: 9999,
+      colorHex: 0xea580c,
+      css: "#fb923c",
+      desc: "Rifle dracónico intimidante que dispara balas naranjas destructivas con gran daño colateral y temblor de impacto.",
+      stats: "24 balas continuas + 3 cartuchos · Daño colateral"
+    },
+    {
+      id: "metralleta_osea",
+      kind: "weapon",
+      name: "Metralleta Ósea",
+      tag: "RÁFAGA DE HUESOS",
+      priceCoins: 2999,
+      priceGems: 50,
+      colorHex: 0xe2e8f0,
+      css: "#f8fafc",
+      desc: "Dispara proyectiles óseos a altísima velocidad como una metralleta ligera.",
+      stats: "40 balas/cartucho · 10 cartuchos por partida"
+    },
+    {
+      id: "garras_runicas",
+      kind: "weapon",
+      name: "Garras Rúnicas",
+      tag: "CORTE + DISPARO [G]",
+      priceCoins: 4500,
+      priceGems: 75,
+      colorHex: 0x38bdf8,
+      css: "#38bdf8",
+      desc: "Garras de hueso con runas: cortan de cerca y se disparan a distancia con [G] (PC) o botón táctil en celular (10 recargas).",
+      stats: "Melee + 10 lanzamientos de garras [G]"
+    },
+    {
+      id: "martillo_tectonico",
+      kind: "weapon",
+      name: "Martillo Tectónico",
+      tag: "MARTILLO + ROCAS",
+      priceCoins: 7490,
+      priceGems: null,
+      colorHex: 0xd97706,
+      css: "#f59e0b",
+      desc: "Golpea fuertemente de cerca y dispara un rayo que levanta y arroja rocas con gran impacto físico y daño.",
+      stats: "Martillazo brutal + Rayo lanzarrocas [G]"
+    },
+    {
+      id: "triple_rayo",
+      kind: "weapon",
+      name: "Cañón Triple Rayo",
+      tag: "3 RAYOS CONTINUOS",
+      priceCoins: 8900,
+      priceGems: 180,
+      colorHex: 0xa855f7,
+      css: "#c084fc",
+      desc: "Dispara 3 rayos continuos púrpuras activos de 3 a 6 s empujando y dañando, con 15 s de enfriamiento y 3 cartuchos únicos.",
+      stats: "3 rayos (4.5s) · Empuje · 15s enfriamiento · 3 cart."
+    }
+  ];
+
+  // -------------------- HELPERS DE MOTOR Y BANCO --------------------
+  const E = () => window.__flakoEngine || {};
+  const gSt = () => (E().getState ? E().getState() : (typeof state !== "undefined" ? state : null));
+  const gWorld = () => (E().getWorldGroup ? E().getWorldGroup() : (typeof worldGroup !== "undefined" ? worldGroup : null));
+  const gLabels = () => (E().getLabelsLayer ? E().getLabelsLayer() : (typeof labelsLayer !== "undefined" ? labelsLayer : null));
+  const gCam = () => (E().getCamera ? E().getCamera() : (typeof camera !== "undefined" ? camera : null));
+  const gToast = (m, ms) => {
+    if (E().showToast) E().showToast(m, ms);
+    else if (typeof showToast === "function") showToast(m, ms);
+  };
+
+  function getAuthClient() {
+    if (window.__flakoAuthSB) return window.__flakoAuthSB;
+    if (window.FlakoAccounts && window.FlakoAccounts.sb) return window.FlakoAccounts.sb;
+    if (!window.__flakoSocialSB && window.supabase && window.supabase.createClient) {
+      window.__flakoSocialSB = window.supabase.createClient(SB_URL, SB_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, lock: async (_n, _t, fn) => await fn() },
+        realtime: { params: { eventsPerSecond: 14 } }
+      });
+    }
+    return window.__flakoSocialSB || null;
+  }
+
+  function getAccountApodo() {
+    if (window.__flakoProfileCache && window.__flakoProfileCache.apodo) {
+      return String(window.__flakoProfileCache.apodo).trim();
+    }
+    try {
+      const b = document.getElementById("btn-hud-account");
+      if (b && window.FlakoHasAccount) {
+        const raw = (b.textContent || "").replace(/👤/g, "").split("·")[0].trim();
+        if (raw && raw.length >= 2 && !/cuenta|entrar/i.test(raw)) return raw;
+      }
+    } catch (_) {}
+    return "Invitado";
+  }
+
+  function getAccountUid() {
+    if (window.__flakoUserCache && window.__flakoUserCache.id) return window.__flakoUserCache.id;
+    try {
+      let id = sessionStorage.getItem("flako_player_uid");
+      if (!id) { id = "u_" + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("flako_player_uid", id); }
+      return id;
+    } catch (_) { return "u_local"; }
+  }
+
+  function readBank() {
+    try {
+      const raw = localStorage.getItem(BANK_KEY);
+      const b = raw ? JSON.parse(raw) : {};
+      return Object.assign({
+        coins: 0,
+        gems: 0,
+        xpTotal: 0,
+        matches: 0,
+        wins: 0,
+        ownedWeapons: [],
+        equippedShopWeapon: null,
+        shopBonusClaimed: false
+      }, b);
+    } catch (_) {
+      return { coins: 0, gems: 0, xpTotal: 0, matches: 0, wins: 0, ownedWeapons: [], equippedShopWeapon: null, shopBonusClaimed: false };
+    }
+  }
+
+  function writeBank(b) {
+    try { localStorage.setItem(BANK_KEY, JSON.stringify(b)); } catch (_) {}
+    // Actualizar tambien el objeto en memoria de FlakoEconomy si existe
+    const coinVal = document.getElementById("flako-lobby-coin-val");
+    if (coinVal) coinVal.textContent = String(b.coins || 0);
+    const gemVal = document.getElementById("flako-lobby-gem-val");
+    if (gemVal) gemVal.textContent = String(b.gems || 0);
+    const sC = document.getElementById("shop-top-coins");
+    if (sC) sC.textContent = (b.coins || 0) + " 🪙";
+    const sG = document.getElementById("shop-top-gems");
+    if (sG) sG.textContent = (b.gems || 0) + " 💎";
+    const mC = document.getElementById("shop-bal-coins");
+    if (mC) mC.textContent = (b.coins || 0) + " 🪙";
+    const mG = document.getElementById("shop-bal-gems");
+    if (mG) mG.textContent = (b.gems || 0) + " 💎";
+  }
+
+  function getGlobalLevel() {
+    const b = readBank();
+    let lv = 1;
+    if (window.FlakoEconomy && window.FlakoEconomy.computeLevelFromXp) {
+      lv = Math.max(lv, window.FlakoEconomy.computeLevelFromXp(b.xpTotal || 0).level);
+    }
+    if (window.__flakoProfileCache && window.__flakoProfileCache.nivel) {
+      lv = Math.max(lv, Number(window.__flakoProfileCache.nivel) || 1);
+    }
+    return lv;
+  }
+
+  async function syncBankAndSocialToCloud() {
+    const sb = window.__flakoAuthSB;
+    const uid = window.__flakoUserCache && window.__flakoUserCache.id;
+    if (!sb || !uid) return;
+    try {
+      const { data: prof } = await sb.from("perfiles").select("progreso").eq("id", uid).maybeSingle();
+      const prog = (prof && prof.progreso && typeof prof.progreso === "object") ? Object.assign({}, prof.progreso) : {};
+      const b = readBank();
+      const soc = readSocial();
+      prog.monedas = Math.max(0, Math.floor(b.coins || 0));
+      prog.gemas = Math.max(0, Math.floor(b.gems || 0));
+      prog.armas_tienda = Array.isArray(b.ownedWeapons) ? b.ownedWeapons : [];
+      prog.arma_taka_equipada = b.equippedShopWeapon || null;
+      prog.tienda_regalo_reclamado = !!b.shopBonusClaimed;
+      prog.amigos = soc.friends;
+      prog.solicitudes_amistad = soc.requests;
+      await sb.from("perfiles").update({ progreso: prog }).eq("id", uid);
+    } catch (err) {
+      console.warn("syncBankAndSocialToCloud:", err);
+    }
+  }
+
+  async function hydrateShopAndSocialFromCloud() {
+    const sb = window.__flakoAuthSB;
+    const uid = window.__flakoUserCache && window.__flakoUserCache.id;
+    if (!sb || !uid) return;
+    try {
+      const { data: prof } = await sb.from("perfiles").select("nivel, puntos_totales, progreso").eq("id", uid).maybeSingle();
+      if (!prof) return;
+      const prog = (prof.progreso && typeof prof.progreso === "object") ? prof.progreso : {};
+      const b = readBank();
+      if (prog.monedas != null) b.coins = Math.max(b.coins || 0, Math.floor(Number(prog.monedas) || 0));
+      if (prog.gemas != null) b.gems = Math.max(b.gems || 0, Math.floor(Number(prog.gemas) || 0));
+      if (Array.isArray(prog.armas_tienda)) {
+        const merged = new Set([...(b.ownedWeapons || []), ...prog.armas_tienda]);
+        b.ownedWeapons = Array.from(merged);
+      }
+      if (prog.arma_taka_equipada && !b.equippedShopWeapon) b.equippedShopWeapon = prog.arma_taka_equipada;
+      if (prog.tienda_regalo_reclamado) b.shopBonusClaimed = true;
+      writeBank(b);
+
+      const soc = readSocial();
+      if (Array.isArray(prog.amigos)) {
+        prog.amigos.forEach(f => {
+          if (f && f.apodo && !soc.friends.some(x => x.apodo.toLowerCase() === f.apodo.toLowerCase())) {
+            soc.friends.push(f);
+          }
+        });
+      }
+      if (Array.isArray(prog.solicitudes_amistad)) {
+        prog.solicitudes_amistad.forEach(r => {
+          if (r && r.apodo && !soc.requests.some(x => x.apodo.toLowerCase() === r.apodo.toLowerCase())) {
+            soc.requests.push(r);
+          }
+        });
+      }
+      writeSocial(soc);
+      updateSocialBadges();
+    } catch (_) {}
+  }
+
+  // Enlazar FlakoEconomy.getBank para que la esquina del Lobby muestre siempre monedas + gemas exactas
+  if (window.FlakoEconomy) {
+    const origGetBank = window.FlakoEconomy.getBank;
+    window.FlakoEconomy.getBank = () => {
+      const base = origGetBank ? origGetBank() : {};
+      const b = readBank();
+      return Object.assign({}, base, b);
+    };
+  }
+
+  // -------------------- SILUETAS SVG PARA LAS 8 ARMAS DE TIENDA --------------------
+  const prevWepSVG = window.FlakoWeaponSVG;
+  window.FlakoWeaponSVG = function (idx, active, unlocked, wObj) {
+    if (wObj && wObj.shopWeaponId) {
+      const col = active ? "#ffffff" : "#e2e8f0";
+      const acc = wObj.shopColor || "#facc15";
+      const id = wObj.shopWeaponId;
+      if (id === "singlymortal") {
+        return `<svg viewBox="0 0 48 24"><circle cx="15" cy="14" r="7" fill="none" stroke="${acc}" stroke-width="2" stroke-dasharray="3 1.5"/><path d="M12 12 L24 9 L42 5 L43 8 L25 14 L13 17 Z" fill="${col}"/></svg>`;
+      }
+      if (id === "calvdyxh") {
+        return `<svg viewBox="0 0 48 24"><path d="M10 19 L14 11 H34 V6 H18 L12 10 Z" fill="${col}"/><circle cx="24" cy="10" r="3.2" fill="${acc}"/><rect x="34" y="6" width="8" height="3.5" fill="${acc}"/></svg>`;
+      }
+      if (id === "ballesta_taka") {
+        return `<svg viewBox="0 0 48 24"><path d="M8 14 H36 M28 4 Q38 14 28 22" fill="none" stroke="${col}" stroke-width="2.2"/><rect x="18" y="9" width="10" height="8" rx="2" fill="${acc}"/></svg>`;
+      }
+      if (id === "dragon_flamante") {
+        return `<svg viewBox="0 0 48 24"><path d="M4 15 L14 10 H36 L44 6 L40 15 H18 L8 19 Z" fill="${col}"/><circle cx="22" cy="12" r="2" fill="${acc}"/><circle cx="29" cy="12" r="2" fill="${acc}"/><circle cx="36" cy="11" r="2.2" fill="#fde047"/></svg>`;
+      }
+      if (id === "metralleta_osea") {
+        return `<svg viewBox="0 0 48 24"><path d="M6 12 L40 6 L34 15 L14 17 Z" fill="${col}"/><rect x="16" y="8" width="9" height="7" rx="1.5" fill="${acc}"/></svg>`;
+      }
+      if (id === "garras_runicas") {
+        return `<svg viewBox="0 0 48 24"><rect x="6" y="7" width="12" height="10" rx="3" fill="${col}"/><path d="M18 8 L42 5 M18 12 L44 12 M18 16 L41 19" stroke="${acc}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+      }
+      if (id === "martillo_tectonico") {
+        return `<svg viewBox="0 0 48 24"><rect x="8" y="10.5" width="24" height="3.2" rx="1" fill="${col}"/><rect x="28" y="4" width="12" height="16" rx="2.5" fill="${acc}" stroke="${col}" stroke-width="1.2"/></svg>`;
+      }
+      return `<svg viewBox="0 0 48 24"><path d="M5 14 L16 9 H42 V14 H16 Z" fill="${col}"/><circle cx="22" cy="11.5" r="3.4" fill="${acc}"/><path d="M42 9 L47 7 M42 11.5 L47 11.5 M42 14 L47 16" stroke="${acc}" stroke-width="1.6"/></svg>`;
+    }
+    return prevWepSVG ? prevWepSVG(idx, active, unlocked) : "";
+  };
+
+  // -------------------- MODELOS 3D PARA LAS VITRINAS DE LA TIENDA --------------------
+  function buildShopItem3DModel(item) {
+    const g = new THREE.Group();
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.72 });
+    const boneM = new THREE.MeshStandardMaterial({ color: 0xe7dfd1, roughness: 0.55, metalness: 0.12 });
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
+    const glowM = new THREE.MeshBasicMaterial({ color: item.colorHex });
+
+    if (item.id === "nick_pass") {
+      // Emblema oficial estructurado: escudo dorado + corona + estrella + marco doble
+      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.72, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.85 }));
+      shield.rotation.x = Math.PI / 2;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.08, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.9 }));
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), glowM);
+      core.position.z = 0.12;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 }));
+      bar.position.set(0, -0.58, 0.12);
+      g.add(shield, rim, core, bar);
+      return g;
+    }
+
+    if (item.id === "singlymortal") {
+      const redM = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45, metalness: 0.6 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.16), redM);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.09), darkM);
+      neck.position.y = 0.95;
+      const saw = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.9 }));
+      saw.rotation.x = Math.PI / 2;
+      saw.position.set(0.18, -0.35, -0.06);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xff3b1f }));
+      flame.position.set(-0.28, 0.32, 0.12);
+      g.add(body, neck, saw, flame);
+      g.userData.spinPart = saw;
+      g.userData.flamePart = flame;
+      return g;
+    }
+
+    if (item.id === "calvdyxh") {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.85, 8), woodM);
+      grip.position.set(-0.42, -0.38, 0);
+      grip.rotation.z = 0.24;
+      const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), boneM);
+      skull.scale.set(1.25, 0.95, 0.85);
+      const barrel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.26), boneM);
+      barrel.position.set(0.55, 0.18, 0);
+      const ember = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), glowM);
+      ember.position.set(1.14, 0.18, 0);
+      g.add(grip, skull, barrel, ember);
+      return g;
+    }
+
+    if (item.id === "ballesta_taka") {
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 0.22), woodM);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.56, 12), darkM);
+      drum.rotation.z = Math.PI / 2;
+      drum.position.set(0.15, 0.12, 0);
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 8, 18, Math.PI), darkM);
+      bow.rotation.x = Math.PI / 2;
+      bow.rotation.z = -Math.PI / 2;
+      bow.position.set(0.68, 0.08, 0);
+      g.add(stock, drum, bow);
+      return g;
+    }
+
+    if (item.id === "dragon_flamante") {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.36, 0.28), darkM);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.72, 6), darkM);
+      head.rotation.z = -Math.PI / 2;
+      head.position.set(1.22, 0.06, 0);
+      for (let i = -2; i <= 2; i++) {
+        const vent = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), glowM);
+        vent.position.set(i * 0.28 + 0.15, 0.02, 0.15);
+        g.add(vent);
+      }
+      g.add(body, head);
+      return g;
+    }
+
+    if (item.id === "metralleta_osea") {
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 2.0, 5), boneM);
+      blade.rotation.z = -Math.PI / 2;
+      blade.position.x = 0.25;
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.44, 12), darkM);
+      cyl.rotation.z = Math.PI / 2;
+      cyl.position.set(-0.35, 0.14, 0);
+      g.add(blade, cyl);
+      return g;
+    }
+
+    if (item.id === "garras_runicas") {
+      const gaunt = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.45), boneM);
+      gaunt.position.x = -0.38;
+      g.add(gaunt);
+      [-0.14, 0, 0.14].forEach(zOff => {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.065, 1.35, 6), glowM);
+        claw.rotation.z = -Math.PI / 2;
+        claw.position.set(0.55, 0, zOff);
+        g.add(claw);
+      });
+      return g;
+    }
+
+    if (item.id === "martillo_tectonico") {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.85, 10), woodM);
+      handle.position.y = -0.25;
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.25, 10), new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.9 }));
+      head.rotation.z = Math.PI / 2;
+      head.position.y = 0.58;
+      const lavaRing = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.05, 8, 14), glowM);
+      lavaRing.rotation.y = Math.PI / 2;
+      lavaRing.position.set(0, 0.58, 0);
+      g.add(handle, head, lavaRing);
+      return g;
+    }
+
+    // Canon Triple Rayo
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 0.24), darkM);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), glowM);
+    orb.position.set(-0.1, 0.05, 0);
+    [-0.12, 0, 0.12].forEach(yO => {
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), glowM);
+      tip.rotation.z = Math.PI / 2;
+      tip.position.set(1.15, yO, 0);
+      g.add(tip);
+    });
+    g.add(rail, orb);
+    return g;
+  }
+
+  // ==================== MOTOR DE TIENDA OFICIAL 3D CAMINABLE ====================
+  const shop = {
+    active: false,
+    pedestals: [],
+    exitPortal: null,
+    buyingLock: false,
+    channel: null,
+    friendPeers: new Map(),
+    sendAcc: 0
+  };
+
+  function clearShopChannel() {
+    const sb = getAuthClient();
+    if (shop.channel && sb) {
+      try { sb.removeChannel(shop.channel); } catch (_) {}
+    }
+    shop.channel = null;
+    shop.friendPeers.forEach(p => {
+      try { if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh); } catch (_) {}
+      try { if (p.labelEl && p.labelEl.parentNode) p.labelEl.parentNode.removeChild(p.labelEl); } catch (_) {}
+    });
+    shop.friendPeers.clear();
+  }
+
+  function connectShopFriendsChannel() {
+    clearShopChannel();
+    const sb = getAuthClient();
+    const myApodo = getAccountApodo();
+    if (!sb) return;
+    const ch = sb.channel("flako-official-shop-3d", {
+      config: { broadcast: { self: false }, presence: { key: getAccountUid() } }
+    });
+    ch.on("broadcast", { event: "shop_pos" }, ({ payload }) => {
+      if (!payload || !payload.uid || payload.uid === getAccountUid()) return;
+      // Solo renderizar en la Tienda a usuarios que sean AMIGOS aceptados
+      if (!isFriendApodo(payload.apodo)) return;
+      let peer = shop.friendPeers.get(payload.uid);
+      if (!peer) {
+        const mesh = E().createPlayerRig ? E().createPlayerRig(payload.gender === "female" ? "female" : "male") : new THREE.Group();
+        const wg = gWorld();
+        if (wg) wg.add(mesh);
+        const tag = document.createElement("div");
+        tag.className = "ally-world-tag";
+        tag.innerHTML = `<div class="ally-name">🤝 ${payload.apodo}</div>`;
+        const lbl = gLabels();
+        if (lbl) lbl.appendChild(tag);
+        peer = { uid: payload.uid, apodo: payload.apodo, mesh, labelEl: tag, tx: payload.x || 0, tz: payload.z || 8, tyaw: payload.yaw || 0, x: payload.x || 0, z: payload.z || 8, yaw: 0, lastSeen: performance.now() };
+        shop.friendPeers.set(payload.uid, peer);
+        gToast("🤝 Tu amigo " + payload.apodo + " está contigo en la Tienda Oficial", 2600);
+      }
+      peer.tx = Number(payload.x) || 0;
+      peer.tz = Number(payload.z) || 8;
+      peer.tyaw = Number(payload.yaw) || 0;
+      peer.lastSeen = performance.now();
+    });
+    ch.subscribe();
+    shop.channel = ch;
+  }
+
+  function enterShop3D() {
+    const st = gSt();
+    const wg = gWorld();
+    const lbl = gLabels();
+    if (!st || !wg) return;
+
+    shop.active = true;
+    shop.pedestals = [];
+    st.mode = "SHOP";
+    st.modalOpen = false;
+    st.arenaBound = 16;
+
+    // Limpiar mundo actual (Lobby)
+    while (wg.children.length) wg.remove(wg.children[0]);
+    if (lbl) lbl.innerHTML = "";
+    if (st.player) {
+      st.player.pos.set(0, 0, 10.5);
+      st.player.vel.set(0, 0, 0);
+      st.player.yaw = 0;
+      st.player.pitch = -0.06;
+    }
+
+    // Construir Galeria 3D de la Tienda Oficial
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 30),
+      new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.45, metalness: 0.35 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    wg.add(floor);
+
+    const grid = new THREE.GridHelper(32, 24, 0xfacc15, 0x1e293b);
+    grid.position.y = 0.02;
+    wg.add(grid);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.3 });
+    const backW = new THREE.Mesh(new THREE.BoxGeometry(34, 9, 0.8), wallMat); backW.position.set(0, 4.5, -14.5);
+    const frontW = new THREE.Mesh(new THREE.BoxGeometry(34, 9, 0.8), wallMat); frontW.position.set(0, 4.5, 14.5);
+    const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9, 30), wallMat); leftW.position.set(-16.5, 4.5, 0);
+    const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9, 30), wallMat); rightW.position.set(16.5, 4.5, 0);
+    wg.add(backW, frontW, leftW, rightW);
+
+    const amb = new THREE.PointLight(0xfef08a, 1.8, 36);
+    amb.position.set(0, 7.5, 0);
+    const sideL = new THREE.PointLight(0x38bdf8, 1.4, 28);
+    sideL.position.set(-10, 5.5, -4);
+    const sideR = new THREE.PointLight(0xf97316, 1.4, 28);
+    sideR.position.set(10, 5.5, -4);
+    wg.add(amb, sideL, sideR);
+
+    // Colocar los 9 pedestales (Centro: Pase de Nick; Izquierda y Derecha: 8 Armas)
+    const coords = [
+      [  0, -10.5], // 0: Pase de Cambio de Nick (altar central)
+      [-11,  -8.0], [-11,  -2.5], [-11,  3.0], [-11,  8.0],
+      [ 11,  -8.0], [ 11,  -2.5], [ 11,  3.0], [ 11,  8.0]
+    ];
+
+    const pedMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 });
+    SHOP_ITEMS.forEach((item, idx) => {
+      const [px, pz] = coords[idx] || [0, 0];
+      const pg = new THREE.Group();
+      pg.position.set(px, 0, pz);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.38, 0.95, 16), pedMat);
+      base.position.y = 0.475;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.20, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: item.colorHex }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.97;
+
+      const model = buildShopItem3DModel(item);
+      model.position.y = 2.05;
+      model.scale.setScalar(item.kind === "pass" ? 1.05 : 0.85);
+      pg.add(base, ring, model);
+      wg.add(pg);
+
+      const tagEl = document.createElement("div");
+      tagEl.className = "world-label";
+      tagEl.innerHTML = `<div class="lbl-name" style="color:${item.css}">${item.name}</div>`;
+      if (lbl) lbl.appendChild(tagEl);
+
+      shop.pedestals.push({ item, x: px, z: pz, model, ring, tagEl, phase: idx * 0.7 });
+    });
+
+    // Portal de salida de vuelta al Lobby detras del jugador
+    const exGroup = new THREE.Group();
+    exGroup.position.set(0, 0.05, 12.6);
+    const exRing = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.11, 8, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    exRing.rotation.x = Math.PI / 2;
+    exGroup.add(exRing);
+    wg.add(exGroup);
+    const exLbl = document.createElement("div");
+    exLbl.className = "world-label";
+    exLbl.innerHTML = `<div class="lbl-name" style="color:#7dd3fc">🏛️ VOLVER AL LOBBY</div>`;
+    if (lbl) lbl.appendChild(exLbl);
+    shop.exitPortal = { x: 0, z: 12.6, ring: exRing, tagEl: exLbl };
+
+    // UI de Tienda
+    const zt = document.getElementById("hud-zone-title");
+    if (zt) zt.textContent = "TIENDA OFICIAL";
+    const cs = document.getElementById("hud-combat-stats");
+    if (cs) cs.classList.add("hidden");
+    const wb = document.getElementById("hud-weapons-bar");
+    if (wb) wb.classList.add("hidden");
+    const tb = document.getElementById("flako-shop-topbar");
+    if (tb) tb.classList.remove("hidden");
+    writeBank(readBank());
+
+    // Desbloquear logro de Tienda Oficial al entrar por primera vez
+    if (window.__flakoUnlockAch) window.__flakoUnlockAch("tienda_oficial");
+    connectShopFriendsChannel();
+    gToast("🏪 Bienvenido a la Tienda Oficial. Acércate a cualquier arma para inspeccionar o comprar.", 3200);
+  }
+
+  function showShopAlert(msg, ok) {
+    const el = document.getElementById("shop-modal-alert");
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.className = "mx-4 mt-2.5 px-3 py-2 rounded-xl text-xs font-extrabold border " + (ok
+      ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-200"
+      : "bg-rose-500/20 border-rose-400/60 text-rose-200");
+    el.textContent = msg;
+  }
+
+  function executeSafePurchase(itemId, currency) {
+    if (shop.buyingLock) return;
+    shop.buyingLock = true;
+    try {
+      const item = SHOP_ITEMS.find(x => x.id === itemId);
+      if (!item) { showShopAlert("Artículo no encontrado.", false); return; }
+      if (item.unavailable) { showShopAlert("Este artículo está indisponible por ahora. Llegará en una próxima actualización.", false); return; }
+
+      const b = readBank();
+      if (!Array.isArray(b.ownedWeapons)) b.ownedWeapons = [];
+      if (b.ownedWeapons.includes(item.id)) {
+        showShopAlert("Ya posees " + item.name + ". Puedes equiparla ahora mismo.", true);
+        return;
+      }
+
+      const cost = currency === "gems" ? item.priceGems : item.priceCoins;
+      if (cost == null || cost < 0) {
+        showShopAlert("Esta forma de pago no aplica para " + item.name + ".", false);
+        return;
+      }
+
+      if (currency === "gems") {
+        if ((b.gems || 0) < cost) {
+          showShopAlert("Gemas insuficientes. Necesitas " + cost.toLocaleString() + " 💎 (tienes " + (b.gems || 0) + " 💎).", false);
+          return;
+        }
+        b.gems = Math.max(0, Math.floor((b.gems || 0) - cost));
+      } else {
+        if ((b.coins || 0) < cost) {
+          showShopAlert("Monedas insuficientes. Necesitas " + cost.toLocaleString() + " 🪙 (tienes " + (b.coins || 0) + " 🪙).", false);
+          return;
+        }
+        b.coins = Math.max(0, Math.floor((b.coins || 0) - cost));
+      }
+
+      b.ownedWeapons.push(item.id);
+      b.equippedShopWeapon = item.id;
+      writeBank(b);
+      syncBankAndSocialToCloud();
+      showShopAlert("✅ ¡Compra exitosa! " + item.name + " adquirida y equipada en tu ranura [6].", true);
+      gToast("✅ ¡Compraste y equipaste " + item.name + "!", 3000);
+      renderShopCatalogModal(null);
+    } catch (err) {
+      console.error("Error compra tienda:", err);
+      showShopAlert("No se pudo procesar la compra. Tu saldo no fue modificado.", false);
+    } finally {
+      shop.buyingLock = false;
+    }
+  }
+
+  function equipShopWeapon(itemId) {
+    const b = readBank();
+    if (!Array.isArray(b.ownedWeapons) || !b.ownedWeapons.includes(itemId)) return;
+    b.equippedShopWeapon = (b.equippedShopWeapon === itemId) ? null : itemId;
+    writeBank(b);
+    syncBankAndSocialToCloud();
+    const item = SHOP_ITEMS.find(x => x.id === itemId);
+    showShopAlert(
+      b.equippedShopWeapon
+        ? "⚔️ " + (item ? item.name : itemId) + " equipada para tus partidas en ranura [6]."
+        : "Arma desactivada de la ranura [6].",
+      true
+    );
+    renderShopCatalogModal(null);
+  }
+
+  function renderShopCatalogModal(focusItemId) {
+    const modal = document.getElementById("modal-flako-shop");
+    const body = document.getElementById("shop-modal-body");
+    const title = document.getElementById("shop-modal-title");
+    if (!modal || !body) return;
+
+    const b = readBank();
+    writeBank(b);
+    const items = focusItemId ? SHOP_ITEMS.filter(x => x.id === focusItemId) : SHOP_ITEMS;
+    if (title) title.textContent = focusItemId && items[0] ? items[0].name : "Catálogo Oficial de la Tienda";
+
+    body.innerHTML = "";
+    items.forEach(item => {
+      const owned = Array.isArray(b.ownedWeapons) && b.ownedWeapons.includes(item.id);
+      const equipped = b.equippedShopWeapon === item.id;
+
+      const card = document.createElement("div");
+      card.className = "p-3 rounded-2xl bg-slate-950/85 border flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+      card.style.borderColor = equipped ? "#34d399" : (item.unavailable ? "rgba(250,204,21,0.5)" : "rgba(71,85,105,0.65)");
+
+      const emblemHtml = item.kind === "pass"
+        ? `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/30 to-slate-900 border-2 border-amber-400 flex items-center justify-center shrink-0"><svg viewBox="0 0 32 32" class="w-8 h-8"><polygon points="16,2 28,8 26,22 16,30 6,22 4,8" fill="#0f172a" stroke="#facc15" stroke-width="2"/><polygon points="16,7 19,13 25,14 20,18 22,24 16,21 10,24 12,18 7,14 13,13" fill="#facc15"/></svg></div>`
+        : `<div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0 p-1.5">${window.FlakoWeaponSVG(5, true, true, { shopWeaponId: item.id, shopColor: item.css })}</div>`;
+
+      const left = document.createElement("div");
+      left.className = "flex items-start gap-3 min-w-0";
+      left.innerHTML = emblemHtml + `
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-extrabold text-sm text-white">${item.name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-slate-800" style="color:${item.css}">${item.tag}</span>
+            ${owned ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300">ADQUIRIDA</span>` : ""}
+          </div>
+          <p class="text-[11px] text-slate-300 mt-0.5">${item.desc}</p>
+          <div class="text-[10px] font-bold text-sky-300 mt-1">${item.stats}</div>
+        </div>`;
+
+      const right = document.createElement("div");
+      right.className = "flex sm:flex-col items-center sm:items-end gap-1.5 shrink-0";
+
+      if (item.unavailable) {
+        const bDis = document.createElement("button");
+        bDis.type = "button";
+        bDis.disabled = true;
+        bDis.className = "px-3 py-1.5 rounded-xl bg-slate-800 border border-amber-400/40 text-amber-200/80 text-[11px] font-extrabold cursor-not-allowed";
+        bDis.textContent = "🔒 INDISPONIBLE";
+        right.appendChild(bDis);
+      } else if (owned) {
+        const bEq = document.createElement("button");
+        bEq.type = "button";
+        bEq.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer " + (equipped
+          ? "bg-emerald-500 text-slate-950"
+          : "bg-sky-600 hover:bg-sky-500 text-white");
+        bEq.textContent = equipped ? "✓ Equipada [6]" : "Equipar [6]";
+        bEq.addEventListener("click", () => equipShopWeapon(item.id));
+        right.appendChild(bEq);
+      } else {
+        if (item.priceCoins != null) {
+          const bC = document.createElement("button");
+          bC.type = "button";
+          bC.className = "px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold cursor-pointer whitespace-nowrap";
+          bC.textContent = "Comprar " + item.priceCoins.toLocaleString() + " 🪙";
+          bC.addEventListener("click", () => executeSafePurchase(item.id, "coins"));
+          right.appendChild(bC);
+        }
+        if (item.priceGems != null) {
+          const bG = document.createElement("button");
+          bG.type = "button";
+          bG.className = "px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[11px] font-extrabold cursor-pointer whitespace-nowrap";
+          bG.textContent = "Comprar " + item.priceGems.toLocaleString() + " 💎";
+          bG.addEventListener("click", () => executeSafePurchase(item.id, "gems"));
+          right.appendChild(bG);
+        }
+      }
+
+      card.appendChild(left);
+      card.appendChild(right);
+      body.appendChild(card);
+    });
+
+    if (focusItemId) {
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 text-xs font-extrabold cursor-pointer";
+      allBtn.textContent = "Ver todo el catálogo de la Tienda";
+      allBtn.addEventListener("click", () => renderShopCatalogModal(null));
+      body.appendChild(allBtn);
+    }
+
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    const st = gSt();
+    if (st) st.modalOpen = true;
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+  }
+
+  function closeShopModal() {
+    const modal = document.getElementById("modal-flako-shop");
+    if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+    const al = document.getElementById("shop-modal-alert");
+    if (al) al.classList.add("hidden");
+    const st = gSt();
+    if (st) st.modalOpen = false;
+  }
+
+  function claimLevel5ShopGift() {
+    const lv = getGlobalLevel();
+    if (lv < 5) {
+      gToast("🔒 Alcanza el Nivel 5 Global para reclamar tu regalo de la Tienda.", 2800);
+      return;
+    }
+    const b = readBank();
+    if (b.shopBonusClaimed) {
+      gToast("✓ Ya reclamaste tus 1,000 monedas del desbloqueo de la Tienda.", 2400);
+      return;
+    }
+    b.shopBonusClaimed = true;
+    b.coins = Math.floor((b.coins || 0) + 1000);
+    writeBank(b);
+    if (window.__flakoUnlockAch) window.__flakoUnlockAch("tienda_oficial");
+    syncBankAndSocialToCloud();
+    updateSocialBadges();
+    gToast("🎉 ¡Logro Tienda Oficial desbloqueado! +1,000 🪙 añadidos a tu cuenta.", 3600);
+  }
+
+  window.FlakoShop = {
+    tryEnterShop: () => {
+      const lv = getGlobalLevel();
+      if (lv < 5) {
+        gToast("🔒 Tienda Oficial bloqueada: necesitas Nivel 5 Global (Actual: Nv." + lv + "). Al desbloquearla recibirás insignia + 1,000 🪙.", 3800);
+        return;
+      }
+      enterShop3D();
+    },
+    onEnterLobby: () => {
+      shop.active = false;
+      clearShopChannel();
+      const tb = document.getElementById("flako-shop-topbar");
+      if (tb) tb.classList.add("hidden");
+      closeShopModal();
+    },
+    tick: (dt, elapsed) => {
+      const st = gSt();
+      if (!shop.active || !st || st.mode !== "SHOP" || !st.player) return;
+
+      // Mantener jugador dentro de las paredes de la Tienda 3D
+      st.player.pos.x = Math.max(-15.0, Math.min(15.0, st.player.pos.x));
+      st.player.pos.z = Math.max(-13.0, Math.min(13.2, st.player.pos.z));
+
+      let nearAction = null;
+      const px = st.player.pos.x;
+      const pz = st.player.pos.z;
+
+      shop.pedestals.forEach(p => {
+        p.model.rotation.y += dt * 1.05;
+        p.model.position.y = 2.05 + Math.sin(elapsed * 2.4 + p.phase) * 0.12;
+        if (p.model.userData.spinPart) p.model.userData.spinPart.rotation.z += dt * 10;
+        if (p.model.userData.flamePart) p.model.userData.flamePart.scale.setScalar(0.9 + Math.sin(elapsed * 24) * 0.22);
+        if (E().projectLabel) E().projectLabel(new THREE.Vector3(p.x, 3.15, p.z), p.tagEl);
+
+        const d = Math.hypot(px - p.x, pz - p.z);
+        if (d < 3.2 && !nearAction) {
+          nearAction = { text: "Ver: " + p.item.name, fn: () => renderShopCatalogModal(p.item.id) };
+        }
+      });
+
+      if (shop.exitPortal) {
+        shop.exitPortal.ring.rotation.z += dt * 1.4;
+        if (E().projectLabel) E().projectLabel(new THREE.Vector3(shop.exitPortal.x, 1.9, shop.exitPortal.z), shop.exitPortal.tagEl);
+        if (Math.hypot(px - shop.exitPortal.x, pz - shop.exitPortal.z) < 2.6 && !nearAction) {
+          nearAction = { text: "Volver al Lobby", fn: () => { if (E().buildLobby) E().buildLobby(); } };
+        }
+      }
+
+      if (E().setInteractPrompt) {
+        if (nearAction) E().setInteractPrompt(nearAction.text, nearAction.fn);
+        else E().setInteractPrompt(null, null);
+      }
+
+      // Sincronizar amigos caminando en la misma Tienda
+      shop.sendAcc += dt;
+      if (shop.channel && shop.sendAcc >= 0.12) {
+        shop.sendAcc = 0;
+        try {
+          shop.channel.send({
+            type: "broadcast",
+            event: "shop_pos",
+            payload: {
+              uid: getAccountUid(),
+              apodo: getAccountApodo(),
+              gender: (window.FlakoAvatar && window.FlakoAvatar.get) ? window.FlakoAvatar.get() : "male",
+              x: Number(px.toFixed(2)),
+              z: Number(pz.toFixed(2)),
+              yaw: Number((st.player.yaw || 0).toFixed(2))
+            }
+          });
+        } catch (_) {}
+      }
+
+      const now = performance.now();
+      const cam = gCam();
+      shop.friendPeers.forEach((fp, uid) => {
+        if (now - fp.lastSeen > 12000) {
+          try { if (fp.mesh.parent) fp.mesh.parent.remove(fp.mesh); } catch (_) {}
+          try { if (fp.labelEl.parentNode) fp.labelEl.parentNode.removeChild(fp.labelEl); } catch (_) {}
+          shop.friendPeers.delete(uid);
+          return;
+        }
+        fp.x += (fp.tx - fp.x) * Math.min(1, dt * 10);
+        fp.z += (fp.tz - fp.z) * Math.min(1, dt * 10);
+        fp.mesh.position.set(fp.x, 0, fp.z);
+        fp.mesh.rotation.y = fp.tyaw + Math.PI;
+        if (cam && fp.labelEl) {
+          const pr = new THREE.Vector3(fp.x, 2.55, fp.z).project(cam);
+          if (pr.z > -1 && pr.z < 1) {
+            fp.labelEl.style.display = "";
+            fp.labelEl.style.left = ((pr.x * 0.5 + 0.5) * window.innerWidth) + "px";
+            fp.labelEl.style.top = ((-pr.y * 0.5 + 0.5) * window.innerHeight) + "px";
+          } else {
+            fp.labelEl.style.display = "none";
+          }
+        }
+      });
+    }
+  };
+
+  // ==================== MOTOR DE COMBATE PARA LAS 8 ARMAS DE LA TIENDA ====================
+  const combat = {
+    activeWepId: null,
+    fuelSec: 80,
+    magAmmo: 0,
+    magSize: 0,
+    reserveMags: 0,
+    reloadTimer: 0,
+    clawCharges: 10,
+    beamActiveTimer: 0,
+    beamCooldown: 0,
+    beamMeshes: [],
+    projectiles: [],
+    rocks: []
+  };
+
+  function clearShopCombatEffects() {
+    const wg = gWorld();
+    combat.projectiles.forEach(p => { try { if (wg) wg.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); } catch (_) {} });
+    combat.projectiles = [];
+    combat.rocks.forEach(r => { try { if (wg) wg.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); } catch (_) {} });
+    combat.rocks = [];
+    combat.beamMeshes.forEach(b => { try { if (wg) wg.remove(b); b.geometry.dispose(); b.material.dispose(); } catch (_) {} });
+    combat.beamMeshes = [];
+    combat.beamActiveTimer = 0;
+  }
+
+  function updateSpecialMobileBtn() {
+    const btn = document.getElementById("btn-flako-special-wep");
+    const ico = document.getElementById("sp-wep-ico");
+    const cnt = document.getElementById("sp-wep-cnt");
+    if (!btn) return;
+    const st = gSt();
+    const weps = E().getWeapons ? E().getWeapons() : null;
+    const curW = (st && weps && st.player) ? weps[st.player.activeWeaponIdx] : null;
+    const showClaws = !!(st && st.mode === "PLAYING" && curW && curW.shopWeaponId === "garras_runicas");
+    const showHammer = !!(st && st.mode === "PLAYING" && curW && curW.shopWeaponId === "martillo_tectonico");
+    btn.classList.toggle("hidden", !(showClaws || showHammer));
+    if (showClaws) {
+      if (ico) ico.textContent = "🐾";
+      if (cnt) cnt.textContent = String(combat.clawCharges);
+    } else if (showHammer) {
+      if (ico) ico.textContent = "🪨";
+      if (cnt) cnt.textContent = "∞";
+    }
+  }
+
+  function spawnShopProjectile(origin, dir, speed, colorHex, radius, damage, opts) {
+    const wg = gWorld();
+    if (!wg) return;
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 8, 8),
+      new THREE.MeshBasicMaterial({ color: colorHex })
+    );
+    mesh.position.copy(origin);
+    wg.add(mesh);
+    combat.projectiles.push(Object.assign({
+      mesh,
+      vel: dir.clone().multiplyScalar(speed),
+      damage,
+      age: 0,
+      maxAge: 2.2
+    }, opts || {}));
+  }
+
+  function launchRuneClaws() {
+    const st = gSt();
+    const cam = gCam();
+    if (!st || !cam || st.mode !== "PLAYING") return;
+    if (combat.clawCharges <= 0) {
+      gToast("🐾 Sin recargas de garras lanzables (usa ataque cuerpo a cuerpo).", 1800);
+      return;
+    }
+    combat.clawCharges -= 1;
+    const fwd = new THREE.Vector3();
+    cam.getWorldDirection(fwd);
+    const base = new THREE.Vector3(st.player.pos.x, st.player.pos.y + 1.45, st.player.pos.z).addScaledVector(fwd, 0.9);
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    [-0.22, 0, 0.22].forEach(off => {
+      const d = fwd.clone().addScaledVector(right, off * 0.18).normalize();
+      spawnShopProjectile(base.clone().addScaledVector(right, off), d, 38, 0x38bdf8, 0.14, 26, { knock: 1.2, isTaka: true });
+    });
+    if (E().playWeapon) E().playWeapon("rifle");
+    updateSpecialMobileBtn();
+    if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+  }
+
+  function launchTectonicRock() {
+    const st = gSt();
+    const cam = gCam();
+    const wg = gWorld();
+    if (!st || !cam || !wg || st.mode !== "PLAYING") return;
+    const fwd = new THREE.Vector3();
+    cam.getWorldDirection(fwd);
+    const startP = new THREE.Vector3(st.player.pos.x, st.player.pos.y + 0.55, st.player.pos.z).addScaledVector(fwd, 1.8);
+
+    const rockMesh = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.62, 0),
+      new THREE.MeshStandardMaterial({ color: 0x57534e, emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.85 })
+    );
+    rockMesh.position.copy(startP);
+    wg.add(rockMesh);
+
+    // Rayo elevador visible brevemente
+    const rayGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(st.player.pos.x, st.player.pos.y + 1.35, st.player.pos.z),
+      startP.clone().add(new THREE.Vector3(0, 1.2, 0))
+    ]);
+    const rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xf59e0b }));
+    wg.add(rayLine);
+    setTimeout(() => { try { wg.remove(rayLine); rayGeo.dispose(); rayLine.material.dispose(); } catch (_) {} }, 220);
+
+    combat.rocks.push({
+      mesh: rockMesh,
+      phase: "lift",
+      timer: 0.24,
+      dir: fwd.clone(),
+      vel: new THREE.Vector3(0, 6.5, 0),
+      damage: 78
+    });
+    st.cameraShake = Math.max(st.cameraShake || 0, 0.28);
+    if (E().playWeapon) E().playWeapon("shotgun");
+  }
+
+  window.FlakoShopCombat = {
+    prepareMatchWeapon: () => {
+      clearShopCombatEffects();
+      const weps = E().getWeapons ? E().getWeapons() : null;
+      if (!weps) return;
+      while (weps.length > 5) weps.pop();
+
+      const b = readBank();
+      const eqId = b.equippedShopWeapon;
+      combat.activeWepId = null;
+      if (!eqId || !Array.isArray(b.ownedWeapons) || !b.ownedWeapons.includes(eqId)) {
+        updateSpecialMobileBtn();
+        return;
+      }
+
+      const item = SHOP_ITEMS.find(x => x.id === eqId);
+      if (!item || item.kind !== "weapon") return;
+      combat.activeWepId = eqId;
+      combat.reloadTimer = 0;
+      combat.beamActiveTimer = 0;
+      combat.beamCooldown = 0;
+
+      const cfg = {
+        singlymortal:       { dmg: 22, cd: 0.14, range: 3.4, melee: true,  fuel: 80 },
+        calvdyxh:           { dmg: 32, cd: 0.11, range: 60,  melee: false, mag: 15, mags: 6 },
+        ballesta_taka:      { dmg: 34, cd: 0.16, range: 65,  melee: false, mag: 10, mags: Math.floor(5 + Math.random() * 5) },
+        dragon_flamante:    { dmg: 44, cd: 0.22, range: 65,  melee: false, mag: 24, mags: 3 },
+        metralleta_osea:    { dmg: 16, cd: 0.085, range: 55, melee: false, mag: 40, mags: 10 },
+        garras_runicas:     { dmg: 38, cd: 0.26, range: 3.5, melee: true,  claws: 10 },
+        martillo_tectonico: { dmg: 68, cd: 0.62, range: 3.9, melee: true },
+        triple_rayo:        { dmg: 24, cd: 0.45, range: 48,  melee: false, mag: 1, mags: 3 }
+      }[eqId];
+
+      combat.fuelSec = cfg.fuel || 0;
+      combat.magSize = cfg.mag || 0;
+      combat.magAmmo = cfg.mag || 0;
+      combat.reserveMags = Math.max(0, (cfg.mags || 1) - 1);
+      combat.clawCharges = cfg.claws || 0;
+
+      weps.push({
+        id: eqId,
+        shopWeaponId: eqId,
+        shopColor: item.css,
+        isTaka: true,
+        key: "6",
+        name: item.name,
+        damage: cfg.dmg,
+        cooldown: cfg.cd,
+        range: cfg.range,
+        melee: !!cfg.melee,
+        unlocked: true,
+        ammo: cfg.mag ? (cfg.mag * (cfg.mags || 1)) : 999
+      });
+      if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+      updateSpecialMobileBtn();
+    },
+
+    getSlotBadge: (w) => {
+      const id = w.shopWeaponId;
+      if (id === "singlymortal") return Math.ceil(combat.fuelSec) + "s";
+      if (id === "garras_runicas") return "🐾" + combat.clawCharges;
+      if (id === "martillo_tectonico") return "🪨∞";
+      if (id === "triple_rayo") {
+        if (combat.beamActiveTimer > 0) return "⚡" + combat.beamActiveTimer.toFixed(1) + "s";
+        if (combat.beamCooldown > 0) return "⏳" + Math.ceil(combat.beamCooldown) + "s";
+        return String(combat.magAmmo + combat.reserveMags);
+      }
+      if (combat.reloadTimer > 0) return "↻";
+      return combat.magAmmo + "/" + combat.reserveMags;
+    },
+
+    fireShopWeapon: (w) => {
+      const st = gSt();
+      const cam = gCam();
+      if (!st || !cam || !w.shopWeaponId) return false;
+      const id = w.shopWeaponId;
+      const fwd = new THREE.Vector3();
+      cam.getWorldDirection(fwd);
+      const muzzle = new THREE.Vector3(st.player.pos.x, st.player.pos.y + 1.48, st.player.pos.z).addScaledVector(fwd, 0.85);
+
+      if (combat.reloadTimer > 0) return true;
+
+      // 1. SINGLYMORTAL (80s gasolina + sierra rapida + flama roja)
+      if (id === "singlymortal") {
+        if (combat.fuelSec <= 0) {
+          gToast("⛽ Singlymortal sin combustible (80s agotados en esta partida).", 1800);
+          return true;
+        }
+        combat.fuelSec = Math.max(0, combat.fuelSec - w.cooldown);
+        st.player.fireTimer = w.cooldown;
+        st.player.knifeSlashAnim = 0.22;
+        if (E().playWeapon) E().playWeapon("knife");
+        st.monsters.forEach(m => {
+          if (!m.alive || !m.activeTurn) return;
+          const toM = new THREE.Vector3().subVectors(m.pos, st.player.pos);
+          if (toM.length() <= w.range + (m.boss ? 1.2 : 0.6)) {
+            toM.y = 0; toM.normalize();
+            if (E().damageMonster) E().damageMonster(m, w.damage, toM.multiplyScalar(0.35), { isLocal: true, isTaka: true });
+          }
+        });
+        // Chispa de flama roja
+        spawnShopProjectile(muzzle, fwd, 12, 0xff3b1f, 0.14, 0, { maxAge: 0.14 });
+        if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+        return true;
+      }
+
+      // 2. GARRAS RUNICAS (Melee rapido; [G] dispara garras)
+      if (id === "garras_runicas") {
+        st.player.fireTimer = w.cooldown;
+        st.player.knifeSlashAnim = 0.25;
+        if (E().playWeapon) E().playWeapon("knife");
+        st.monsters.forEach(m => {
+          if (!m.alive || !m.activeTurn) return;
+          const toM = new THREE.Vector3().subVectors(m.pos, st.player.pos);
+          if (toM.length() <= w.range + (m.boss ? 1.2 : 0.6)) {
+            toM.y = 0; toM.normalize();
+            if (E().damageMonster) E().damageMonster(m, w.damage, toM.multiplyScalar(0.9), { isLocal: true, isTaka: true });
+          }
+        });
+        return true;
+      }
+
+      // 3. MARTILLO TECTONICO (De cerca: martillazo brutal; lejos: levanta y lanza roca)
+      if (id === "martillo_tectonico") {
+        st.player.fireTimer = w.cooldown;
+        st.player.knifeSlashAnim = 0.32;
+        let hitClose = false;
+        st.monsters.forEach(m => {
+          if (!m.alive || !m.activeTurn) return;
+          const toM = new THREE.Vector3().subVectors(m.pos, st.player.pos);
+          if (toM.length() <= w.range + (m.boss ? 1.3 : 0.7)) {
+            hitClose = true;
+            toM.y = 0; toM.normalize();
+            if (E().damageMonster) E().damageMonster(m, w.damage, toM.multiplyScalar(2.6), { isLocal: true, isTaka: true });
+          }
+        });
+        if (hitClose) {
+          st.cameraShake = Math.max(st.cameraShake || 0, 0.35);
+          if (E().playWeapon) E().playWeapon("shotgun");
+        } else {
+          launchTectonicRock();
+        }
+        return true;
+      }
+
+      // 4. CANON TRIPLE RAYO (3 rayos continuos 4.5s + empuje + 15s enfriamiento + 3 cartuchos)
+      if (id === "triple_rayo") {
+        if (combat.beamActiveTimer > 0) return true;
+        if (combat.beamCooldown > 0) {
+          gToast("⏳ Enfriando Cañón Triple Rayo (" + Math.ceil(combat.beamCooldown) + "s)...", 1400);
+          return true;
+        }
+        if (combat.magAmmo <= 0) {
+          gToast("⚡ Sin cartuchos del Cañón Triple Rayo (3 únicos por partida).", 1800);
+          return true;
+        }
+        combat.magAmmo -= 1;
+        if (combat.magAmmo === 0 && combat.reserveMags > 0) {
+          combat.reserveMags -= 1;
+          combat.magAmmo = 1;
+        }
+        combat.beamActiveTimer = 4.5;
+        st.player.fireTimer = 0.5;
+        if (E().playWeapon) E().playWeapon("plasma");
+        if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+        return true;
+      }
+
+      // 5. ARMAS DE PROYECTILES CON CARTUCHOS (Calvdyxh, Ballesta Metralleta, Dragon Flamante, Metralleta Osea)
+      if (combat.magAmmo <= 0) {
+        if (combat.reserveMags > 0) {
+          combat.reloadTimer = (id === "calvdyxh") ? 1.45 : 1.15;
+          combat.reserveMags -= 1;
+          combat.magAmmo = combat.magSize;
+          gToast(id === "calvdyxh" ? "💀 Recargando cargador esqueleto..." : "↻ Recargando cartucho...", 1200);
+          if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+        } else {
+          gToast("Sin munición en " + w.name + " — cambia de arma.", 1600);
+        }
+        return true;
+      }
+
+      combat.magAmmo -= 1;
+      st.player.fireTimer = w.cooldown;
+      st.player.recoil = (id === "dragon_flamante") ? 0.24 : 0.12;
+      if (id === "dragon_flamante") st.cameraShake = Math.max(st.cameraShake || 0, 0.26);
+      if (E().playWeapon) E().playWeapon(id === "dragon_flamante" ? "shotgun" : "rifle");
+
+      const projCfg = {
+        calvdyxh:        { spd: 58, col: 0xff5500, rad: 0.16, knock: 0.9, splash: 0 },
+        ballesta_taka:   { spd: 64, col: 0xe2e8f0, rad: 0.12, knock: 0.8, splash: 0 },
+        dragon_flamante: { spd: 48, col: 0xf97316, rad: 0.26, knock: 2.2, splash: 5.5 },
+        metralleta_osea: { spd: 62, col: 0xfef9c3, rad: 0.11, knock: 0.4, splash: 0 }
+      }[id] || { spd: 55, col: 0x38bdf8, rad: 0.14, knock: 0.6, splash: 0 };
+
+      spawnShopProjectile(muzzle, fwd, projCfg.spd, projCfg.col, projCfg.rad, w.damage, {
+        knock: projCfg.knock,
+        splash: projCfg.splash,
+        isExplosive: projCfg.splash > 0,
+        isTaka: true
+      });
+
+      if (combat.magAmmo === 0 && combat.reserveMags > 0) {
+        combat.reloadTimer = (id === "calvdyxh") ? 1.45 : 1.15;
+        combat.reserveMags -= 1;
+        combat.magAmmo = combat.magSize;
+        gToast(id === "calvdyxh" ? "💀 Recargando cargador esqueleto..." : "↻ Recargando...", 1100);
+      }
+      if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+      return true;
+    },
+
+    triggerSpecialKeyG: () => {
+      const st = gSt();
+      const weps = E().getWeapons ? E().getWeapons() : null;
+      const curW = (st && weps && st.player) ? weps[st.player.activeWeaponIdx] : null;
+      if (!curW) return false;
+      if (curW.shopWeaponId === "garras_runicas") { launchRuneClaws(); return true; }
+      if (curW.shopWeaponId === "martillo_tectonico") { launchTectonicRock(); return true; }
+      return false;
+    },
+
+    tick: (dt, elapsed) => {
+      const st = gSt();
+      const wg = gWorld();
+      const cam = gCam();
+      if (!st || !wg) return;
+
+      updateSpecialMobileBtn();
+      if (combat.reloadTimer > 0) {
+        combat.reloadTimer = Math.max(0, combat.reloadTimer - dt);
+        if (combat.reloadTimer === 0 && E().renderWeaponsHUD) E().renderWeaponsHUD();
+      }
+      if (combat.beamCooldown > 0) {
+        const prev = Math.ceil(combat.beamCooldown);
+        combat.beamCooldown = Math.max(0, combat.beamCooldown - dt);
+        if (Math.ceil(combat.beamCooldown) !== prev && E().renderWeaponsHUD) E().renderWeaponsHUD();
+      }
+
+      // Actualizar proyectiles de armas de tienda
+      for (let i = combat.projectiles.length - 1; i >= 0; i--) {
+        const pr = combat.projectiles[i];
+        pr.age += dt;
+        pr.mesh.position.addScaledVector(pr.vel, dt);
+        let hit = pr.age >= pr.maxAge;
+
+        if (!hit && pr.damage > 0 && Array.isArray(st.monsters)) {
+          for (let j = 0; j < st.monsters.length; j++) {
+            const m = st.monsters[j];
+            if (!m || !m.alive || !m.activeTurn) continue;
+            const dXZ = Math.hypot(pr.mesh.position.x - m.pos.x, pr.mesh.position.z - m.pos.z);
+            const dY = Math.abs(pr.mesh.position.y - (m.pos.y + m.height * 0.5));
+            if (dXZ < (m.boss ? 2.1 : 1.5) && dY < m.height * 0.65) {
+              hit = true;
+              const kDir = pr.vel.clone().setY(0).normalize().multiplyScalar(pr.knock || 0.6);
+              if (E().damageMonster) E().damageMonster(m, pr.damage, kDir, { isLocal: true, isTaka: true, explosive: !!pr.isExplosive });
+              break;
+            }
+          }
+        }
+
+        if (hit && pr.splash > 0) {
+          if (E().spawnExplosion) E().spawnExplosion(pr.mesh.position.clone(), 0xf97316, 4.8);
+          st.cameraShake = Math.max(st.cameraShake || 0, 0.30);
+          if (Array.isArray(st.monsters)) {
+            st.monsters.forEach(m => {
+              if (!m || !m.alive || !m.activeTurn) return;
+              const d = Math.hypot(m.pos.x - pr.mesh.position.x, m.pos.z - pr.mesh.position.z);
+              if (d < pr.splash) {
+                const dir = new THREE.Vector3(m.pos.x - pr.mesh.position.x, 0, m.pos.z - pr.mesh.position.z).normalize();
+                if (E().damageMonster) E().damageMonster(m, Math.round(pr.damage * 0.55), dir.multiplyScalar(1.8), { isLocal: true, isTaka: true, explosive: true });
+              }
+            });
+          }
+        }
+
+        if (hit) {
+          try { wg.remove(pr.mesh); pr.mesh.geometry.dispose(); pr.mesh.material.dispose(); } catch (_) {}
+          combat.projectiles.splice(i, 1);
+        }
+      }
+
+      // Actualizar rocas lanzadas por Martillo Tectonico
+      for (let i = combat.rocks.length - 1; i >= 0; i--) {
+        const rk = combat.rocks[i];
+        rk.mesh.rotation.x += dt * 7;
+        rk.mesh.rotation.z += dt * 5;
+        if (rk.phase === "lift") {
+          rk.timer -= dt;
+          rk.mesh.position.y += 4.2 * dt;
+          if (rk.timer <= 0) {
+            rk.phase = "fly";
+            rk.timer = 1.6;
+            rk.vel.copy(rk.dir).multiplyScalar(36);
+          }
+        } else {
+          rk.timer -= dt;
+          rk.vel.y -= 9.5 * dt;
+          rk.mesh.position.addScaledVector(rk.vel, dt);
+          let impact = rk.timer <= 0 || rk.mesh.position.y <= 0.45;
+          if (Array.isArray(st.monsters)) {
+            for (let j = 0; j < st.monsters.length; j++) {
+              const m = st.monsters[j];
+              if (!m || !m.alive || !m.activeTurn) continue;
+              if (Math.hypot(rk.mesh.position.x - m.pos.x, rk.mesh.position.z - m.pos.z) < (m.boss ? 2.5 : 1.9)) {
+                impact = true;
+                const push = rk.dir.clone().setY(0).normalize().multiplyScalar(3.4);
+                if (E().damageMonster) E().damageMonster(m, rk.damage, push, { isLocal: true, isTaka: true, explosive: true });
+                break;
+              }
+            }
+          }
+          if (impact) {
+            if (E().spawnExplosion) E().spawnExplosion(rk.mesh.position.clone(), 0xd97706, 4.5);
+            st.cameraShake = Math.max(st.cameraShake || 0, 0.34);
+            try { wg.remove(rk.mesh); rk.mesh.geometry.dispose(); rk.mesh.material.dispose(); } catch (_) {}
+            combat.rocks.splice(i, 1);
+          }
+        }
+      }
+
+      // Actualizar 3 Rayos Continuos del Canon Triple Rayo (activos 4.5s + empuje + 15s enfriamiento)
+      if (combat.beamActiveTimer > 0 && cam && st.mode === "PLAYING") {
+        combat.beamActiveTimer = Math.max(0, combat.beamActiveTimer - dt);
+        const fwd = new THREE.Vector3();
+        cam.getWorldDirection(fwd);
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        const origin = new THREE.Vector3(st.player.pos.x, st.player.pos.y + 1.48, st.player.pos.z).addScaledVector(fwd, 0.9);
+
+        if (combat.beamMeshes.length === 0) {
+          [-0.26, 0, 0.26].forEach((off, idx) => {
+            const mat = new THREE.MeshBasicMaterial({ color: idx === 1 ? 0xe879f9 : 0x9333ea, transparent: true, opacity: 0.85 });
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 24, 8), mat);
+            wg.add(cyl);
+            combat.beamMeshes.push(cyl);
+          });
+        }
+
+        const upV = new THREE.Vector3(0, 1, 0);
+        const q = new THREE.Quaternion().setFromUnitVectors(upV, fwd.clone().normalize());
+        [-0.28, 0, 0.28].forEach((off, idx) => {
+          const bMesh = combat.beamMeshes[idx];
+          if (!bMesh) return;
+          const start = origin.clone().addScaledVector(right, off);
+          bMesh.position.copy(start).addScaledVector(fwd, 12);
+          bMesh.quaternion.copy(q);
+          bMesh.scale.x = 0.85 + Math.sin(elapsed * 30 + idx) * 0.25;
+          bMesh.scale.z = bMesh.scale.x;
+        });
+
+        // Dano continuo + empuje fisico a mobs dentro del haz de 3 rayos
+        if (Array.isArray(st.monsters)) {
+          st.monsters.forEach(m => {
+            if (!m || !m.alive || !m.activeTurn) return;
+            const toM = new THREE.Vector3().subVectors(m.pos, st.player.pos);
+            const dist = toM.length();
+            if (dist < 25) {
+              const dirFlat = toM.clone().setY(0).normalize();
+              const fwdFlat = fwd.clone().setY(0).normalize();
+              if (dirFlat.dot(fwdFlat) > 0.86) {
+                m.pos.x += fwdFlat.x * 7.5 * dt;
+                m.pos.z += fwdFlat.z * 7.5 * dt;
+                if (Math.random() < dt * 8 && E().damageMonster) {
+                  E().damageMonster(m, 14, fwdFlat.clone().multiplyScalar(0.4), { isLocal: true, isTaka: true });
+                }
+              }
+            }
+          });
+        }
+
+        if (combat.beamActiveTimer <= 0) {
+          combat.beamMeshes.forEach(b => { try { wg.remove(b); b.geometry.dispose(); b.material.dispose(); } catch (_) {} });
+          combat.beamMeshes = [];
+          combat.beamCooldown = 15;
+          gToast("⏳ Cañón Triple Rayo en enfriamiento (15s).", 2000);
+          if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+        }
+      }
+    }
+  };
+
+  // ==================== SISTEMA DE AMISTADES Y MENSAJES (mssg) ====================
+  function readSocial() {
+    try {
+      const raw = localStorage.getItem(SOCIAL_KEY);
+      const s = raw ? JSON.parse(raw) : {};
+      return Object.assign({ friends: [], requests: [], dms: {}, groupLog: [], unreadMssg: 0 }, s);
+    } catch (_) {
+      return { friends: [], requests: [], dms: {}, groupLog: [], unreadMssg: 0 };
+    }
+  }
+  function writeSocial(s) {
+    try { localStorage.setItem(SOCIAL_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+  function isFriendApodo(apodo) {
+    if (!apodo) return false;
+    const low = String(apodo).trim().toLowerCase();
+    return readSocial().friends.some(f => String(f.apodo || "").toLowerCase() === low);
+  }
+
+  let socialChannel = null;
+  let pendingReqPopup = null;
+  let currentFriendTab = "friends";
+  let currentMssgTab = "dm";
+  let selectedDmFriend = null;
+
+  function updateSocialBadges() {
+    const soc = readSocial();
+    const bFr = document.getElementById("badge-friend-reqs");
+    if (bFr) {
+      bFr.textContent = String(soc.requests.length);
+      bFr.classList.toggle("hidden", soc.requests.length === 0);
+    }
+    const bMsg = document.getElementById("badge-unread-mssg");
+    if (bMsg) {
+      bMsg.textContent = String(soc.unreadMssg || 0);
+      bMsg.classList.toggle("hidden", !(soc.unreadMssg > 0));
+    }
+    const giftBtn = document.getElementById("btn-claim-shop-gift");
+    if (giftBtn) {
+      const b = readBank();
+      const canClaim = getGlobalLevel() >= 5 && !b.shopBonusClaimed;
+      giftBtn.classList.toggle("hidden", !canClaim);
+    }
+  }
+
+  function showQuickFriendPopup(reqObj) {
+    pendingReqPopup = reqObj;
+    const box = document.getElementById("flako-friend-req-toast");
+    const msg = document.getElementById("fr-toast-msg");
+    if (!box || !msg) return;
+    msg.textContent = reqObj.apodo + " te envió una solicitud de amistad.";
+    box.classList.remove("hidden");
+  }
+
+  function sendFriendRequestTo(targetApodo, targetUid) {
+    const clean = String(targetApodo || "").trim();
+    const myApodo = getAccountApodo();
+    if (!clean || clean.toLowerCase() === myApodo.toLowerCase()) {
+      gToast("No puedes agregarte a ti mismo.", 2000);
+      return;
+    }
+    if (isFriendApodo(clean)) {
+      gToast("🤝 " + clean + " ya está en tu lista de amigos.", 2000);
+      return;
+    }
+    if (socialChannel) {
+      try {
+        socialChannel.send({
+          type: "broadcast",
+          event: "friend_req",
+          payload: { fromUid: getAccountUid(), fromApodo: myApodo, toApodo: clean, toUid: targetUid || null }
+        });
+      } catch (_) {}
+    }
+    gToast("🤝 Solicitud de amistad enviada a " + clean + ".", 2400);
+  }
+
+  function acceptFriendRequest(fromApodo, fromUid) {
+    const soc = readSocial();
+    soc.requests = soc.requests.filter(r => r.apodo.toLowerCase() !== fromApodo.toLowerCase());
+    if (!soc.friends.some(f => f.apodo.toLowerCase() === fromApodo.toLowerCase())) {
+      soc.friends.push({ apodo: fromApodo, uid: fromUid || null, since: Date.now() });
+    }
+    writeSocial(soc);
+    updateSocialBadges();
+    syncBankAndSocialToCloud();
+    if (socialChannel) {
+      try {
+        socialChannel.send({
+          type: "broadcast",
+          event: "friend_accept",
+          payload: { fromUid: getAccountUid(), fromApodo: getAccountApodo(), toApodo: fromApodo }
+        });
+      } catch (_) {}
+    }
+    gToast("🎉 Ahora tú y " + fromApodo + " son amigos.", 2600);
+  }
+
+  function sendPoliteDM(toApodo, text) {
+    const soc = readSocial();
+    if (!soc.dms[toApodo]) soc.dms[toApodo] = [];
+    soc.dms[toApodo].push({ from: getAccountApodo(), text, ts: Date.now() });
+    if (soc.dms[toApodo].length > 30) soc.dms[toApodo].shift();
+    writeSocial(soc);
+    if (socialChannel) {
+      try {
+        socialChannel.send({
+          type: "broadcast",
+          event: "polite_dm",
+          payload: { fromApodo: getAccountApodo(), toApodo, text }
+        });
+      } catch (_) {}
+    }
+    renderMssgModal();
+  }
+
+  function sendPoliteGroupMsg(text) {
+    const soc = readSocial();
+    soc.groupLog.push({ from: getAccountApodo(), text, ts: Date.now() });
+    if (soc.groupLog.length > 40) soc.groupLog.shift();
+    writeSocial(soc);
+    if (socialChannel) {
+      try {
+        socialChannel.send({
+          type: "broadcast",
+          event: "polite_group",
+          payload: { fromApodo: getAccountApodo(), text }
+        });
+      } catch (_) {}
+    }
+    renderMssgModal();
+  }
+
+  function connectSocialHub() {
+    if (socialChannel) return;
+    const sb = getAuthClient();
+    if (!sb) { setTimeout(connectSocialHub, 1500); return; }
+    const ch = sb.channel("flako-social-hub-v1", {
+      config: { broadcast: { self: false } }
+    });
+    ch.on("broadcast", { event: "friend_req" }, ({ payload }) => {
+      if (!payload || !payload.toApodo || !payload.fromApodo) return;
+      if (payload.toApodo.toLowerCase() !== getAccountApodo().toLowerCase()) return;
+      if (isFriendApodo(payload.fromApodo)) return;
+      const soc = readSocial();
+      if (!soc.requests.some(r => r.apodo.toLowerCase() === payload.fromApodo.toLowerCase())) {
+        soc.requests.push({ apodo: payload.fromApodo, uid: payload.fromUid || null, ts: Date.now() });
+        writeSocial(soc);
+        updateSocialBadges();
+        syncBankAndSocialToCloud();
+      }
+      showQuickFriendPopup({ apodo: payload.fromApodo, uid: payload.fromUid || null });
+    });
+    ch.on("broadcast", { event: "friend_accept" }, ({ payload }) => {
+      if (!payload || !payload.toApodo || !payload.fromApodo) return;
+      if (payload.toApodo.toLowerCase() !== getAccountApodo().toLowerCase()) return;
+      const soc = readSocial();
+      if (!soc.friends.some(f => f.apodo.toLowerCase() === payload.fromApodo.toLowerCase())) {
+        soc.friends.push({ apodo: payload.fromApodo, uid: payload.fromUid || null, since: Date.now() });
+        writeSocial(soc);
+        updateSocialBadges();
+        syncBankAndSocialToCloud();
+      }
+      gToast("🤝 ¡" + payload.fromApodo + " aceptó tu solicitud de amistad!", 3000);
+    });
+    ch.on("broadcast", { event: "polite_dm" }, ({ payload }) => {
+      if (!payload || !payload.toApodo || !payload.fromApodo || !payload.text) return;
+      if (payload.toApodo.toLowerCase() !== getAccountApodo().toLowerCase()) return;
+      const soc = readSocial();
+      if (!soc.dms[payload.fromApodo]) soc.dms[payload.fromApodo] = [];
+      soc.dms[payload.fromApodo].push({ from: payload.fromApodo, text: payload.text, ts: Date.now() });
+      soc.unreadMssg = (soc.unreadMssg || 0) + 1;
+      writeSocial(soc);
+      updateSocialBadges();
+      gToast("💬 " + payload.fromApodo + ": " + payload.text, 2800);
+      const m = document.getElementById("modal-flako-mssg");
+      if (m && !m.classList.contains("hidden")) renderMssgModal();
+    });
+    ch.on("broadcast", { event: "polite_group" }, ({ payload }) => {
+      if (!payload || !payload.fromApodo || !payload.text) return;
+      const soc = readSocial();
+      soc.groupLog.push({ from: payload.fromApodo, text: payload.text, ts: Date.now() });
+      if (soc.groupLog.length > 40) soc.groupLog.shift();
+      writeSocial(soc);
+      const m = document.getElementById("modal-flako-mssg");
+      if (m && !m.classList.contains("hidden")) renderMssgModal();
+    });
+    ch.subscribe();
+    socialChannel = ch;
+  }
+
+  function renderFriendsModal() {
+    const body = document.getElementById("friends-modal-body");
+    if (!body) return;
+    const soc = readSocial();
+    document.querySelectorAll(".btn-ftab").forEach(b => {
+      const on = b.getAttribute("data-ftab") === currentFriendTab;
+      b.className = "btn-ftab flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer " + (on ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300");
+    });
+    body.innerHTML = "";
+
+    if (currentFriendTab === "friends") {
+      if (!soc.friends.length) {
+        body.innerHTML = `<div class="p-4 text-center text-slate-400">Aún no tienes amigos agregados. Envía solicitud desde la pestaña <b>Agregar</b> o al espectar una partida.</div>`;
+        return;
+      }
+      soc.friends.forEach(f => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/85 border border-slate-800";
+        row.innerHTML = `<div class="font-extrabold text-white">🤝 ${f.apodo}</div>`;
+        const acts = document.createElement("div");
+        acts.className = "flex items-center gap-1.5";
+        const bMsg = document.createElement("button");
+        bMsg.type = "button";
+        bMsg.className = "px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer";
+        bMsg.textContent = "💬 mssg";
+        bMsg.addEventListener("click", () => {
+          closeModalById("modal-flako-friends");
+          selectedDmFriend = f.apodo;
+          currentMssgTab = "dm";
+          openModalById("modal-flako-mssg");
+          renderMssgModal();
+        });
+        const bShop = document.createElement("button");
+        bShop.type = "button";
+        bShop.className = "px-2.5 py-1 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold cursor-pointer";
+        bShop.textContent = "🏪 Tienda";
+        bShop.addEventListener("click", () => {
+          closeModalById("modal-flako-friends");
+          window.FlakoShop.tryEnterShop();
+        });
+        acts.appendChild(bMsg);
+        acts.appendChild(bShop);
+        row.appendChild(acts);
+        body.appendChild(row);
+      });
+    } else if (currentFriendTab === "requests") {
+      if (!soc.requests.length) {
+        body.innerHTML = `<div class="p-4 text-center text-slate-400">No tienes solicitudes de amistad pendientes.</div>`;
+        return;
+      }
+      soc.requests.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/85 border border-emerald-500/40";
+        row.innerHTML = `<div class="font-extrabold text-emerald-200">${r.apodo}</div>`;
+        const acts = document.createElement("div");
+        acts.className = "flex items-center gap-1.5";
+        const bOk = document.createElement("button");
+        bOk.type = "button";
+        bOk.className = "px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px] cursor-pointer";
+        bOk.textContent = "Aceptar";
+        bOk.addEventListener("click", () => { acceptFriendRequest(r.apodo, r.uid); renderFriendsModal(); });
+        const bNo = document.createElement("button");
+        bNo.type = "button";
+        bNo.className = "px-2 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold text-[11px] cursor-pointer";
+        bNo.textContent = "✕";
+        bNo.addEventListener("click", () => {
+          const s2 = readSocial();
+          s2.requests = s2.requests.filter(x => x.apodo.toLowerCase() !== r.apodo.toLowerCase());
+          writeSocial(s2); updateSocialBadges(); syncBankAndSocialToCloud(); renderFriendsModal();
+        });
+        acts.appendChild(bOk); acts.appendChild(bNo);
+        row.appendChild(acts);
+        body.appendChild(row);
+      });
+    } else {
+      body.innerHTML = `
+        <div class="flex gap-2">
+          <input id="inp-search-friend" type="text" maxlength="20" placeholder="Apodo del jugador..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-cyan-400"/>
+          <button id="btn-search-friend" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs cursor-pointer">Buscar</button>
+        </div>
+        <div id="friend-search-results" class="space-y-1.5 mt-2"></div>
+      `;
+      const doSearch = async () => {
+        const q = (document.getElementById("inp-search-friend").value || "").trim();
+        const resBox = document.getElementById("friend-search-results");
+        if (!resBox) return;
+        if (q.length < 2) { resBox.innerHTML = `<div class="text-slate-400">Escribe al menos 2 letras del apodo.</div>`; return; }
+        resBox.innerHTML = `<div class="text-sky-300">Buscando jugadores en la plataforma...</div>`;
+        const sb = getAuthClient();
+        if (!sb) { resBox.innerHTML = `<div class="text-rose-300">Sin conexión con Supabase.</div>`; return; }
+        const { data } = await sb.from("perfiles").select("id, apodo, nivel").ilike("apodo", "%" + q + "%").limit(10);
+        resBox.innerHTML = "";
+        if (!Array.isArray(data) || !data.length) {
+          resBox.innerHTML = `<div class="text-slate-400">No se encontraron jugadores con "${q}".</div>`;
+          return;
+        }
+        data.forEach(p => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800";
+          row.innerHTML = `<span class="font-bold text-white">${p.apodo} <span class="text-slate-400 font-normal">· Nv.${p.nivel || 1}</span></span>`;
+          const bAdd = document.createElement("button");
+          bAdd.type = "button";
+          bAdd.className = "px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] cursor-pointer";
+          bAdd.textContent = isFriendApodo(p.apodo) ? "✓ Amigo" : "+ Agregar";
+          bAdd.disabled = isFriendApodo(p.apodo) || p.apodo.toLowerCase() === getAccountApodo().toLowerCase();
+          bAdd.addEventListener("click", () => { sendFriendRequestTo(p.apodo, p.id); bAdd.textContent = "Enviada"; bAdd.disabled = true; });
+          row.appendChild(bAdd);
+          resBox.appendChild(row);
+        });
+      };
+      document.getElementById("btn-search-friend").addEventListener("click", doSearch);
+      document.getElementById("inp-search-friend").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") doSearch(); });
+    }
+  }
+
+  function renderMssgModal() {
+    const body = document.getElementById("mssg-modal-body");
+    if (!body) return;
+    const soc = readSocial();
+    soc.unreadMssg = 0;
+    writeSocial(soc);
+    updateSocialBadges();
+
+    document.querySelectorAll(".btn-mtab").forEach(b => {
+      const on = b.getAttribute("data-mtab") === currentMssgTab;
+      b.className = "btn-mtab flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer " + (on ? "bg-sky-600 text-white" : "bg-slate-800 text-slate-300");
+    });
+    body.innerHTML = "";
+
+    if (currentMssgTab === "dm") {
+      const contacts = Array.from(new Set([...soc.friends.map(f => f.apodo), ...Object.keys(soc.dms || {})]));
+      if (!contacts.length) {
+        body.innerHTML = `<div class="p-4 text-center text-slate-400">Agrega amigos para iniciar chats privados respetuosos.</div>`;
+        return;
+      }
+      if (!selectedDmFriend || !contacts.includes(selectedDmFriend)) selectedDmFriend = contacts[0];
+
+      const chips = document.createElement("div");
+      chips.className = "flex gap-1.5 overflow-x-auto pb-1";
+      contacts.forEach(name => {
+        const c = document.createElement("button");
+        c.type = "button";
+        c.className = "px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 cursor-pointer " + (name === selectedDmFriend ? "bg-sky-500 text-slate-950" : "bg-slate-800 text-slate-200");
+        c.textContent = name;
+        c.addEventListener("click", () => { selectedDmFriend = name; renderMssgModal(); });
+        chips.appendChild(c);
+      });
+      body.appendChild(chips);
+
+      const logBox = document.createElement("div");
+      logBox.className = "h-36 overflow-y-auto rounded-xl bg-slate-950/90 border border-slate-800 p-2.5 space-y-1";
+      const msgs = (soc.dms && soc.dms[selectedDmFriend]) || [];
+      if (!msgs.length) logBox.innerHTML = `<div class="text-slate-500 italic">Inicia la conversación con ${selectedDmFriend} usando los mensajes de abajo.</div>`;
+      else msgs.forEach(m => {
+        const r = document.createElement("div");
+        r.className = "text-[11px] text-slate-200";
+        r.innerHTML = `<b class="text-sky-300">${m.from}:</b> ${m.text}`;
+        logBox.appendChild(r);
+      });
+      body.appendChild(logBox);
+      logBox.scrollTop = logBox.scrollHeight;
+
+      const grid = document.createElement("div");
+      grid.className = "grid grid-cols-2 gap-1.5 pt-1";
+      POLITE_MSGS.forEach(txt => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-700 text-left text-[11px] font-bold text-slate-100 cursor-pointer";
+        b.textContent = txt;
+        b.addEventListener("click", () => sendPoliteDM(selectedDmFriend, txt));
+        grid.appendChild(b);
+      });
+      body.appendChild(grid);
+    } else {
+      const logBox = document.createElement("div");
+      logBox.className = "h-40 overflow-y-auto rounded-xl bg-slate-950/90 border border-slate-800 p-2.5 space-y-1";
+      if (!soc.groupLog.length) logBox.innerHTML = `<div class="text-slate-500 italic">Chat grupal de la plataforma (mensajes educados).</div>`;
+      else soc.groupLog.forEach(m => {
+        const r = document.createElement("div");
+        r.className = "text-[11px] text-slate-200";
+        r.innerHTML = `<b class="text-emerald-300">${m.from}:</b> ${m.text}`;
+        logBox.appendChild(r);
+      });
+      body.appendChild(logBox);
+      logBox.scrollTop = logBox.scrollHeight;
+
+      const grid = document.createElement("div");
+      grid.className = "grid grid-cols-2 gap-1.5 pt-1";
+      POLITE_MSGS.forEach(txt => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-700 text-left text-[11px] font-bold text-slate-100 cursor-pointer";
+        b.textContent = txt;
+        b.addEventListener("click", () => sendPoliteGroupMsg(txt));
+        grid.appendChild(b);
+      });
+      body.appendChild(grid);
+    }
+  }
+
+  function openModalById(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.classList.add("flex");
+    const st = gSt();
+    if (st) st.modalOpen = true;
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+  }
+  function closeModalById(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add("hidden");
+    el.classList.remove("flex");
+    const st = gSt();
+    if (st) st.modalOpen = false;
+  }
+
+  // Boton +Amistad dentro del Modo Espectador (al fallecer)
+  function injectSpectatorFriendButton() {
+    const bar = document.querySelector("#flako-spectator-hud .spec-mini-bar");
+    if (!bar || document.getElementById("btn-spec-add-friend")) return;
+    const leaveBtn = document.getElementById("btn-spec-leave");
+    const btn = document.createElement("button");
+    btn.id = "btn-spec-add-friend";
+    btn.type = "button";
+    btn.className = "spec-friend-btn";
+    btn.title = "Enviar solicitud de amistad a este compañero";
+    btn.textContent = "+🤝";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const targetName = (document.getElementById("spec-target-name") || {}).textContent || "";
+      if (targetName) sendFriendRequestTo(targetName.trim(), null);
+    });
+    if (leaveBtn) bar.insertBefore(btn, leaveBtn);
+    else bar.appendChild(btn);
+  }
+
+  // Enlaces de botones y teclado (Tecla 6 para Arma de Tienda, G para Garras/Martillo)
+  document.getElementById("btn-close-shop-modal").addEventListener("click", closeShopModal);
+  document.getElementById("btn-shop-open-catalog").addEventListener("click", () => renderShopCatalogModal(null));
+  document.getElementById("btn-shop-exit-lobby").addEventListener("click", () => { if (E().buildLobby) E().buildLobby(); });
+  document.getElementById("btn-open-friends").addEventListener("click", () => { openModalById("modal-flako-friends"); renderFriendsModal(); });
+  document.getElementById("btn-close-friends-modal").addEventListener("click", () => closeModalById("modal-flako-friends"));
+  document.getElementById("btn-open-mssg").addEventListener("click", () => { openModalById("modal-flako-mssg"); renderMssgModal(); });
+  document.getElementById("btn-close-mssg-modal").addEventListener("click", () => closeModalById("modal-flako-mssg"));
+  document.getElementById("btn-claim-shop-gift").addEventListener("click", claimLevel5ShopGift);
+  document.getElementById("btn-flako-special-wep").addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    window.FlakoShopCombat.triggerSpecialKeyG();
+  });
+
+  document.getElementById("btn-fr-accept").addEventListener("click", () => {
+    const box = document.getElementById("flako-friend-req-toast");
+    if (box) box.classList.add("hidden");
+    if (pendingReqPopup) { acceptFriendRequest(pendingReqPopup.apodo, pendingReqPopup.uid); pendingReqPopup = null; }
+  });
+  document.getElementById("btn-fr-ignore").addEventListener("click", () => {
+    const box = document.getElementById("flako-friend-req-toast");
+    if (box) box.classList.add("hidden");
+    pendingReqPopup = null;
+  });
+
+  document.querySelectorAll(".btn-ftab").forEach(b => {
+    b.addEventListener("click", () => { currentFriendTab = b.getAttribute("data-ftab"); renderFriendsModal(); });
+  });
+  document.querySelectorAll(".btn-mtab").forEach(b => {
+    b.addEventListener("click", () => { currentMssgTab = b.getAttribute("data-mtab"); renderMssgModal(); });
+  });
+
+  // Tecla [6] equipa arma de la tienda; Tecla [G] prioriza Garras Runicas / Martillo Tectonico
+  window.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    const st = gSt();
+    if (!st || st.mode !== "PLAYING" || st.modalOpen) return;
+    const weps = E().getWeapons ? E().getWeapons() : null;
+    if (e.code === "Digit6" && weps && weps.length >= 6 && weps[5].unlocked) {
+      st.player.activeWeaponIdx = 5;
+      if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+      updateSpecialMobileBtn();
+    } else if (e.code === "KeyG" && !e.repeat) {
+      if (window.FlakoShopCombat.triggerSpecialKeyG()) {
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  window.FlakoSocial = {
+    onAccountReady: () => {
+      hydrateShopAndSocialFromCloud();
+      updateSocialBadges();
+    },
+    sendFriendRequestTo
+  };
+
+  setInterval(() => {
+    const st = gSt();
+    const bar = document.getElementById("flako-lobby-social-bar");
+    if (bar) bar.classList.toggle("hidden", !(st && st.mode === "LOBBY"));
+    injectSpectatorFriendButton();
+    updateSocialBadges();
+  }, 450);
+
+  connectSocialHub();
+  setTimeout(() => { hydrateShopAndSocialFromCloud(); updateSocialBadges(); }, 1200);
+})();
+</script>
+<!-- FLAKO_SHOP_SOCIAL_UI_END -->
 </body>
 </html>
