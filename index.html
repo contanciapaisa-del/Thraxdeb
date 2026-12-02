@@ -1632,7 +1632,14 @@
     (() => {
       const SUPABASE_URL = "https://tiopnvuvsrnnieeppyjx.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
-      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        lock: async (_name, _timeout, fn) => await fn()
+      }
+    });
 
       window.ReportService = {
         init() {},
@@ -8470,8 +8477,14 @@
     if (window.__flakoSB) { accState.sb = window.__flakoSB; return accState.sb; }
     if (!window.supabase || !window.supabase.createClient) return null;
     accState.sb = window.supabase.createClient(SB_URL, SB_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          lock: async (_name, _timeout, fn) => await fn()
+        }
+      });
+      window.__flakoAuthSB = accState.sb;
     window.__flakoSB = accState.sb;
     return accState.sb;
   }
@@ -8924,51 +8937,208 @@
     });
 
     document.getElementById("form-flako-login").addEventListener("submit", async e => {
-      e.preventDefault();
-      const sb = getClient();
-      const email = document.getElementById("flako-login-email").value.trim();
-      const password = document.getElementById("flako-login-pass").value;
+    e.preventDefault();
+    const form = e.currentTarget;
+    const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+    if (submitBtn && submitBtn.disabled) return;
+
+    const sb = getClient();
+    if (!sb) {
+      showAlert("No se pudo conectar con Supabase. Recarga la página.", false);
+      return;
+    }
+
+    const emailEl = form.querySelector('input[type="email"], input[id*="email"]');
+    const passEl = form.querySelector('input[type="password"], input[id*="pass"]');
+    const email = ((emailEl && emailEl.value) || "").trim().toLowerCase();
+    const password = (passEl && passEl.value) || "";
+
+    if (!email || !password) {
+      showAlert("Completa tu correo y contraseña para iniciar sesión.", false);
+      return;
+    }
+
+    const withTimeout = (promise, ms, msg) => Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms))
+    ]);
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
       showAlert("Iniciando sesión...", true);
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) { showAlert("No se pudo iniciar sesión: " + error.message, false); return; }
+      const { data, error } = await withTimeout(
+        sb.auth.signInWithPassword({ email, password }),
+        12000,
+        "Tiempo de espera agotado al conectar. Revisa tu conexión e inténtalo de nuevo."
+      );
+      if (error) {
+        const raw = (error.message || "").toLowerCase();
+        let msg = error.message || "Error al iniciar sesión";
+        if (raw.includes("invalid login")) msg = "Correo o contraseña incorrectos.";
+        else if (raw.includes("email not confirmed")) msg = "Tu correo aún no está confirmado. Desactiva Confirm email en Supabase o revisa tu correo.";
+        else if (raw.includes("rate limit") || raw.includes("too many")) msg = "Demasiados intentos seguidos. Espera un minuto y vuelve a intentar.";
+        showAlert("No se pudo iniciar sesión: " + msg, false);
+        return;
+      }
+      if (!data || !data.user) {
+        showAlert("No se recibió sesión del servidor. Inténtalo de nuevo.", false);
+        return;
+      }
       accState.user = data.user;
-      await loadMyProgress(true);
+      try {
+        await withTimeout(ensureProfile(data.user), 8000, "Perfil lento");
+      } catch (pErr) {
+        console.warn("ensureProfile en login:", pErr);
+      }
+      try {
+        await withTimeout(loadMyProgress(true), 10000, "Carga de progreso lenta");
+      } catch (lErr) {
+        console.warn("loadMyProgress en login:", lErr);
+        try { if (typeof renderMyProfile === "function") renderMyProfile(); } catch (_) {}
+      }
       showAlert("¡Bienvenido de vuelta! Todo tu progreso fue restaurado.", true);
-    });
+    } catch (err) {
+      console.error("Login error:", err);
+      showAlert("No se pudo iniciar sesión: " + (err && err.message ? err.message : "fallo de conexión"), false);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
 
     document.getElementById("form-flako-register").addEventListener("submit", async e => {
-      e.preventDefault();
-      const sb = getClient();
-      const apodo = document.getElementById("flako-reg-apodo").value.trim();
-      const email = document.getElementById("flako-reg-email").value.trim();
-      const password = document.getElementById("flako-reg-pass").value;
+    e.preventDefault();
+    const form = e.currentTarget;
+    const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+    if (submitBtn && submitBtn.disabled) return;
 
-      if (!/^[a-zA-Z0-9_. -]{3,20}$/.test(apodo)) {
-        showAlert("El nombre de usuario debe tener entre 3 y 20 caracteres (letras, números, espacio, _ o -).", false);
-        return;
-      }
+    const sb = getClient();
+    if (!sb) {
+      showAlert("No se pudo conectar con el servidor de cuentas. Recarga la página.", false);
+      return;
+    }
+
+    const apodo = (document.getElementById("flako-reg-apodo").value || "").trim();
+    const email = (document.getElementById("flako-reg-email").value || "").trim().toLowerCase();
+    const password = document.getElementById("flako-reg-pass").value || "";
+
+    if (!/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ_. -]{3,20}$/.test(apodo)) {
+      showAlert("El nombre de usuario debe tener entre 3 y 20 caracteres válidos.", false);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showAlert("Escribe un correo electrónico válido (ejemplo: jugador@gmail.com).", false);
+      return;
+    }
+    if (password.length < 6) {
+      showAlert("La contraseña debe tener al menos 6 caracteres.", false);
+      return;
+    }
+
+    const withTimeout = (promise, ms, msg) => Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms))
+    ]);
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
       showAlert("Verificando disponibilidad y creando cuenta...", true);
-      const { data: dup } = await sb.from("perfiles").select("id").ilike("apodo", apodo).maybeSingle();
-      if (dup) {
-        showAlert("Ese nombre de usuario ya está en uso. Prueba con otro apodo.", false);
+
+      try {
+        const escapedApodo = apodo.replace(/[\\%_]/g, "\\$&");
+        const { data: dupRows, error: dupErr } = await withTimeout(
+          sb.from("perfiles").select("id, apodo").ilike("apodo", escapedApodo).limit(5),
+          8000,
+          "Verificación lenta"
+        );
+        const exactMatch = !dupErr && Array.isArray(dupRows) && dupRows.some(
+          r => String(r.apodo || "").trim().toLowerCase() === apodo.toLowerCase()
+        );
+        if (exactMatch) {
+          const sug = (apodo.slice(0, 16) + Math.floor(10 + Math.random() * 89)).trim();
+          showAlert('El apodo "' + apodo + '" ya existe. Prueba otro distinto, por ejemplo: ' + sug, false);
+          return;
+        }
+      } catch (checkErr) {
+        console.warn("Verificacion previa de apodo omitida:", checkErr);
+      }
+
+      const { data, error } = await withTimeout(
+        sb.auth.signUp({
+          email,
+          password,
+          options: { data: { apodo } }
+        }),
+        12000,
+        "Tiempo de espera agotado al crear la cuenta. Inténtalo de nuevo."
+      );
+
+      if (error) {
+        const raw = (error.message || "").toLowerCase();
+        let friendly = error.message || "Error desconocido";
+        if (raw.includes("rate limit") || raw.includes("too many requests")) {
+          friendly = "Límite de correos de Supabase alcanzado. Desactiva Confirm email en Supabase → Authentication → Email.";
+        } else if (raw.includes("already registered") || raw.includes("already exists")) {
+          friendly = "Ese correo ya está registrado. Entra por la pestaña Iniciar Sesión.";
+        } else if (raw.includes("signups not allowed")) {
+          friendly = "El registro de usuarios nuevos está desactivado en Supabase.";
+        } else if (raw.includes("invalid") && raw.includes("email")) {
+          friendly = "El formato del correo electrónico no es válido.";
+        } else if (raw.includes("password")) {
+          friendly = "La contraseña debe tener al menos 6 caracteres.";
+        }
+        showAlert("Error al crear cuenta: " + friendly, false);
         return;
       }
 
-      const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: { data: { apodo } }
-      });
-      if (error) { showAlert("Error al crear cuenta: " + error.message, false); return; }
-      if (!data.session) {
-        showAlert("Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.", true);
+      if (!data || !data.user) {
+        showAlert("No se recibió respuesta del servidor. Inténtalo de nuevo.", false);
         return;
       }
+
+      if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        showAlert("Ese correo ya tiene una cuenta registrada. Usa Iniciar Sesión.", false);
+        return;
+      }
+
+      let activeSession = data.session;
+      if (!activeSession) {
+        try {
+          const loginTry = await withTimeout(
+            sb.auth.signInWithPassword({ email, password }),
+            8000,
+            "Login inmediato agotado"
+          );
+          if (loginTry && loginTry.data && loginTry.data.session) {
+            activeSession = loginTry.data.session;
+          }
+        } catch (_) {}
+      }
+
+      if (!activeSession) {
+        showAlert("Cuenta creada. Revisa tu correo para confirmarla (o desactiva Confirm email en Supabase).", true);
+        return;
+      }
+
       accState.user = data.user;
-      await ensureProfile(data.user, apodo);
-      await loadMyProgress(true);
+      try {
+        await withTimeout(ensureProfile(data.user, apodo), 8000, "Creacion de perfil lenta");
+      } catch (pErr) {
+        console.warn("ensureProfile tras registro:", pErr);
+      }
+      try {
+        await withTimeout(loadMyProgress(true), 10000, "Carga de progreso lenta");
+      } catch (lErr) {
+        console.warn("loadMyProgress tras registro:", lErr);
+        try { if (typeof renderMyProfile === "function") renderMyProfile(); } catch (_) {}
+      }
       showAlert("¡Cuenta creada con éxito! Ya estás guardando tu nivel, récords y logros.", true);
-    });
+    } catch (err) {
+      console.error("Registro error:", err);
+      showAlert("Error al crear cuenta: " + (err && err.message ? err.message : "fallo de conexión"), false);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
 
     document.getElementById("form-flako-recover").addEventListener("submit", async e => {
       e.preventDefault();
@@ -12165,13 +12335,11 @@
   }
 
   function getActiveSupabaseClient() {
+    if (window.__flakoAuthSB) return window.__flakoAuthSB;
     try {
       if (window.FlakoAccounts && window.FlakoAccounts.sb) return window.FlakoAccounts.sb;
     } catch (_) {}
-    if (!window.__flakoEconSB && window.supabase && window.supabase.createClient) {
-      window.__flakoEconSB = window.supabase.createClient(SB_URL, SB_KEY);
-    }
-    return window.__flakoEconSB || null;
+    return null;
   }
 
   // Cargar monedas/XP guardadas en Supabase al entrar con cuenta (siempre conserva el mayor saldo, nunca se pierde nada)
@@ -12895,5 +13063,29 @@
 </script>
 <!-- FLAKO_OPT_CTRL_JS_END -->
 
+<!-- FLAKO_AUTH_TABFIX_START -->
+<script>
+(function bindAuthTabAlertCleaner() {
+  function clearAuthAlert() {
+    document.querySelectorAll('[id*="alert"], #flako-acc-alert, #acc-alert').forEach(el => {
+      if (!el || !el.closest || !el.closest('[id*="account"], [id*="cuenta"], .fixed')) return;
+      const t = (el.textContent || "").trim();
+      if (t && /iniciando|apodo|cuenta|error|sesi[oó]n|correo/i.test(t)) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      }
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    const label = (btn.textContent || "").trim();
+    if (/^(Iniciar Sesi[oó]n|Crear Cuenta|Recuperar Clave)$/i.test(label)) {
+      clearAuthAlert();
+    }
+  }, true);
+})();
+</script>
+<!-- FLAKO_AUTH_TABFIX_END -->
 </body>
 </html>
