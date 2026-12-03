@@ -1209,7 +1209,7 @@
 
     <div class="relative z-10 flex flex-col items-center px-6 text-center max-w-4xl">
       <div class="font-pixel text-[10px] sm:text-xs tracking-[0.35em] text-purple-400/90 uppercase mb-6 animate-pulse">
-        CARGANDO MOTOR 3D // PROTOTIPO OFICIAL
+        CARGANDO MOTORES dArhysquin
       </div>
 
       <h1 class="font-pixel intro-title-anim text-2xl sm:text-4xl md:text-5xl lg:text-6xl text-white leading-tight tracking-wider">
@@ -4727,7 +4727,6 @@
         const origRotY = boardGroup.rotation.y;
         const leftSide = origPos.x <= 0;
 
-        // Mover el panel de Records al espacio lateral-trasero (entre pilares)
         boardGroup.position.set(
           origPos.x + (leftSide ? 1.35 : -1.35),
           origPos.y,
@@ -4735,7 +4734,6 @@
         );
         boardGroup.rotation.y = origRotY + (leftSide ? 0.34 : -0.34);
 
-        // Nuevo Panel de Anuncios en el espacio exacto que dejo libre Records
         const annGroup = new THREE.Group();
         annGroup.position.copy(origPos);
         annGroup.rotation.y = origRotY;
@@ -4766,7 +4764,19 @@
         const annTex = new THREE.CanvasTexture(annCanvas);
         annTex.needsUpdate = true;
 
-        function paintAnnouncementCanvas(imgObj) {
+        let loadedAvatarImg = null;
+        let currentSlide = 0;
+
+        function drawSlideDots(ctx, W, H, activeIdx) {
+          for (let d = 0; d < 2; d++) {
+            ctx.beginPath();
+            ctx.arc(W / 2 - 16 + d * 32, H - 22, d === activeIdx ? 7 : 5, 0, Math.PI * 2);
+            ctx.fillStyle = d === activeIdx ? "#38bdf8" : "rgba(148, 163, 184, 0.45)";
+            ctx.fill();
+          }
+        }
+
+        function paintAvatarSlide() {
           const ctx = annCanvas.getContext("2d");
           const W = annCanvas.width, H = annCanvas.height;
 
@@ -4777,33 +4787,30 @@
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, W, H);
 
-          // Marco interior luminoso
           ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
           ctx.lineWidth = 6;
           ctx.strokeRect(18, 18, W - 36, H - 36);
 
-          // Cabecera del anuncio
           ctx.fillStyle = "#38bdf8";
           ctx.font = "800 22px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("★  ANUNCIO OFICIAL · PRÓXIMA ACTUALIZACIÓN  ★", W / 2, 58);
+          ctx.fillText("★  ANUNCIO OFICIAL · PRÓXIMA ACTUALIZACIÓN  ★", W / 2, 56);
 
           ctx.fillStyle = "#ffffff";
-          ctx.font = "900 40px sans-serif";
-          ctx.fillText("NUEVOS AVATARES PRÓXIMAMENTE", W / 2, 106);
+          ctx.font = "900 38px sans-serif";
+          ctx.fillText("NUEVOS AVATARES PRÓXIMAMENTE", W / 2, 102);
 
-          // Ventana central para la imagen de los nuevos avatares
-          const ix = 112, iy = 126, iw = 800, ih = 382;
+          const ix = 112, iy = 122, iw = 800, ih = 372;
           ctx.save();
           ctx.beginPath();
           ctx.roundRect(ix, iy, iw, ih, 18);
           ctx.clip();
 
-          if (imgObj && imgObj.width > 0) {
-            const scale = Math.max(iw / imgObj.width, ih / imgObj.height);
-            const dw = imgObj.width * scale;
-            const dh = imgObj.height * scale;
-            ctx.drawImage(imgObj, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+          if (loadedAvatarImg && loadedAvatarImg.width > 0) {
+            const scale = Math.max(iw / loadedAvatarImg.width, ih / loadedAvatarImg.height);
+            const dw = loadedAvatarImg.width * scale;
+            const dh = loadedAvatarImg.height * scale;
+            ctx.drawImage(loadedAvatarImg, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
           } else {
             const ph = ctx.createLinearGradient(ix, iy, ix + iw, iy + ih);
             ph.addColorStop(0, "#0c4a6e");
@@ -4822,8 +4829,7 @@
           ctx.roundRect(ix, iy, iw, ih, 18);
           ctx.stroke();
 
-          // Banner inferior de fecha de estreno
-          const bx = 182, by = 528, bw = 660, bh = 74;
+          const bx = 182, by = 514, bw = 660, bh = 72;
           const bGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
           bGrad.addColorStop(0, "#d97706");
           bGrad.addColorStop(0.5, "#f59e0b");
@@ -4837,24 +4843,144 @@
           ctx.stroke();
 
           ctx.fillStyle = "#090d16";
-          ctx.font = "900 34px sans-serif";
-          ctx.fillText("ESTRENO: 5 DE DICIEMBRE", W / 2, by + 48);
+          ctx.font = "900 33px sans-serif";
+          ctx.fillText("ESTRENO: 5 DE DICIEMBRE", W / 2, by + 47);
 
+          drawSlideDots(ctx, W, H, 0);
           annTex.needsUpdate = true;
         }
 
-        paintAnnouncementCanvas(null);
+        function paintLeanSlide() {
+          const ctx = annCanvas.getContext("2d");
+          const W = annCanvas.width, H = annCanvas.height;
+
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, "#061224");
+          bg.addColorStop(0.5, "#0f172a");
+          bg.addColorStop(1, "#1e1b4b");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.78)";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(18, 18, W - 36, H - 36);
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "800 22px sans-serif";
+          ctx.fillText("⚡  NUEVA MECÁNICA DE COMBATE GLOBAL · THRAXDEB  ⚡", W / 2, 58);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 40px sans-serif";
+          ctx.fillText("INCLINACIÓN TÁCTICA DE CUERPO", W / 2, 108);
+
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "600 22px sans-serif";
+          ctx.fillText("Asómate en esquinas y esquiva ataques con mayor movilidad", W / 2, 144);
+
+          // Tarjeta Izquierda [Q]
+          function drawLeanCard(cx, cy, keyChar, dirLabel, tiltRad, accent) {
+            ctx.save();
+            ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(cx - 185, cy - 135, 370, 295, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            // Tecla gigante
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.roundRect(cx - 46, cy - 112, 92, 64, 14);
+            ctx.fill();
+            ctx.fillStyle = "#090d16";
+            ctx.font = "900 40px monospace";
+            ctx.fillText(keyChar, cx, cy - 66);
+
+            // Silueta inclinada
+            ctx.save();
+            ctx.translate(cx, cy + 88);
+            ctx.rotate(tiltRad);
+            // Piernas base
+            ctx.fillStyle = "#475569";
+            ctx.fillRect(-18, -32, 14, 34);
+            ctx.fillRect(4, -32, 14, 34);
+            // Torso
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(-22, -84, 44, 52);
+            // Cabeza
+            ctx.fillStyle = "#7dd3fc";
+            ctx.beginPath();
+            ctx.arc(0, -104, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "900 25px sans-serif";
+            ctx.fillText(dirLabel, cx, cy + 136);
+            ctx.restore();
+          }
+
+          drawLeanCard(292, 326, "Q", "↶ INCLINAR IZQUIERDA", -0.34, "#38bdf8");
+          drawLeanCard(732, 326, "E", "INCLINAR DERECHA ↷",  0.34, "#a855f7");
+
+          // Flecha central + texto VS/MOVIL
+          ctx.fillStyle = "#facc15";
+          ctx.font = "900 32px sans-serif";
+          ctx.fillText("⇄", W / 2, 336);
+
+          // Banner inferior PC + Celular
+          const bx = 92, by = 514, bw = 840, bh = 72;
+          const bGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+          bGrad.addColorStop(0, "#0284c7");
+          bGrad.addColorStop(1, "#7c3aed");
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 16);
+          ctx.fill();
+          ctx.strokeStyle = "#bae6fd";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 24px sans-serif";
+          ctx.fillText("PC: Teclas [Q] / [E]   •   CELULAR: Botones laterales ↶ Q | E ↷", W / 2, by + 44);
+
+          drawSlideDots(ctx, W, H, 1);
+          annTex.needsUpdate = true;
+        }
+
+        function renderCurrentSlide() {
+          if (currentSlide === 0) paintLeanSlide();
+          else paintAvatarSlide();
+        }
+
+        // Mostrar primero el nuevo anuncio de inclinacion y rotar cada 6s en el Lobby
+        renderCurrentSlide();
 
         const tryPaths = ["assets/anuncio_avatares.webp", "assets/anuncio_avatares.jpg", "assets/anuncio_avatares.png"];
         function loadNextAnnImg(idx) {
           if (idx >= tryPaths.length) return;
           const im = new Image();
           im.crossOrigin = "anonymous";
-          im.onload = () => paintAnnouncementCanvas(im);
+          im.onload = () => {
+            loadedAvatarImg = im;
+            if (currentSlide === 1) paintAvatarSlide();
+          };
           im.onerror = () => loadNextAnnImg(idx + 1);
           im.src = tryPaths[idx];
         }
         loadNextAnnImg(0);
+
+        if (window.__thraxAnnCarouselTimer) clearInterval(window.__thraxAnnCarouselTimer);
+        window.__thraxAnnCarouselTimer = setInterval(() => {
+          try {
+            if (typeof state !== "undefined" && state && state.mode !== "LOBBY") return;
+          } catch (_) {}
+          currentSlide = (currentSlide + 1) % 2;
+          renderCurrentSlide();
+        }, 6000);
 
         const screenMesh = new THREE.Mesh(
           new THREE.PlaneGeometry(8.15, 5.08),
@@ -8458,7 +8584,9 @@
         }
       }
       /* FLAKO_FRONTVIEW_CAM_END */
-      renderer.render(scene, camera);
+      /* THRAXDEB_LEAN_HOOK_START */ if (window.ThraxLean && window.ThraxLean.preRender) window.ThraxLean.preRender(); /* THRAXDEB_LEAN_HOOK_END */
+        renderer.render(scene, camera);
+        /* THRAXDEB_LEAN_HOOK_START */ if (window.ThraxLean && window.ThraxLean.postRender) window.ThraxLean.postRender(); /* THRAXDEB_LEAN_HOOK_END */
       }
 
       window.addEventListener('resize', () => {
@@ -16144,7 +16272,7 @@
     for (let i = 0; i < allEls.length; i++) {
       const el = allEls[i];
       const t = (el.textContent || "").trim();
-      if (el.children.length === 0 && /CARGANDO MOTOR 3D/i.test(t)) {
+      if (el.children.length === 0 && /CARGANDO MOTOR(?:ES| 3D)/i.test(t)) {
         subtitleEl = el;
         introRoot = el.parentElement;
       }
@@ -16919,5 +17047,276 @@
 })();
 </script>
 <!-- THRAXDEB_RETRY_SOCIAL_END -->
+<!-- THRAXDEB_LEAN_MOD_START -->
+<style id="thraxdeb-lean-css">
+  /* Controles de inclinacion tactil: compactos, semitransparentes y fuera de la mira */
+  #thrax-lean-mobile-wrap {
+    position: fixed;
+    left: 16px;
+    bottom: 164px;
+    z-index: 48;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    user-select: none;
+  }
+  #thrax-lean-mobile-wrap.hidden {
+    display: none !important;
+  }
+  .thrax-lean-btn {
+    pointer-events: auto;
+    touch-action: manipulation;
+    width: 44px;
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(15, 23, 42, 0.46);
+    border: 1.5px solid rgba(148, 163, 184, 0.48);
+    color: rgba(241, 245, 249, 0.90);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .thrax-lean-btn:active {
+    transform: scale(0.92);
+  }
+  .thrax-lean-btn.is-active {
+    background: rgba(56, 189, 248, 0.45);
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+  }
+  .thrax-lean-btn.is-right.is-active {
+    background: rgba(168, 85, 247, 0.48);
+    border-color: #d8b4fe;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.55);
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #thrax-lean-mobile-wrap {
+      left: 14px;
+      bottom: 138px;
+      gap: 6px;
+    }
+    .thrax-lean-btn {
+      width: 39px;
+      height: 30px;
+      font-size: 11px;
+      border-radius: 9px;
+    }
+  }
+</style>
+
+<div id="thrax-lean-mobile-wrap" class="hidden" aria-label="Inclinación lateral">
+  <button id="btn-thrax-lean-q" type="button" class="thrax-lean-btn is-left" title="Inclinar izquierda [Q]">↶Q</button>
+  <button id="btn-thrax-lean-e" type="button" class="thrax-lean-btn is-right" title="Inclinar derecha [E]">E↷</button>
+</div>
+
+<script>
+(function initThraxdebLeanAndIntroText() {
+  // 1. Mantener el texto exacto "CARGANDO MOTORES dArhysquin" con el mismo estilo de letra
+  function fixIntroSubtitleCasing() {
+    document.querySelectorAll("div, p, span, h1, h2, h3").forEach(el => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (/CARGANDO MOTOR(?:ES| 3D)/i.test(t)) {
+        el.textContent = "CARGANDO MOTORES dArhysquin";
+        el.style.textTransform = "none";
+      }
+    });
+  }
+  fixIntroSubtitleCasing();
+  document.addEventListener("DOMContentLoaded", fixIntroSubtitleCasing);
+
+  // 2. Motor global de Inclinacion Tactica (Q izquierda / E derecha)
+  const leanState = {
+    keyQ: false,
+    keyE: false,
+    mobileDir: 0, // -1 izquierda, 0 centro, +1 derecha
+    value: 0,     // interpolado suave [-1 .. 1]
+    lastTs: performance.now(),
+    savedCamPos: new THREE.Vector3(),
+    savedCamQuat: new THREE.Quaternion(),
+    savedRigPos: new THREE.Vector3(),
+    savedRigQuat: new THREE.Quaternion(),
+    appliedCam: false,
+    appliedRig: false
+  };
+
+  const _up = new THREE.Vector3(0, 1, 0);
+  const _fwd = new THREE.Vector3();
+  const _right = new THREE.Vector3();
+  const _leanQ = new THREE.Quaternion();
+
+  function getSt() {
+    if (window.__flakoEngine && window.__flakoEngine.getState) return window.__flakoEngine.getState();
+    return typeof state !== "undefined" ? state : null;
+  }
+  function getCam() {
+    if (window.__flakoEngine && window.__flakoEngine.getCamera) return window.__flakoEngine.getCamera();
+    return typeof camera !== "undefined" ? camera : null;
+  }
+  function getRig() {
+    if (window.__flakoEngine && window.__flakoEngine.getPlayerRig) return window.__flakoEngine.getPlayerRig();
+    return typeof playerRig !== "undefined" ? playerRig : null;
+  }
+
+  function isTouchOrCompact() {
+    return ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 960);
+  }
+
+  function updateMobileButtons() {
+    const wrap = document.getElementById("thrax-lean-mobile-wrap");
+    const bQ = document.getElementById("btn-thrax-lean-q");
+    const bE = document.getElementById("btn-thrax-lean-e");
+    if (!wrap) return;
+    const st = getSt();
+    const canLeanMode = !!(st && (st.mode === "PLAYING" || st.mode === "LOBBY" || st.mode === "SHOP") && !st.modalOpen);
+    const show = canLeanMode && isTouchOrCompact();
+    wrap.classList.toggle("hidden", !show);
+    if (!canLeanMode && leanState.mobileDir !== 0) leanState.mobileDir = 0;
+    if (bQ) bQ.classList.toggle("is-active", leanState.mobileDir === -1 || leanState.keyQ);
+    if (bE) bE.classList.toggle("is-active", leanState.mobileDir === 1 || leanState.keyE);
+  }
+
+  // Teclado PC: Q inclina izquierda, E inclina derecha
+  window.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    const st = getSt();
+    if (!st || st.modalOpen || (st.mode !== "PLAYING" && st.mode !== "LOBBY" && st.mode !== "SHOP")) return;
+    if (e.code === "KeyQ") {
+      leanState.keyQ = true;
+      leanState.mobileDir = 0;
+      updateMobileButtons();
+    } else if (e.code === "KeyE") {
+      leanState.keyE = true;
+      leanState.mobileDir = 0;
+      updateMobileButtons();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "KeyQ") {
+      leanState.keyQ = false;
+      updateMobileButtons();
+    } else if (e.code === "KeyE") {
+      leanState.keyE = false;
+      updateMobileButtons();
+    }
+  });
+
+  window.addEventListener("blur", () => {
+    leanState.keyQ = false;
+    leanState.keyE = false;
+    leanState.mobileDir = 0;
+    updateMobileButtons();
+  });
+
+  // Botones tactiles celular: toque para activar/desactivar sin estorbar el pulgar de disparo
+  function bindMobileLeanTap(btnId, dir) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    let lastTap = 0;
+    const onTap = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const now = performance.now();
+      if (now - lastTap < 180) return;
+      lastTap = now;
+      leanState.mobileDir = (leanState.mobileDir === dir) ? 0 : dir;
+      updateMobileButtons();
+    };
+    btn.addEventListener("pointerdown", onTap);
+    btn.addEventListener("touchstart", onTap, { passive: false });
+  }
+  bindMobileLeanTap("btn-thrax-lean-q", -1);
+  bindMobileLeanTap("btn-thrax-lean-e",  1);
+
+  window.ThraxLean = {
+    getValue: () => leanState.value,
+    preRender: () => {
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - leanState.lastTs) / 1000));
+      leanState.lastTs = now;
+
+      const st = getSt();
+      const allowed = !!(st && !st.modalOpen && (st.mode === "PLAYING" || st.mode === "LOBBY" || st.mode === "SHOP"));
+      let target = 0;
+      if (allowed) {
+        if (leanState.keyQ && !leanState.keyE) target = -1;
+        else if (leanState.keyE && !leanState.keyQ) target = 1;
+        else target = leanState.mobileDir;
+      }
+
+      leanState.value += (target - leanState.value) * Math.min(1, dt * 11.5);
+      if (Math.abs(leanState.value) < 0.002 && target === 0) leanState.value = 0;
+
+      leanState.appliedCam = false;
+      leanState.appliedRig = false;
+      if (Math.abs(leanState.value) < 0.002 || !allowed) return;
+
+      const cam = getCam();
+      const rig = getRig();
+      if (!cam) return;
+
+      // Direccion horizontal real de la camara para inclinar a izquierda/derecha desde cualquier angulo
+      cam.getWorldDirection(_fwd);
+      _fwd.y = 0;
+      if (_fwd.lengthSq() < 0.0001) _fwd.set(0, 0, -1);
+      else _fwd.normalize();
+      _right.crossVectors(_fwd, _up).normalize();
+
+      // 1. Asomo y balanceo tactico suave de la camara (Q izquierda / E derecha)
+      leanState.savedCamPos.copy(cam.position);
+      leanState.savedCamQuat.copy(cam.quaternion);
+      cam.position.addScaledVector(_right, leanState.value * 0.68);
+      cam.position.y -= Math.abs(leanState.value) * 0.10;
+      cam.rotateZ(-leanState.value * 0.11);
+      leanState.appliedCam = true;
+
+      // 2. Inclinacion visible del cuerpo del personaje hacia el costado elegido
+      if (rig && rig.visible) {
+        leanState.savedRigPos.copy(rig.position);
+        leanState.savedRigQuat.copy(rig.quaternion);
+        _leanQ.setFromAxisAngle(_fwd, leanState.value * 0.34);
+        rig.quaternion.premultiply(_leanQ);
+        rig.position.addScaledVector(_right, leanState.value * 0.24);
+        rig.position.y -= Math.abs(leanState.value) * 0.05;
+        leanState.appliedRig = true;
+      }
+    },
+    postRender: () => {
+      if (leanState.appliedCam) {
+        const cam = getCam();
+        if (cam) {
+          cam.position.copy(leanState.savedCamPos);
+          cam.quaternion.copy(leanState.savedCamQuat);
+        }
+        leanState.appliedCam = false;
+      }
+      if (leanState.appliedRig) {
+        const rig = getRig();
+        if (rig) {
+          rig.position.copy(leanState.savedRigPos);
+          rig.quaternion.copy(leanState.savedRigQuat);
+        }
+        leanState.appliedRig = false;
+      }
+    }
+  };
+
+  setInterval(updateMobileButtons, 320);
+  updateMobileButtons();
+})();
+</script>
+<!-- THRAXDEB_LEAN_MOD_END -->
 </body>
 </html>
