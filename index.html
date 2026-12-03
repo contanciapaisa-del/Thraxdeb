@@ -17631,5 +17631,105 @@
 })();
 </script>
 <!-- THRAXDEB_LEAN_MOD_END -->
+<!-- THRAXDEB_MENU_CLEAN_V2_START -->
+<style id="thraxdeb-menu-clean-v2-css">
+  /* 1. Ocultar definitivamente el boton MODO DE CAMARA del menu */
+  .thrax-hidden-cam-row {
+    display: none !important;
+  }
+
+  /* 2. Barra superior de TIENDA OFICIAL: nunca en el menu ni en partidas */
+  body:not(.thrax-is-shop) #flako-shop-topbar {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* 3. Boton de Logros y Actividad: EXCLUSIVO del Lobby */
+  body:not(.thrax-is-lobby) .thrax-only-lobby,
+  body.thraxdeb-intro-active .thrax-only-lobby {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* 4. Boton de perfil arriba: oculto si la cuenta ya esta abierta (visible solo si falta crear/iniciar sesion) */
+  body.thrax-hide-account-btn #btn-hud-account {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+(function initThraxdebMenuAndHeaderRules() {
+  function getEngineState() {
+    if (window.__flakoEngine && window.__flakoEngine.getState) return window.__flakoEngine.getState();
+    return typeof state !== "undefined" ? state : null;
+  }
+
+  function applyCleanHeaderAndMenuRules() {
+    const st = getEngineState();
+    const mode = (st && st.mode) ? st.mode : "MENU";
+    const isMenu = (mode === "MENU");
+    const isLobby = (mode === "LOBBY");
+    const isShop = (mode === "SHOP");
+
+    document.body.classList.toggle("thrax-is-lobby", isLobby);
+    document.body.classList.toggle("thrax-is-shop", isShop);
+
+    // 1. Limpiar barra superior de la Tienda si no estamos dentro de la Tienda 3D
+    const shopBar = document.getElementById("flako-shop-topbar");
+    if (!isShop) {
+      document.body.classList.remove("flako-in-shop");
+      if (shopBar) shopBar.classList.add("hidden");
+    } else if (shopBar) {
+      shopBar.classList.remove("hidden");
+    }
+
+    // 2. Ocultar el boton MODO DE CAMARA (incluyendo etiquetas <button>)
+    document.querySelectorAll("button, div, label, section, li").forEach(el => {
+      if (el.classList.contains("thrax-hidden-cam-row")) return;
+      const t = (el.textContent || "").trim();
+      if (!/MODO DE C[ÁA]MARA/i.test(t) || t.length >= 95) return;
+      if (/ENTRAR AL LOBBY|PROPUESTAS Y REPORTES/i.test(t)) return;
+      if (el.tagName === "BUTTON" || el.querySelectorAll("div").length <= 4) {
+        el.classList.add("thrax-hidden-cam-row");
+      }
+    });
+
+    // 3. Marcar Logros y Actividad para que salga UNICAMENTE en el Lobby
+    const achBtn = document.getElementById("btn-hud-ach");
+    if (achBtn) achBtn.classList.add("thrax-only-lobby");
+    document.querySelectorAll("button").forEach(btn => {
+      if (btn.classList.contains("thrax-only-lobby")) return;
+      const t = (btn.textContent || "").trim();
+      if (/Logros y Actividad/i.test(t) && t.length < 45) {
+        btn.classList.add("thrax-only-lobby");
+      }
+    });
+
+    // 4. Boton de perfil arriba: ocultarlo si la cuenta esta abierta; mostrarlo solo para crear/iniciar sesion
+    const accBtn = document.getElementById("btn-hud-account");
+    const accTxt = accBtn ? (accBtn.textContent || "").trim() : "";
+    const isAccountOpen = !!(
+      window.FlakoHasAccount ||
+      (window.__flakoProfileCache && window.__flakoProfileCache.apodo) ||
+      (window.__flakoUserCache && window.__flakoUserCache.id) ||
+      (accTxt && /Nv\.\s*\d+/i.test(accTxt) && !/Cuenta\s*\/\s*Entrar/i.test(accTxt))
+    );
+    const hideAccountBtn = isAccountOpen || (!isMenu && !isLobby);
+    document.body.classList.toggle("thrax-hide-account-btn", hideAccountBtn);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyCleanHeaderAndMenuRules);
+  } else {
+    applyCleanHeaderAndMenuRules();
+  }
+  setInterval(applyCleanHeaderAndMenuRules, 150);
+})();
+</script>
+<!-- THRAXDEB_MENU_CLEAN_V2_END -->
 </body>
 </html>
