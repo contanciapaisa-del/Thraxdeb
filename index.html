@@ -3567,7 +3567,8 @@
         showToast: (m, ms) => { if (typeof showToast === "function") showToast(m, ms); },
         createPlayerRig: (g) => (typeof createPlayerRig === "function" ? createPlayerRig(g) : new THREE.Group()),
         playClick: () => { try { if (typeof sound !== "undefined" && sound.playClick) sound.playClick(); } catch (_) {} },
-        playWeapon: (id) => { try { if (typeof sound !== "undefined" && sound.playWeapon) sound.playWeapon(id); } catch (_) {} }
+        playWeapon: (id) => { try { if (typeof sound !== "undefined" && sound.playWeapon) sound.playWeapon(id); } catch (_) {} },
+        triggerEndGame: (v) => { try { if (typeof triggerEndGame === "function") triggerEndGame(v); } catch (_) {} }
       };
       if (window.FlakoShop && window.FlakoShop.onEnterLobby) window.FlakoShop.onEnterLobby();
       /* FLAKO_SHOP_BRIDGE_END */
@@ -8225,10 +8226,29 @@
       });
 
       document.getElementById('btn-endgame-retry').addEventListener('click', () => {
-        sound.playClick();
-        closeModal('modal-endgame');
-        startKillFlako(state.scenario);
-      });
+    try { sound.playClick(); } catch (_) {}
+    closeModal('modal-endgame');
+    const specHud = document.getElementById('flako-spectator-hud');
+    if (specHud) specHud.classList.add('hidden');
+    document.body.classList.remove('flako-is-spectating');
+    if (typeof state !== "undefined" && state) {
+      state.modalOpen = false;
+      state.paused = false;
+      if (state.player) {
+        state.player.hp = 100;
+        state.player.mouseDown = false;
+        state.player.runToggle = false;
+        state.player.isSprinting = false;
+      }
+    }
+    const targetSc = (typeof state !== "undefined" && state && state.scenario) ? state.scenario : 'terror';
+    try {
+      startKillFlako(targetSc, { fromMatchmaker: true, isRetry: true });
+    } catch (err) {
+      console.error("Error al reiniciar partida:", err);
+      if (typeof buildLobby === "function") buildLobby();
+    }
+  });
 
       document.getElementById('btn-endgame-lobby').addEventListener('click', () => {
         sound.playClick();
@@ -14846,6 +14866,7 @@
   function acceptFriendRequest(fromApodo, fromUid) {
     const soc = readSocial();
     soc.requests = soc.requests.filter(r => r.apodo.toLowerCase() !== fromApodo.toLowerCase());
+    if (soc.friends.length >= 40) { gToast("⚠️ Límite máximo alcanzado: hasta 40 amigos.", 2600); return; }
     if (!soc.friends.some(f => f.apodo.toLowerCase() === fromApodo.toLowerCase())) {
       soc.friends.push({ apodo: fromApodo, uid: fromUid || null, since: Date.now() });
     }
@@ -14923,7 +14944,7 @@
       if (!payload || !payload.toApodo || !payload.fromApodo) return;
       if (payload.toApodo.toLowerCase() !== getAccountApodo().toLowerCase()) return;
       const soc = readSocial();
-      if (!soc.friends.some(f => f.apodo.toLowerCase() === payload.fromApodo.toLowerCase())) {
+      if (soc.friends.length < 40 && !soc.friends.some(f => f.apodo.toLowerCase() === payload.fromApodo.toLowerCase())) {
         soc.friends.push({ apodo: payload.fromApodo, uid: payload.fromUid || null, since: Date.now() });
         writeSocial(soc);
         updateSocialBadges();
@@ -16370,5 +16391,533 @@
 })();
 </script>
 <!-- THRAXDEB_INTRO_ROBOT_END -->
+<!-- THRAXDEB_RETRY_SOCIAL_START -->
+<style id="thraxdeb-retry-social-css">
+  /* Ocultar cuenta, nivel y logros globales en TODA modalidad o partida */
+  body.flako-in-match #btn-hud-account,
+  body.flako-in-match #btn-hud-ach,
+  body.flako-in-match .flako-lobby-only-top,
+  body.flako-in-match .thrax-hide-in-mode {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Evitar que Volver al Lobby 3D se corte en pantallas bajas */
+  #modal-endgame > div {
+    max-height: 92vh !important;
+    overflow-y: auto !important;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+
+  .thrax-score-add-btn {
+    padding: 5px 9px;
+    border-radius: 9999px;
+    background: rgba(16, 185, 129, 0.24);
+    border: 1px solid rgba(52, 211, 153, 0.85);
+    color: #a7f3d0;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .thrax-score-add-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    background: rgba(51, 65, 85, 0.55);
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #cbd5e1;
+  }
+
+  #thrax-lobby-party-pill {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 63;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: rgba(9, 14, 28, 0.90);
+    border: 1.5px solid rgba(56, 189, 248, 0.80);
+    color: #e0f2fe;
+    font-size: 11px;
+    font-weight: 800;
+    backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  #thrax-lobby-party-pill.hidden { display: none !important; }
+
+  #thrax-visit-req-toast {
+    position: fixed;
+    top: 112px;
+    right: 12px;
+    z-index: 96;
+    max-width: min(300px, 88vw);
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(9, 15, 32, 0.96);
+    border: 1.5px solid rgba(56, 189, 248, 0.88);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72);
+    color: #e0f2fe;
+    font-size: 11.5px;
+  }
+  #thrax-visit-req-toast.hidden { display: none !important; }
+</style>
+
+<div id="thrax-lobby-party-pill" class="hidden">
+  <span id="thrax-party-label">🏠 Lobby Compartido (1/3)</span>
+  <button id="btn-thrax-leave-visit" type="button" class="px-2 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold cursor-pointer">Salir</button>
+</div>
+
+<div id="thrax-visit-req-toast" class="hidden">
+  <div class="font-extrabold text-sky-300 text-xs">✈️ Solicitud de Viaje al Lobby</div>
+  <div id="thrax-visit-msg" class="text-[11px] text-slate-200 mt-0.5">Un amigo quiere visitar tu Lobby.</div>
+  <div class="flex items-center gap-2 mt-2">
+    <button id="btn-visit-accept" type="button" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-[11px] cursor-pointer">Aceptar</button>
+    <button id="btn-visit-reject" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold text-[11px] cursor-pointer">Rechazar</button>
+  </div>
+</div>
+
+<script>
+(function initThraxdebRetryFriendsAndLobbyVisit() {
+  const MAX_FRIENDS = 40;
+  const MAX_LOBBY_USERS = 3;
+  const SOCIAL_KEY = "flako_social_store_v1";
+  const SB_URL = "https://tiopnvuvsrnnieeppyjx.supabase.co";
+  const SB_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
+
+  const E = () => window.__flakoEngine || {};
+  const gSt = () => (E().getState ? E().getState() : (typeof state !== "undefined" ? state : null));
+  const gToast = (m, ms) => {
+    if (E().showToast) E().showToast(m, ms);
+    else if (typeof showToast === "function") showToast(m, ms);
+  };
+
+  function getSB() {
+    if (window.__flakoAuthSB) return window.__flakoAuthSB;
+    if (window.__flakoSocialSB) return window.__flakoSocialSB;
+    if (window.supabase && window.supabase.createClient) {
+      window.__flakoSocialSB = window.supabase.createClient(SB_URL, SB_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, lock: async (_n, _t, fn) => await fn() },
+        realtime: { params: { eventsPerSecond: 12 } }
+      });
+      return window.__flakoSocialSB;
+    }
+    return null;
+  }
+
+  function getMyApodo() {
+    if (window.__flakoProfileCache && window.__flakoProfileCache.apodo) {
+      return String(window.__flakoProfileCache.apodo).trim();
+    }
+    const b = document.getElementById("btn-hud-account");
+    if (b && window.FlakoHasAccount) {
+      const raw = (b.textContent || "").replace(/👤/g, "").split("·")[0].trim();
+      if (raw && raw.length >= 2 && !/cuenta|entrar/i.test(raw)) return raw;
+    }
+    return "Invitado";
+  }
+
+  function getMyUid() {
+    if (window.__flakoUserCache && window.__flakoUserCache.id) return window.__flakoUserCache.id;
+    try {
+      let id = sessionStorage.getItem("flako_player_uid");
+      if (!id) { id = "u_" + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("flako_player_uid", id); }
+      return id;
+    } catch (_) { return "u_local"; }
+  }
+
+  function readFriends() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}");
+      return Array.isArray(s.friends) ? s.friends : [];
+    } catch (_) { return []; }
+  }
+
+  function isAlreadyFriend(name) {
+    const low = String(name || "").trim().toLowerCase();
+    return readFriends().some(f => String(f.apodo || "").trim().toLowerCase() === low);
+  }
+
+  // 1. Ocultar estrictamente Cuenta, Nivel y Logros en CUALQUIER modalidad/partida
+  function syncAccountVisibility() {
+    const accBtn = document.getElementById("btn-hud-account");
+    const achBtn = document.getElementById("btn-hud-ach");
+    [accBtn, achBtn].forEach(el => {
+      if (el) el.classList.add("thrax-hide-in-mode");
+    });
+    document.querySelectorAll("button").forEach(btn => {
+      const t = (btn.textContent || "").trim();
+      if (/^(Cuenta \/ Entrar|Logros y Actividad)$/i.test(t) || /Logros y Actividad/i.test(t)) {
+        btn.classList.add("thrax-hide-in-mode");
+      }
+    });
+    const st = gSt();
+    const m = st ? st.mode : "MENU";
+    const outsideLobby = (m !== "LOBBY" && m !== "MENU");
+    document.body.classList.toggle("flako-in-match", outsideLobby);
+  }
+
+  // 2. Guardia de wipe total: si todos mueren, manda a la sala final con Jugar de Nuevo / Lobby
+  let wipeTimerMs = 0;
+  function checkTeamWipeGuard() {
+    const st = gSt();
+    if (!st || (st.mode !== "PLAYING" && st.mode !== "SPECTATING")) {
+      wipeTimerMs = 0;
+      return;
+    }
+    const localDead = !st.player || (st.player.hp != null && st.player.hp <= 0);
+    const livingOthers = (window.FlakoSquad && window.FlakoSquad.getLivingTargets)
+      ? window.FlakoSquad.getLivingTargets().length
+      : 0;
+    if (localDead && livingOthers === 0) {
+      wipeTimerMs += 300;
+      if (wipeTimerMs >= 1500) {
+        wipeTimerMs = 0;
+        const specHud = document.getElementById("flako-spectator-hud");
+        if (specHud) specHud.classList.add("hidden");
+        document.body.classList.remove("flako-is-spectating");
+        if (E().triggerEndGame) E().triggerEndGame(false);
+        else if (typeof triggerEndGame === "function") triggerEndGame(false);
+      }
+    } else {
+      wipeTimerMs = 0;
+    }
+  }
+
+  // 3. Inyectar boton +Amistad en cada companero dentro del SCORE DEL EQUIPO
+  function injectScoreFriendButtons() {
+    const modal = document.getElementById("modal-endgame");
+    if (!modal || modal.classList.contains("hidden")) return;
+
+    modal.querySelectorAll("div").forEach(row => {
+      if (row.dataset.thraxFriendRow) return;
+      const txt = row.textContent || "";
+      if (!txt.includes("Daño:") || !txt.includes("Bajas:")) return;
+      if (row.querySelectorAll("div").length > 8) return;
+      if (/\bTÚ\b/.test(txt)) return;
+
+      // Extraer apodo del companero desde el primer renglon de la tarjeta
+      const firstLine = txt.split("Daño:")[0]
+        .replace(/SOBREVIVIENTE|ELIMINADO|CAÍDO|TÚ/gi, "")
+        .replace(/[💚☠️💀👑🤝]/g, "")
+        .trim();
+      const mateName = firstLine.split("\n")[0].trim();
+      if (!mateName || mateName.length < 2) return;
+
+      row.dataset.thraxFriendRow = "1";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "thrax-score-add-btn";
+      const already = isAlreadyFriend(mateName);
+      btn.textContent = already ? "✓ Amigo" : "+🤝 Amigo";
+      btn.disabled = already;
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (readFriends().length >= MAX_FRIENDS) {
+          gToast("⚠️ Límite máximo alcanzado: 40 amigos.", 2400);
+          return;
+        }
+        if (window.FlakoSocial && window.FlakoSocial.sendFriendRequestTo) {
+          window.FlakoSocial.sendFriendRequestTo(mateName, null);
+        }
+        btn.textContent = "✓ Enviada";
+        btn.disabled = true;
+      });
+
+      const appleBtn = row.querySelector("button");
+      if (appleBtn && appleBtn.parentElement) {
+        const wrap = document.createElement("div");
+        wrap.className = "flex items-center gap-1.5 shrink-0";
+        appleBtn.parentElement.insertBefore(wrap, appleBtn);
+        wrap.appendChild(btn);
+        wrap.appendChild(appleBtn);
+      } else {
+        row.appendChild(btn);
+      }
+    });
+  }
+
+  // 4. Sistema de Solicitud de Viaje al Lobby (maximo 3 personas reunidas)
+  const party = {
+    hubCh: null,
+    roomCh: null,
+    roomId: null,
+    hostApodo: null,
+    pendingReq: null,
+    peers: new Map(),
+    lastSend: 0
+  };
+
+  function updatePartyPill() {
+    const pill = document.getElementById("thrax-lobby-party-pill");
+    const lbl = document.getElementById("thrax-party-label");
+    const st = gSt();
+    if (!pill || !lbl) return;
+    const activeInLobby = !!(party.roomId && st && st.mode === "LOBBY");
+    pill.classList.toggle("hidden", !activeInLobby);
+    if (activeInLobby) {
+      const count = Math.min(MAX_LOBBY_USERS, 1 + party.peers.size);
+      lbl.textContent = "🏠 Lobby de " + (party.hostApodo || getMyApodo()) + " (" + count + "/" + MAX_LOBBY_USERS + ")";
+    }
+  }
+
+  function leaveSharedLobby(silent) {
+    const sb = getSB();
+    if (party.roomCh && sb) {
+      try { sb.removeChannel(party.roomCh); } catch (_) {}
+    }
+    party.roomCh = null;
+    party.roomId = null;
+    party.hostApodo = null;
+    party.peers.forEach(p => {
+      try { if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh); } catch (_) {}
+      try { if (p.labelEl && p.labelEl.parentNode) p.labelEl.parentNode.removeChild(p.labelEl); } catch (_) {}
+    });
+    party.peers.clear();
+    updatePartyPill();
+    if (!silent) gToast("🏛️ Volviste a tu Lobby individual.", 2000);
+  }
+
+  function joinSharedLobbyRoom(roomId, hostApodo) {
+    leaveSharedLobby(true);
+    const sb = getSB();
+    if (!sb) return;
+    const st = gSt();
+    if (st && st.mode !== "LOBBY" && E().buildLobby) E().buildLobby();
+
+    party.roomId = roomId;
+    party.hostApodo = hostApodo;
+    const ch = sb.channel("thrax-lobby-room-" + roomId, {
+      config: { broadcast: { self: false } }
+    });
+    ch.on("broadcast", { event: "lobby_pos" }, ({ payload }) => {
+      if (!payload || !payload.uid || payload.uid === getMyUid()) return;
+      const stNow = gSt();
+      if (!stNow || stNow.mode !== "LOBBY") return;
+      let peer = party.peers.get(payload.uid);
+      if (!peer) {
+        if (party.peers.size >= MAX_LOBBY_USERS - 1) return;
+        const wg = E().getWorldGroup ? E().getWorldGroup() : null;
+        const lbl = E().getLabelsLayer ? E().getLabelsLayer() : null;
+        const mesh = E().createPlayerRig ? E().createPlayerRig(payload.gender === "female" ? "female" : "male") : new THREE.Group();
+        if (wg) wg.add(mesh);
+        const tag = document.createElement("div");
+        tag.className = "ally-world-tag";
+        tag.innerHTML = `<div class="ally-name">🤝 ${payload.apodo}</div>`;
+        if (lbl) lbl.appendChild(tag);
+        peer = { uid: payload.uid, apodo: payload.apodo, mesh, labelEl: tag, tx: payload.x || 0, ty: payload.y || 0, tz: payload.z || 0, tyaw: payload.yaw || 0, x: payload.x || 0, y: payload.y || 0, z: payload.z || 0, lastSeen: performance.now() };
+        party.peers.set(payload.uid, peer);
+        gToast("✈️ " + payload.apodo + " se unió al Lobby (" + (1 + party.peers.size) + "/" + MAX_LOBBY_USERS + ").", 2600);
+        updatePartyPill();
+      }
+      peer.tx = Number(payload.x) || 0;
+      peer.ty = Number(payload.y) || 0;
+      peer.tz = Number(payload.z) || 0;
+      peer.tyaw = Number(payload.yaw) || 0;
+      peer.lastSeen = performance.now();
+    });
+    ch.subscribe();
+    party.roomCh = ch;
+    updatePartyPill();
+  }
+
+  function requestLobbyTravel(friendApodo) {
+    if (!isAlreadyFriend(friendApodo)) {
+      gToast("Debes tener agregado a " + friendApodo + " como amigo para viajar a su Lobby.", 2400);
+      return;
+    }
+    if (party.hubCh) {
+      party.hubCh.send({
+        type: "broadcast",
+        event: "visit_req",
+        payload: { fromUid: getMyUid(), fromApodo: getMyApodo(), toApodo: friendApodo }
+      });
+    }
+    gToast("✈️ Solicitud de viaje enviada al Lobby de " + friendApodo + ".", 2500);
+  }
+
+  function connectVisitHub() {
+    if (party.hubCh) return;
+    const sb = getSB();
+    if (!sb) { setTimeout(connectVisitHub, 1500); return; }
+    const ch = sb.channel("thrax-lobby-visit-hub-v1", {
+      config: { broadcast: { self: false } }
+    });
+    ch.on("broadcast", { event: "visit_req" }, ({ payload }) => {
+      if (!payload || !payload.toApodo || !payload.fromApodo) return;
+      if (payload.toApodo.toLowerCase() !== getMyApodo().toLowerCase()) return;
+      if (!isAlreadyFriend(payload.fromApodo)) return;
+      if (party.peers.size >= MAX_LOBBY_USERS - 1) {
+        ch.send({
+          type: "broadcast",
+          event: "visit_reject",
+          payload: { fromApodo: getMyApodo(), toApodo: payload.fromApodo, reason: "El Lobby ya está lleno (3/3)." }
+        });
+        return;
+      }
+      party.pendingReq = payload;
+      const box = document.getElementById("thrax-visit-req-toast");
+      const msg = document.getElementById("thrax-visit-msg");
+      if (msg) msg.textContent = payload.fromApodo + " solicita viajar a tu Lobby (máx. 3 jugadores).";
+      if (box) box.classList.remove("hidden");
+    });
+    ch.on("broadcast", { event: "visit_accept" }, ({ payload }) => {
+      if (!payload || !payload.toApodo || !payload.roomId) return;
+      if (payload.toApodo.toLowerCase() !== getMyApodo().toLowerCase()) return;
+      gToast("✈️ ¡" + payload.hostApodo + " aceptó! Viajando a su Lobby...", 2600);
+      joinSharedLobbyRoom(payload.roomId, payload.hostApodo);
+    });
+    ch.on("broadcast", { event: "visit_reject" }, ({ payload }) => {
+      if (!payload || !payload.toApodo) return;
+      if (payload.toApodo.toLowerCase() !== getMyApodo().toLowerCase()) return;
+      gToast(payload.reason || (payload.fromApodo + " no aceptó el viaje al Lobby."), 2600);
+    });
+    ch.subscribe();
+    party.hubCh = ch;
+  }
+
+  // Boton Viajar y contador (X/40) dentro del modal de Amistades
+  function enhanceFriendsModalUI() {
+    const modal = document.getElementById("modal-flako-friends");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const h2 = modal.querySelector("h2");
+    if (h2) h2.textContent = "👥 Amistades (" + readFriends().length + "/" + MAX_FRIENDS + ")";
+
+    const body = document.getElementById("friends-modal-body");
+    if (!body) return;
+    body.querySelectorAll("div").forEach(row => {
+      if (row.dataset.thraxVisitBtn) return;
+      const nameDiv = row.firstElementChild;
+      if (!nameDiv || !nameDiv.textContent || !nameDiv.textContent.includes("🤝")) return;
+      const acts = row.lastElementChild;
+      if (!acts || acts === nameDiv) return;
+      const friendName = nameDiv.textContent.replace("🤝", "").trim();
+      if (!friendName) return;
+
+      row.dataset.thraxVisitBtn = "1";
+      const bViajar = document.createElement("button");
+      bViajar.type = "button";
+      bViajar.className = "px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold cursor-pointer";
+      bViajar.textContent = "✈️ Viajar";
+      bViajar.title = "Enviar solicitud para reunirte en el Lobby de " + friendName + " (máx. 3)";
+      bViajar.addEventListener("click", () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        const st = gSt();
+        if (st) st.modalOpen = false;
+        requestLobbyTravel(friendName);
+      });
+      acts.appendChild(bViajar);
+    });
+  }
+
+  // Sincronizar movimiento 3D en vivo dentro del Lobby compartido (max 3)
+  function tickSharedLobby() {
+    const st = gSt();
+    const now = performance.now();
+    if (party.roomId && (!st || st.mode !== "LOBBY")) {
+      leaveSharedLobby(true);
+      return;
+    }
+    if (party.roomCh && st && st.mode === "LOBBY" && st.player) {
+      if (now - party.lastSend >= 110) {
+        party.lastSend = now;
+        try {
+          party.roomCh.send({
+            type: "broadcast",
+            event: "lobby_pos",
+            payload: {
+              uid: getMyUid(),
+              apodo: getMyApodo(),
+              gender: (window.FlakoAvatar && window.FlakoAvatar.get) ? window.FlakoAvatar.get() : "male",
+              x: Number(st.player.pos.x.toFixed(2)),
+              y: Number(st.player.pos.y.toFixed(2)),
+              z: Number(st.player.pos.z.toFixed(2)),
+              yaw: Number((st.player.yaw || 0).toFixed(2))
+            }
+          });
+        } catch (_) {}
+      }
+      const cam = E().getCamera ? E().getCamera() : null;
+      party.peers.forEach((p, uid) => {
+        if (now - p.lastSeen > 12000) {
+          try { if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh); } catch (_) {}
+          try { if (p.labelEl && p.labelEl.parentNode) p.labelEl.parentNode.removeChild(p.labelEl); } catch (_) {}
+          party.peers.delete(uid);
+          updatePartyPill();
+          return;
+        }
+        p.x += (p.tx - p.x) * 0.22;
+        p.y += (p.ty - p.y) * 0.22;
+        p.z += (p.tz - p.z) * 0.22;
+        p.mesh.position.set(p.x, p.y, p.z);
+        p.mesh.rotation.y = p.tyaw + Math.PI;
+        if (cam && p.labelEl) {
+          const pr = new THREE.Vector3(p.x, p.y + 2.55, p.z).project(cam);
+          if (pr.z > -1 && pr.z < 1) {
+            p.labelEl.style.display = "";
+            p.labelEl.style.left = ((pr.x * 0.5 + 0.5) * window.innerWidth) + "px";
+            p.labelEl.style.top = ((-pr.y * 0.5 + 0.5) * window.innerHeight) + "px";
+          } else {
+            p.labelEl.style.display = "none";
+          }
+        }
+      });
+    }
+    requestAnimationFrame(tickSharedLobby);
+  }
+
+  document.getElementById("btn-visit-accept").addEventListener("click", () => {
+    const box = document.getElementById("thrax-visit-req-toast");
+    if (box) box.classList.add("hidden");
+    const req = party.pendingReq;
+    party.pendingReq = null;
+    if (!req) return;
+    const rid = party.roomId || (getMyApodo().toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + getMyUid().slice(0, 6));
+    if (!party.roomId) joinSharedLobbyRoom(rid, getMyApodo());
+    if (party.hubCh) {
+      party.hubCh.send({
+        type: "broadcast",
+        event: "visit_accept",
+        payload: { roomId: rid, hostApodo: party.hostApodo || getMyApodo(), toApodo: req.fromApodo }
+      });
+    }
+  });
+
+  document.getElementById("btn-visit-reject").addEventListener("click", () => {
+    const box = document.getElementById("thrax-visit-req-toast");
+    if (box) box.classList.add("hidden");
+    const req = party.pendingReq;
+    party.pendingReq = null;
+    if (req && party.hubCh) {
+      party.hubCh.send({
+        type: "broadcast",
+        event: "visit_reject",
+        payload: { fromApodo: getMyApodo(), toApodo: req.fromApodo, reason: getMyApodo() + " rechazó la solicitud de viaje." }
+      });
+    }
+  });
+
+  document.getElementById("btn-thrax-leave-visit").addEventListener("click", () => leaveSharedLobby(false));
+
+  setInterval(() => {
+    syncAccountVisibility();
+    checkTeamWipeGuard();
+    injectScoreFriendButtons();
+    enhanceFriendsModalUI();
+    updatePartyPill();
+  }, 300);
+
+  connectVisitHub();
+  requestAnimationFrame(tickSharedLobby);
+})();
+</script>
+<!-- THRAXDEB_RETRY_SOCIAL_END -->
 </body>
 </html>
