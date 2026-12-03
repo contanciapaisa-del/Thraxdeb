@@ -1212,7 +1212,7 @@
       </div>
 
       <h1 class="font-pixel intro-title-anim text-2xl sm:text-4xl md:text-5xl lg:text-6xl text-white leading-tight tracking-wider">
-        Acaba con <span class="text-red-500">Flak0</span>
+        Thraxdeb</span>
       </h1>
 
       <div class="mt-10 w-64 sm:w-80 h-2.5 bg-white/10 rounded-full overflow-hidden border border-white/15">
@@ -6843,7 +6843,7 @@
       }
 
       const sprint = p.isSprinting ? 1.72 : 1.0;
-      const speed = (state.mode === "LOBBY" ? 7.2 : 8.0) * sprint;
+      const speed = ((state.mode === 'LOBBY' || state.mode === 'SHOP') ? 7.2 : 8.0) * sprint;
 
       // Sensacion real de aceleracion en camara al pasar de caminar a correr
       if (typeof camera !== "undefined" && camera.isPerspectiveCamera) {
@@ -7718,7 +7718,7 @@
       function updateControlVisibility() {
         const showMobile = state.controlMode === 'mobile' || (state.controlMode === 'auto' && state.isTouchDevice);
         const mobileEl = document.getElementById('mobile-controls');
-        const showHudActive = state.mode === 'LOBBY' || state.mode === 'PLAYING';
+        const showHudActive = state.mode === 'LOBBY' || state.mode === 'PLAYING' || state.mode === 'SHOP';
         mobileEl.classList.toggle('hidden', !(showMobile && showHudActive && !state.modalOpen));
 
         // Actualizar botones seleccionados en Configuración
@@ -7743,7 +7743,7 @@
         state.cameraMode = state.cameraMode === 'third' ? 'first' : 'third';
         sound.playClick();
         updateCameraLabels();
-        if (state.mode === 'LOBBY' || state.mode === 'PLAYING') {
+        if (state.mode === 'LOBBY' || state.mode === 'PLAYING' || state.mode === 'SHOP') {
           showToast(state.cameraMode === 'third' ? '🎥 Cámara: Tercera Persona (F5)' : '🎥 Cámara: Primera Persona (FPS)', 1500);
         }
       }
@@ -7946,7 +7946,7 @@
       function updatePointerLockBanner() {
         const banner = document.getElementById('pointer-lock-banner');
         const isMobile = state.controlMode === 'mobile' || (state.controlMode === 'auto' && state.isTouchDevice);
-        const shouldShow = (state.mode === 'LOBBY' || state.mode === 'PLAYING') && !state.modalOpen && !isMobile && !document.pointerLockElement;
+        const shouldShow = (state.mode === 'LOBBY' || state.mode === 'PLAYING' || state.mode === 'SHOP') && !state.modalOpen && !isMobile && !document.pointerLockElement;
         banner.classList.toggle('hidden', !shouldShow);
       }
 
@@ -7965,7 +7965,7 @@
       // Ratón en PC (Pointer Lock o arrastrando clic derecho/izquierdo)
       let draggingLook = false;
       window.addEventListener('mousemove', (e) => {
-        if (state.modalOpen || (state.mode !== 'LOBBY' && state.mode !== 'PLAYING')) return;
+        if (state.modalOpen || (state.mode !== 'LOBBY' && state.mode !== 'PLAYING' && state.mode !== 'SHOP')) return;
         if (document.pointerLockElement === renderer.domElement || draggingLook) {
           const sens = 0.0022 * state.sensitivity;
           state.player.yaw -= e.movementX * sens;
@@ -7974,7 +7974,7 @@
       });
 
       renderer.domElement.addEventListener('mousedown', (e) => {
-        if (state.modalOpen || (state.mode !== 'LOBBY' && state.mode !== 'PLAYING')) return;
+        if (state.modalOpen || (state.mode !== 'LOBBY' && state.mode !== 'PLAYING' && state.mode !== 'SHOP')) return;
         sound.ensure();
         if (document.pointerLockElement !== renderer.domElement) {
           requestLockSafe();
@@ -8010,12 +8010,12 @@
 
         if (e.code === 'KeyV') toggleCameraPerspective();
         if (e.code === 'KeyE' && state.currentInteract) state.currentInteract();
-        if (e.code === 'Space' && state.player.onGround && (state.mode === 'LOBBY' || state.mode === 'PLAYING')) {
+        if (e.code === 'Space' && state.player.onGround && (state.mode === 'LOBBY' || state.mode === 'PLAYING' || state.mode === 'SHOP')) {
           state.player.vel.y = 9.8;
           state.player.onGround = false;
         }
         if (e.code === 'KeyP') {
-          if (state.mode === 'LOBBY' || state.mode === 'PLAYING') openModal('modal-settings');
+          if (state.mode === 'LOBBY' || state.mode === 'PLAYING' || state.mode === 'SHOP') openModal('modal-settings');
         }
         if (state.mode === 'PLAYING') {
           if (e.code === 'Digit1') selectWeapon(0);
@@ -13897,7 +13897,12 @@
     shop.pedestals = [];
     st.mode = "SHOP";
     st.modalOpen = false;
-    st.arenaBound = 16;
+    st.arenaBound = 14.0;
+    if (Array.isArray(st.obstacles)) st.obstacles = [];
+    if (Array.isArray(st.platforms)) st.platforms = [];
+    if (Array.isArray(st.ramps)) st.ramps = [];
+    if (Array.isArray(st.stairs)) st.stairs = [];
+    if (Array.isArray(st.portals)) st.portals = [];
     document.body.classList.add("flako-in-shop");
 
     if (E().setInteractPrompt) E().setInteractPrompt(null, null);
@@ -13905,7 +13910,9 @@
     if (lbl) lbl.innerHTML = "";
 
     if (st.player) {
-      st.player.pos.set(0, 0, 11.4);
+      st.player.pos.set(0, 0, 10.6);
+      st.player.onGround = true;
+      st.player.runToggle = false;
       st.player.vel.set(0, 0, 0);
       st.player.yaw = 0;
       st.player.pitch = -0.05;
@@ -13915,6 +13922,7 @@
       window.FlakoVoxelGfx.buildSanctuaryShopWorld(wg, lbl, SHOP_ITEMS, shop, E());
     }
 
+    if (E().updateHUDMode) E().updateHUDMode();
     const zt = document.getElementById("hud-zone-title");
     if (zt) zt.textContent = "TIENDA OFICIAL";
     const cs = document.getElementById("hud-combat-stats");
@@ -14154,8 +14162,26 @@
       if (!shop.active || !st || st.mode !== "SHOP" || !st.player) return;
 
       // Mantener jugador dentro de las paredes de la Tienda 3D
-      st.player.pos.x = Math.max(-15.0, Math.min(15.0, st.player.pos.x));
-      st.player.pos.z = Math.max(-13.0, Math.min(13.2, st.player.pos.z));
+      st.player.pos.x = Math.max(-14.6, Math.min(14.6, st.player.pos.x));
+      st.player.pos.z = Math.max(-12.8, Math.min(12.9, st.player.pos.z));
+      if (st.player.pos.y < 0) { st.player.pos.y = 0; if (st.player.vel) st.player.vel.y = 0; }
+      // Colision suave con el santuario central para deslizar sin atascarse
+      const dCent = Math.hypot(st.player.pos.x, st.player.pos.z);
+      if (dCent < 3.05 && dCent > 0.001) {
+        st.player.pos.x = (st.player.pos.x / dCent) * 3.05;
+        st.player.pos.z = (st.player.pos.z / dCent) * 3.05;
+      }
+      // Colision suave con los pedestales de armas
+      for (let pi = 0; pi < shop.pedestals.length; pi++) {
+        const pd = shop.pedestals[pi];
+        const dxp = st.player.pos.x - pd.x;
+        const dzp = st.player.pos.z - pd.z;
+        const dp = Math.hypot(dxp, dzp);
+        if (dp < 1.55 && dp > 0.001) {
+          st.player.pos.x = pd.x + (dxp / dp) * 1.55;
+          st.player.pos.z = pd.z + (dzp / dp) * 1.55;
+        }
+      }
 
       let nearAction = null;
       const px = st.player.pos.x;
@@ -16051,5 +16077,297 @@
 })();
 </script>
 <!-- FLAKO_VOXEL_GFX_END -->
+<!-- THRAXDEB_INTRO_ROBOT_START -->
+<style id="thraxdeb-intro-robot-css">
+  #thraxdeb-intro-robot-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+    pointer-events: none;
+    user-select: none;
+  }
+  #thraxdeb-intro-robot {
+    width: 148px;
+    height: 148px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.55)) drop-shadow(0 0 8px rgba(168, 85, 247, 0.45));
+    animation: thraxBotFloat 2.4s ease-in-out infinite;
+  }
+  @keyframes thraxBotFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+  @media (max-height: 560px) {
+    #thraxdeb-intro-robot { width: 104px; height: 104px; }
+  }
+  /* Ocultar Logros/Cuenta mientras corre la pantalla de presentacion inicial */
+  body.thraxdeb-intro-active .flako-lobby-only-top,
+  body.thraxdeb-intro-active #btn-hud-account {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+(function initThraxdebIntroMascotAndShopGuard() {
+  // 1. Corregir cualquier texto residual en la intro a "Thraxdeb" y montar el robot pixel-art animado
+  function mountIntroRobot() {
+    const allEls = Array.from(document.querySelectorAll("div, section, h1, h2, p, span, button"));
+    let introRoot = null;
+    let subtitleEl = null;
+
+    for (let i = 0; i < allEls.length; i++) {
+      const el = allEls[i];
+      const t = (el.textContent || "").trim();
+      if (el.children.length === 0 && /CARGANDO MOTOR 3D/i.test(t)) {
+        subtitleEl = el;
+        introRoot = el.parentElement;
+      }
+      // Garantizar que el titulo principal de la intro muestre "Thraxdeb"
+      if (el.children.length === 0 && /^acaba\s*con$/i.test(t)) {
+        el.textContent = "Thraxdeb";
+      } else if (el.children.length === 0 && /^flak[o0]$/i.test(t)) {
+        el.textContent = "";
+        el.style.display = "none";
+      } else if (el.children.length === 0 && /acaba\s+con\s+flak[o0]/i.test(t)) {
+        el.textContent = t.replace(/acaba\s+con\s+flak[o0]/ig, "Thraxdeb");
+      }
+      if (el.getAttribute && el.getAttribute("data-text") && /flak[o0]/i.test(el.getAttribute("data-text"))) {
+        el.setAttribute("data-text", "Thraxdeb");
+      }
+    }
+
+    if (!introRoot) {
+      const skipBtn = allEls.find(el => /SALTAR INTRO/i.test((el.textContent || "").trim()));
+      if (skipBtn) introRoot = skipBtn.parentElement;
+    }
+    if (!introRoot || document.getElementById("thraxdeb-intro-robot-wrap")) return;
+
+    const wrap = document.createElement("div");
+    wrap.id = "thraxdeb-intro-robot-wrap";
+    const cvs = document.createElement("canvas");
+    cvs.id = "thraxdeb-intro-robot";
+    cvs.width = 64;
+    cvs.height = 64;
+    wrap.appendChild(cvs);
+
+    if (subtitleEl && subtitleEl.parentElement === introRoot) {
+      introRoot.insertBefore(wrap, subtitleEl);
+    } else {
+      introRoot.insertBefore(wrap, introRoot.firstChild);
+    }
+
+    const ctx = cvs.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    const P = (x, y, w, h, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    };
+
+    let frame = 0;
+    let rafId = 0;
+    let lastDraw = 0;
+
+    function drawMascotFrame(f) {
+      ctx.clearRect(0, 0, 64, 64);
+
+      const phase = Math.floor(f / 14) % 4; // 0: sonrisa, 1: guino, 2-3: lentes pixelados saludando
+      const shadesOn = (phase >= 2);
+      const waving = (phase >= 1);
+      const waveShift = waving ? ((f % 6 < 3) ? -2 : 0) : 0;
+      const flameLen = (f % 4);
+
+      // Particulas pixeladas brillantes alrededor (estrellas cian, moradas y doradas)
+      const sparks = [
+        [7, 14, "#38bdf8"], [55, 16, "#facc15"], [10, 44, "#c084fc"],
+        [54, 42, "#38bdf8"], [49, 8, "#f472b6"], [15, 6, "#fde047"]
+      ];
+      sparks.forEach(([sx, sy, sc], idx) => {
+        if ((f + idx * 3) % 8 < 5) {
+          P(sx, sy, 2, 2, sc);
+          if ((f + idx) % 4 === 0) { P(sx - 1, sy, 1, 1, "#ffffff"); P(sx + 2, sy + 1, 1, 1, "#ffffff"); }
+        }
+      });
+
+      // ---- MINI COHETE SOBRE EL CASCO (como en el video) ----
+      // Estela de fuego cian/azul detras del cohete
+      P(16 - flameLen, 13 + flameLen, 4 + flameLen, 2, "#38bdf8");
+      P(18 - Math.floor(flameLen / 2), 12 + Math.floor(flameLen / 2), 3, 2, "#bae6fd");
+      P(20, 11, 2, 2, "#ffffff");
+      // Cuerpo del cohete blanco con nariz y aletas rojas
+      P(22, 8, 9, 5, "#e2e8f0");
+      P(24, 7, 6, 5, "#f8fafc");
+      P(29, 6, 4, 4, "#ef4444"); // Punta roja
+      P(32, 6, 2, 2, "#f87171");
+      P(22, 7, 3, 2, "#dc2626"); // Aleta sup
+      P(21, 11, 3, 2, "#dc2626"); // Aleta inf
+      P(26, 9, 2, 2, "#38bdf8"); // Ventanilla cian del cohete
+      // Soporte del cohete al casco
+      P(27, 12, 3, 3, "#475569");
+
+      // ---- JETPACK TRASERO ----
+      P(16, 35, 5, 13, "#1e293b");
+      P(17, 37, 2, 8, "#38bdf8");
+      P(43, 35, 4, 11, "#1e293b");
+
+      // ---- CASCO REDONDO FUTURISTA ----
+      P(18, 14, 28, 22, "#0f172a");
+      P(16, 17, 32, 16, "#1e293b");
+      P(20, 13, 24, 2, "#334155");
+      // Brillo superior del casco
+      P(22, 15, 14, 2, "#64748b");
+      // Orejeras laterales con aro neon cian
+      P(13, 21, 4, 9, "#0f172a");
+      P(14, 22, 2, 7, "#38bdf8");
+      P(47, 21, 4, 9, "#0f172a");
+      P(48, 22, 2, 7, "#38bdf8");
+
+      // ---- PANTALLA / ROSTRO DEL ROBOT ----
+      P(20, 17, 24, 16, "#082f49");
+      P(21, 18, 22, 14, shadesOn ? "#0c4a6e" : "#38bdf8");
+      if (!shadesOn) {
+        // Carita azul luminosa estilo chibi del video
+        P(22, 19, 20, 12, "#7dd3fc");
+        P(23, 20, 18, 10, "#bae6fd");
+        // Ojos grandes y expresivos (o guiño en fase 1)
+        P(25, 22, 4, 4, "#0f172a");
+        P(26, 22, 2, 2, "#ffffff");
+        if (phase === 1) {
+          P(35, 24, 4, 1, "#0f172a"); // Guiño
+          P(36, 23, 2, 1, "#0f172a");
+        } else {
+          P(35, 22, 4, 4, "#0f172a");
+          P(36, 22, 2, 2, "#ffffff");
+        }
+        // Mejillas rosadas y sonrisa
+        P(23, 26, 2, 1, "#f472b6");
+        P(39, 26, 2, 1, "#f472b6");
+        P(29, 27, 6, 1, "#0f172a");
+        P(28, 26, 1, 1, "#0f172a");
+        P(35, 26, 1, 1, "#0f172a");
+      } else {
+        // Modo LENTES PIXELADOS (00:05-00:09 del video!)
+        P(22, 21, 20, 2, "#020617");
+        P(23, 21, 8, 5, "#020617");
+        P(33, 21, 8, 5, "#020617");
+        // Brillos blancos pixelados en los lentes
+        P(24, 22, 2, 1, "#ffffff");
+        P(26, 23, 2, 1, "#e0f2fe");
+        P(34, 22, 2, 1, "#ffffff");
+        P(36, 23, 2, 1, "#e0f2fe");
+        // Mejillas neon rosadas y sonrisa LED blanca
+        P(22, 27, 3, 2, "#ec4899");
+        P(39, 27, 3, 2, "#ec4899");
+        P(28, 28, 8, 1, "#e0f2fe");
+        P(27, 27, 1, 1, "#e0f2fe");
+        P(36, 27, 1, 1, "#e0f2fe");
+      }
+
+      // ---- TORSO ASTRONAUTA CON LINEAS NEON CIAN Y FLOR EN EL PECHO ----
+      P(21, 36, 22, 14, "#0f172a");
+      P(23, 37, 18, 12, "#1e293b");
+      // Lineas neon cian del traje
+      P(22, 37, 2, 11, "#38bdf8");
+      P(40, 37, 2, 11, "#38bdf8");
+      P(24, 47, 16, 2, "#0ea5e9");
+      // Flor luminosa de 5 petalos en el centro del pecho (firma del robot!)
+      P(31, 39, 2, 2, "#fef3c7");
+      P(31, 43, 2, 2, "#fef3c7");
+      P(29, 41, 2, 2, "#fef3c7");
+      P(33, 41, 2, 2, "#fef3c7");
+      P(31, 41, 2, 2, "#f59e0b"); // Centro dorado
+
+      // ---- BRAZOS (izquierdo abajo, derecho saludando en el video) ----
+      // Brazo izquierdo
+      P(15, 37, 6, 11, "#1e293b");
+      P(16, 38, 2, 7, "#38bdf8");
+      P(15, 47, 5, 4, "#0f172a");
+      // Brazo derecho saludando / pulgar arriba
+      if (waving) {
+        P(43, 31 + waveShift, 6, 10, "#1e293b");
+        P(46, 32 + waveShift, 2, 7, "#38bdf8");
+        P(44, 27 + waveShift, 6, 5, "#0f172a"); // Mano levantada
+        P(45, 25 + waveShift, 2, 2, "#94a3b8"); // Dedos/pulgar
+        P(48, 26 + waveShift, 2, 2, "#94a3b8");
+      } else {
+        P(43, 37, 6, 11, "#1e293b");
+        P(46, 38, 2, 7, "#38bdf8");
+        P(44, 47, 5, 4, "#0f172a");
+      }
+
+      // ---- PIERNAS Y BOTAS ESPACIALES ----
+      P(22, 50, 8, 10, "#1e293b");
+      P(34, 50, 8, 10, "#1e293b");
+      P(23, 52, 6, 2, "#38bdf8"); // Rodillera cian
+      P(35, 52, 6, 2, "#38bdf8");
+      P(20, 58, 10, 4, "#0f172a"); // Bota izq
+      P(34, 58, 10, 4, "#0f172a"); // Bota der
+      P(21, 60, 8, 1, "#38bdf8");
+      P(35, 60, 8, 1, "#38bdf8");
+    }
+
+    function introVisible() {
+      if (!introRoot || !introRoot.isConnected) return false;
+      let cur = introRoot;
+      while (cur && cur !== document.body) {
+        const cs = window.getComputedStyle(cur);
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return false;
+        cur = cur.parentElement;
+      }
+      return true;
+    }
+
+    function loop(ts) {
+      if (!introVisible()) {
+        document.body.classList.remove("thraxdeb-intro-active");
+        if (rafId) cancelAnimationFrame(rafId);
+        return;
+      }
+      document.body.classList.add("thraxdeb-intro-active");
+      if (ts - lastDraw >= 95) {
+        lastDraw = ts;
+        frame++;
+        drawMascotFrame(frame);
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    drawMascotFrame(0);
+    document.body.classList.add("thraxdeb-intro-active");
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // 2. Guardia extra en cada frame si por cualquier razon el jugador intenta pasar la pared en SHOP
+  function startShopSafetyClamp() {
+    function clampTick() {
+      try {
+        const st = (window.__flakoEngine && window.__flakoEngine.getState)
+          ? window.__flakoEngine.getState()
+          : (typeof state !== "undefined" ? state : null);
+        if (st && st.mode === "SHOP" && st.player && st.player.pos) {
+          if (st.player.pos.x < -14.6) st.player.pos.x = -14.6;
+          if (st.player.pos.x >  14.6) st.player.pos.x =  14.6;
+          if (st.player.pos.z < -12.8) st.player.pos.z = -12.8;
+          if (st.player.pos.z >  12.9) st.player.pos.z =  12.9;
+          if (st.player.pos.y < 0) st.player.pos.y = 0;
+        }
+      } catch (_) {}
+      requestAnimationFrame(clampTick);
+    }
+    requestAnimationFrame(clampTick);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { mountIntroRobot(); startShopSafetyClamp(); });
+  } else {
+    mountIntroRobot();
+    startShopSafetyClamp();
+  }
+})();
+</script>
+<!-- THRAXDEB_INTRO_ROBOT_END -->
 </body>
 </html>
