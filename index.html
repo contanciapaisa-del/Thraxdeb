@@ -3550,6 +3550,7 @@
       /* FLAKO_SHOP_BRIDGE_START */
       window.__flakoEngine = {
         getState: () => (typeof state !== "undefined" ? state : null),
+        getScene: () => (typeof scene !== "undefined" ? scene : null),
         getWorldGroup: () => (typeof worldGroup !== "undefined" ? worldGroup : null),
         getLabelsLayer: () => (typeof labelsLayer !== "undefined" ? labelsLayer : null),
         getCamera: () => (typeof camera !== "undefined" ? camera : null),
@@ -6965,7 +6966,7 @@
       }
 
       function updateLobbyPortals(dt, elapsed) {
-      /* FLAKO_LOBBY_UPD_START */ if (typeof updateLobbyEnhancements === "function") updateLobbyEnhancements(dt, elapsed); /* FLAKO_LOBBY_UPD_END */
+      /* FLAKO_LOBBY_UPD_START */ if (typeof updateLobbyEnhancements === "function") updateLobbyEnhancements(dt, elapsed); /* FLAKO_FESTIVE_HOOK_START */ if (window.FlakoFestiveLobby && window.FlakoFestiveLobby.tick) window.FlakoFestiveLobby.tick(dt, elapsed); /* FLAKO_FESTIVE_HOOK_END */ /* FLAKO_LOBBY_UPD_END */
       let activePortal = null;
       state.portals.forEach((pt) => {
         pt.outerRing.rotation.z += dt * 0.9;
@@ -13821,131 +13822,10 @@
 
   // -------------------- MODELOS 3D PARA LAS VITRINAS DE LA TIENDA --------------------
   function buildShopItem3DModel(item) {
-    const g = new THREE.Group();
-    const darkM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.72 });
-    const boneM = new THREE.MeshStandardMaterial({ color: 0xe7dfd1, roughness: 0.55, metalness: 0.12 });
-    const woodM = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
-    const glowM = new THREE.MeshBasicMaterial({ color: item.colorHex });
-
-    if (item.id === "nick_pass") {
-      // Emblema oficial estructurado: escudo dorado + corona + estrella + marco doble
-      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.72, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.85 }));
-      shield.rotation.x = Math.PI / 2;
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.08, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.9 }));
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), glowM);
-      core.position.z = 0.12;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 }));
-      bar.position.set(0, -0.58, 0.12);
-      g.add(shield, rim, core, bar);
-      return g;
+    if (window.FlakoVoxelGfx && window.FlakoVoxelGfx.buildExtrudedWeapon3D) {
+      return window.FlakoVoxelGfx.buildExtrudedWeapon3D(item);
     }
-
-    if (item.id === "singlymortal") {
-      const redM = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45, metalness: 0.6 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.16), redM);
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.09), darkM);
-      neck.position.y = 0.95;
-      const saw = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.9 }));
-      saw.rotation.x = Math.PI / 2;
-      saw.position.set(0.18, -0.35, -0.06);
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xff3b1f }));
-      flame.position.set(-0.28, 0.32, 0.12);
-      g.add(body, neck, saw, flame);
-      g.userData.spinPart = saw;
-      g.userData.flamePart = flame;
-      return g;
-    }
-
-    if (item.id === "calvdyxh") {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.85, 8), woodM);
-      grip.position.set(-0.42, -0.38, 0);
-      grip.rotation.z = 0.24;
-      const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), boneM);
-      skull.scale.set(1.25, 0.95, 0.85);
-      const barrel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.26), boneM);
-      barrel.position.set(0.55, 0.18, 0);
-      const ember = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), glowM);
-      ember.position.set(1.14, 0.18, 0);
-      g.add(grip, skull, barrel, ember);
-      return g;
-    }
-
-    if (item.id === "ballesta_taka") {
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 0.22), woodM);
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.56, 12), darkM);
-      drum.rotation.z = Math.PI / 2;
-      drum.position.set(0.15, 0.12, 0);
-      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 8, 18, Math.PI), darkM);
-      bow.rotation.x = Math.PI / 2;
-      bow.rotation.z = -Math.PI / 2;
-      bow.position.set(0.68, 0.08, 0);
-      g.add(stock, drum, bow);
-      return g;
-    }
-
-    if (item.id === "dragon_flamante") {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.36, 0.28), darkM);
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.72, 6), darkM);
-      head.rotation.z = -Math.PI / 2;
-      head.position.set(1.22, 0.06, 0);
-      for (let i = -2; i <= 2; i++) {
-        const vent = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), glowM);
-        vent.position.set(i * 0.28 + 0.15, 0.02, 0.15);
-        g.add(vent);
-      }
-      g.add(body, head);
-      return g;
-    }
-
-    if (item.id === "metralleta_osea") {
-      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 2.0, 5), boneM);
-      blade.rotation.z = -Math.PI / 2;
-      blade.position.x = 0.25;
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.44, 12), darkM);
-      cyl.rotation.z = Math.PI / 2;
-      cyl.position.set(-0.35, 0.14, 0);
-      g.add(blade, cyl);
-      return g;
-    }
-
-    if (item.id === "garras_runicas") {
-      const gaunt = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.45), boneM);
-      gaunt.position.x = -0.38;
-      g.add(gaunt);
-      [-0.14, 0, 0.14].forEach(zOff => {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.065, 1.35, 6), glowM);
-        claw.rotation.z = -Math.PI / 2;
-        claw.position.set(0.55, 0, zOff);
-        g.add(claw);
-      });
-      return g;
-    }
-
-    if (item.id === "martillo_tectonico") {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.85, 10), woodM);
-      handle.position.y = -0.25;
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.25, 10), new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.9 }));
-      head.rotation.z = Math.PI / 2;
-      head.position.y = 0.58;
-      const lavaRing = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.05, 8, 14), glowM);
-      lavaRing.rotation.y = Math.PI / 2;
-      lavaRing.position.set(0, 0.58, 0);
-      g.add(handle, head, lavaRing);
-      return g;
-    }
-
-    // Canon Triple Rayo
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 0.24), darkM);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), glowM);
-    orb.position.set(-0.1, 0.05, 0);
-    [-0.12, 0, 0.12].forEach(yO => {
-      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), glowM);
-      tip.rotation.z = Math.PI / 2;
-      tip.position.set(1.15, yO, 0);
-      g.add(tip);
-    });
-    g.add(rail, orb);
-    return g;
+    return new THREE.Group();
   }
 
   // ==================== MOTOR DE TIENDA OFICIAL 3D CAMINABLE ====================
@@ -14018,91 +13898,23 @@
     st.mode = "SHOP";
     st.modalOpen = false;
     st.arenaBound = 16;
+    document.body.classList.add("flako-in-shop");
 
-    // Limpiar mundo actual (Lobby)
+    if (E().setInteractPrompt) E().setInteractPrompt(null, null);
     while (wg.children.length) wg.remove(wg.children[0]);
     if (lbl) lbl.innerHTML = "";
+
     if (st.player) {
-      st.player.pos.set(0, 0, 10.5);
+      st.player.pos.set(0, 0, 11.4);
       st.player.vel.set(0, 0, 0);
       st.player.yaw = 0;
-      st.player.pitch = -0.06;
+      st.player.pitch = -0.05;
     }
 
-    // Construir Galeria 3D de la Tienda Oficial
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(34, 30),
-      new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.45, metalness: 0.35 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    wg.add(floor);
+    if (window.FlakoVoxelGfx && window.FlakoVoxelGfx.buildSanctuaryShopWorld) {
+      window.FlakoVoxelGfx.buildSanctuaryShopWorld(wg, lbl, SHOP_ITEMS, shop, E());
+    }
 
-    const grid = new THREE.GridHelper(32, 24, 0xfacc15, 0x1e293b);
-    grid.position.y = 0.02;
-    wg.add(grid);
-
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.3 });
-    const backW = new THREE.Mesh(new THREE.BoxGeometry(34, 9, 0.8), wallMat); backW.position.set(0, 4.5, -14.5);
-    const frontW = new THREE.Mesh(new THREE.BoxGeometry(34, 9, 0.8), wallMat); frontW.position.set(0, 4.5, 14.5);
-    const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9, 30), wallMat); leftW.position.set(-16.5, 4.5, 0);
-    const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9, 30), wallMat); rightW.position.set(16.5, 4.5, 0);
-    wg.add(backW, frontW, leftW, rightW);
-
-    const amb = new THREE.PointLight(0xfef08a, 1.8, 36);
-    amb.position.set(0, 7.5, 0);
-    const sideL = new THREE.PointLight(0x38bdf8, 1.4, 28);
-    sideL.position.set(-10, 5.5, -4);
-    const sideR = new THREE.PointLight(0xf97316, 1.4, 28);
-    sideR.position.set(10, 5.5, -4);
-    wg.add(amb, sideL, sideR);
-
-    // Colocar los 9 pedestales (Centro: Pase de Nick; Izquierda y Derecha: 8 Armas)
-    const coords = [
-      [  0, -10.5], // 0: Pase de Cambio de Nick (altar central)
-      [-11,  -8.0], [-11,  -2.5], [-11,  3.0], [-11,  8.0],
-      [ 11,  -8.0], [ 11,  -2.5], [ 11,  3.0], [ 11,  8.0]
-    ];
-
-    const pedMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 });
-    SHOP_ITEMS.forEach((item, idx) => {
-      const [px, pz] = coords[idx] || [0, 0];
-      const pg = new THREE.Group();
-      pg.position.set(px, 0, pz);
-
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.38, 0.95, 16), pedMat);
-      base.position.y = 0.475;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.20, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: item.colorHex }));
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.97;
-
-      const model = buildShopItem3DModel(item);
-      model.position.y = 2.05;
-      model.scale.setScalar(item.kind === "pass" ? 1.05 : 0.85);
-      pg.add(base, ring, model);
-      wg.add(pg);
-
-      const tagEl = document.createElement("div");
-      tagEl.className = "world-label";
-      tagEl.innerHTML = `<div class="lbl-name" style="color:${item.css}">${item.name}</div>`;
-      if (lbl) lbl.appendChild(tagEl);
-
-      shop.pedestals.push({ item, x: px, z: pz, model, ring, tagEl, phase: idx * 0.7 });
-    });
-
-    // Portal de salida de vuelta al Lobby detras del jugador
-    const exGroup = new THREE.Group();
-    exGroup.position.set(0, 0.05, 12.6);
-    const exRing = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.11, 8, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    exRing.rotation.x = Math.PI / 2;
-    exGroup.add(exRing);
-    wg.add(exGroup);
-    const exLbl = document.createElement("div");
-    exLbl.className = "world-label";
-    exLbl.innerHTML = `<div class="lbl-name" style="color:#7dd3fc">🏛️ VOLVER AL LOBBY</div>`;
-    if (lbl) lbl.appendChild(exLbl);
-    shop.exitPortal = { x: 0, z: 12.6, ring: exRing, tagEl: exLbl };
-
-    // UI de Tienda
     const zt = document.getElementById("hud-zone-title");
     if (zt) zt.textContent = "TIENDA OFICIAL";
     const cs = document.getElementById("hud-combat-stats");
@@ -14113,10 +13925,9 @@
     if (tb) tb.classList.remove("hidden");
     writeBank(readBank());
 
-    // Desbloquear logro de Tienda Oficial al entrar por primera vez
     if (window.__flakoUnlockAch) window.__flakoUnlockAch("tienda_oficial");
     connectShopFriendsChannel();
-    gToast("🏪 Bienvenido a la Tienda Oficial. Acércate a cualquier arma para inspeccionar o comprar.", 3200);
+    gToast("🏪 Bienvenido a la Tienda Oficial. Acércate a cualquier pedestal para ver su skin y comprar.", 3200);
   }
 
   function showShopAlert(msg, ok) {
@@ -14217,7 +14028,7 @@
 
       const emblemHtml = item.kind === "pass"
         ? `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/30 to-slate-900 border-2 border-amber-400 flex items-center justify-center shrink-0"><svg viewBox="0 0 32 32" class="w-8 h-8"><polygon points="16,2 28,8 26,22 16,30 6,22 4,8" fill="#0f172a" stroke="#facc15" stroke-width="2"/><polygon points="16,7 19,13 25,14 20,18 22,24 16,21 10,24 12,18 7,14 13,13" fill="#facc15"/></svg></div>`
-        : `<div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0 p-1.5">${window.FlakoWeaponSVG(5, true, true, { shopWeaponId: item.id, shopColor: item.css })}</div>`;
+        : `<div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0 p-1.5">${(window.FlakoVoxelGfx && window.FlakoVoxelGfx.getItemThumbHTML ? window.FlakoVoxelGfx.getItemThumbHTML(item) : window.FlakoWeaponSVG(5, true, true, { shopWeaponId: item.id, shopColor: item.css }))}</div>`;
 
       const left = document.createElement("div");
       left.className = "flex items-start gap-3 min-w-0";
@@ -14331,6 +14142,8 @@
     },
     onEnterLobby: () => {
       shop.active = false;
+      document.body.classList.remove("flako-in-shop");
+      if (window.FlakoVoxelGfx && window.FlakoVoxelGfx.restoreAtmosphere) window.FlakoVoxelGfx.restoreAtmosphere(E());
       clearShopChannel();
       const tb = document.getElementById("flako-shop-topbar");
       if (tb) tb.classList.add("hidden");
@@ -15426,5 +15239,817 @@
 })();
 </script>
 <!-- FLAKO_SHOP_SOCIAL_UI_END -->
+<!-- FLAKO_VOXEL_GFX_START -->
+<style id="flako-voxel-gfx-css">
+  /* Ocultar barras de combate dentro de la Tienda para que nada se encime */
+  body.flako-in-shop #hud-hp-container,
+  body.flako-in-shop #flako-lobby-social-bar,
+  body.flako-in-shop #flako-currency-corner,
+  body.flako-in-shop #btn-flako-qmsg {
+    display: none !important;
+  }
+  .flako-px-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+  }
+</style>
+
+<script>
+(function initFlakoVoxelGraphicsOverhaul() {
+  const skinCanvasCache = {};
+  const skinUrlCache = {};
+
+  // ==================== 1. TEXTURAS VOXEL PROCEDURALES (PIEDRA, MADERA, AGUA, NIEVE) ====================
+  function makePixelPatternTexture(size, drawFn, repeatX, repeatY) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    drawFn(ctx, size);
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    if (repeatX || repeatY) tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeStoneBrickTex(rx, ry, lightTone) {
+    return makePixelPatternTexture(32, (ctx, S) => {
+      ctx.fillStyle = lightTone ? "#525866" : "#2f3542";
+      ctx.fillRect(0, 0, S, S);
+      const pal = lightTone
+        ? ["#6c7382", "#5c6372", "#798090", "#4a505e"]
+        : ["#3b4252", "#323846", "#434c5e", "#262b36"];
+      for (let row = 0; row < 4; row++) {
+        const y = row * 8;
+        const off = (row % 2) * 8;
+        for (let col = -1; col < 3; col++) {
+          const x = col * 16 + off;
+          ctx.fillStyle = pal[(row * 3 + col + 8) % pal.length];
+          ctx.fillRect(x + 1, y + 1, 14, 6);
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.fillRect(x + 1, y + 1, 14, 1);
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.fillRect(x + 1, y + 6, 14, 1);
+        }
+      }
+      // Toques de grano voxel
+      for (let i = 0; i < 28; i++) {
+        const gx = (i * 11) % S;
+        const gy = (i * 7) % S;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.16)";
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+    }, rx, ry);
+  }
+
+  function makeWarmWoodTex(rx, ry) {
+    return makePixelPatternTexture(32, (ctx, S) => {
+      ctx.fillStyle = "#6e4423";
+      ctx.fillRect(0, 0, S, S);
+      const tones = ["#85542c", "#744722", "#925e32", "#623a1b"];
+      for (let r = 0; r < 4; r++) {
+        ctx.fillStyle = tones[r % tones.length];
+        ctx.fillRect(0, r * 8, S, 7);
+        ctx.fillStyle = "#3f2410";
+        ctx.fillRect(0, r * 8 + 7, S, 1);
+        ctx.fillStyle = "rgba(255,215,150,0.12)";
+        ctx.fillRect((r * 9) % 24, r * 8 + 2, 10, 1);
+      }
+    }, rx, ry);
+  }
+
+  function makeTurquoiseWaterTex(rx, ry) {
+    return makePixelPatternTexture(32, (ctx, S) => {
+      ctx.fillStyle = "#0ea5a5";
+      ctx.fillRect(0, 0, S, S);
+      for (let y = 0; y < S; y += 4) {
+        for (let x = 0; x < S; x += 4) {
+          const v = (x + y * 3) % 16;
+          ctx.fillStyle = v < 4 ? "#2dd4bf" : (v < 8 ? "#14b8a6" : (v < 12 ? "#0d9488" : "#67e8f9"));
+          ctx.fillRect(x, y, 4, 4);
+        }
+      }
+    }, rx, ry);
+  }
+
+  // ==================== 2. SKINS PIXEL-ART COMPACTAS PARA LAS 8 ARMAS + PASE NICK ====================
+  function paintWeaponPixelArt(id) {
+    if (skinCanvasCache[id]) return skinCanvasCache[id];
+    const c = document.createElement("canvas");
+    c.width = 48;
+    c.height = 32;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 48, 32);
+
+    const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+    if (id === "nick_pass") {
+      // Emblema oficial estructurado dorado y obsidiana
+      px(14, 3, 20, 26, "#090d16");
+      px(16, 5, 16, 22, "#1e293b");
+      px(14, 3, 20, 2, "#facc15");
+      px(14, 27, 20, 2, "#f59e0b");
+      px(14, 3, 2, 26, "#facc15");
+      px(32, 3, 2, 26, "#f59e0b");
+      px(18, 7, 12, 2, "#fef08a");
+      px(22, 9, 4, 10, "#fde047");
+      px(19, 12, 10, 4, "#f59e0b");
+      px(23, 13, 2, 2, "#ffffff");
+      px(18, 22, 12, 3, "#38bdf8");
+      px(20, 23, 8, 1, "#e0f2fe");
+    } else if (id === "singlymortal") {
+      // Guitarra-sierra roja y negra con disco dentado y flama roja
+      // Disco sierra circular con dientes
+      px(6, 15, 16, 14, "#64748b");
+      px(8, 13, 12, 18, "#94a3b8");
+      px(10, 17, 8, 10, "#334155");
+      px(12, 19, 4, 6, "#ef4444");
+      // Dientes de sierra
+      [[5,19],[5,24],[8,29],[14,30],[20,28],[22,22],[21,15],[12,12]].forEach(([dx, dy]) => px(dx, dy, 2, 2, "#e2e8f0"));
+      // Cuerpo agresivo rojo/negro de guitarra
+      px(8, 10, 15, 12, "#111827");
+      px(9, 11, 13, 10, "#991b1b");
+      px(10, 12, 5, 8, "#dc2626");
+      px(15, 13, 5, 2, "#0f172a");
+      px(15, 17, 5, 2, "#0f172a");
+      // Mastil diagonal hacia la derecha arriba
+      for (let i = 0; i < 16; i++) {
+        px(21 + i, 15 - Math.floor(i * 0.65), 3, 3, "#18181b");
+        px(22 + i, 15 - Math.floor(i * 0.65), 1, 1, i % 3 === 0 ? "#ef4444" : "#94a3b8");
+      }
+      // Clavijero en punta
+      px(36, 3, 7, 5, "#991b1b");
+      px(38, 2, 5, 2, "#111827");
+      px(41, 4, 3, 2, "#ef4444");
+      // Flama roja viva
+      px(5, 8, 4, 4, "#ef4444");
+      px(6, 6, 3, 3, "#f97316");
+      px(7, 7, 1, 2, "#fef08a");
+    } else if (id === "calvdyxh") {
+      // Pistola robusta de hueso/calavera con mango de madera atado y fuego en el cañon
+      // Empuñadura de madera con correas
+      px(10, 16, 6, 13, "#451a03");
+      px(11, 17, 4, 11, "#78350f");
+      px(10, 19, 6, 1, "#d97706");
+      px(10, 23, 6, 1, "#d97706");
+      px(10, 26, 6, 1, "#b45309");
+      // Cuerpo oseo + craneo + costillas verdes oscuras
+      px(9, 8, 26, 9, "#1c1917");
+      px(10, 9, 24, 7, "#e7e5e4");
+      px(12, 10, 10, 6, "#d6d3d1");
+      px(16, 11, 6, 5, "#1e3a3a");
+      px(17, 12, 1, 4, "#475569");
+      px(19, 12, 1, 4, "#475569");
+      // Dientes / mandibula de hueso
+      for (let t = 0; t < 5; t++) px(11 + t * 2, 16, 1, 2, "#fafaf9");
+      // Ojo oscuro del craneo y cañon
+      px(24, 10, 4, 3, "#450a0a");
+      px(25, 11, 2, 1, "#f97316");
+      px(29, 8, 10, 6, "#f5f5f4");
+      px(31, 9, 8, 2, "#a8a29e");
+      // Llama en la boca
+      px(39, 8, 4, 5, "#f97316");
+      px(41, 9, 3, 3, "#fde047");
+    } else if (id === "ballesta_taka") {
+      // Ballesta metralleta de madera con tambor grande de flechas y arco metalico
+      // Culata y cuerpo de madera
+      px(3, 14, 10, 6, "#5c3a21");
+      px(4, 15, 8, 4, "#854d0e");
+      px(9, 15, 2, 4, "#d6d3d1");
+      px(12, 12, 26, 6, "#451a03");
+      px(13, 13, 24, 4, "#78350f");
+      // Empuñadura
+      px(13, 18, 4, 7, "#5c3a21");
+      px(14, 19, 2, 4, "#cbd5e1");
+      // Tambor rotativo de flechas
+      px(20, 9, 11, 13, "#334155");
+      px(21, 10, 9, 11, "#64748b");
+      for (let r = 0; r < 4; r++) {
+        px(21, 11 + r * 2, 9, 1, "#92400e");
+        px(30, 11 + r * 2, 3, 1, "#e2e8f0");
+      }
+      // Arco curvo frontal + cuerda
+      px(35, 4, 3, 24, "#475569");
+      px(36, 5, 2, 22, "#94a3b8");
+      px(33, 4, 3, 3, "#cbd5e1");
+      px(33, 25, 3, 3, "#cbd5e1");
+      px(32, 6, 1, 20, "#fef3c7");
+      // Virote listo
+      px(36, 14, 9, 2, "#cbd5e1");
+      px(43, 13, 3, 4, "#f8fafc");
+    } else if (id === "dragon_flamante") {
+      // Rifle dragon oscuro escamado con costillas naranjas incandescentes
+      // Culata en garra + cuerpo de acero negro y rojo carmesi
+      px(2, 14, 12, 7, "#18181b");
+      px(4, 15, 9, 4, "#7f1d1d");
+      px(12, 11, 24, 8, "#0f172a");
+      px(13, 12, 22, 6, "#27272a");
+      px(14, 16, 16, 3, "#7f1d1d");
+      // Aleta dorsal / mira draconica
+      px(16, 7, 8, 4, "#18181b");
+      px(18, 8, 4, 2, "#ea580c");
+      // Cabeza de dragon en el cañon con cuernos
+      px(34, 9, 10, 9, "#18181b");
+      px(35, 10, 8, 6, "#3f3f46");
+      px(33, 6, 6, 3, "#52525b");
+      px(39, 11, 2, 2, "#f97316");
+      // Nucleos de magma naranja a lo largo del cañon
+      [18, 22, 26, 30].forEach(nx => {
+        px(nx, 13, 3, 3, "#ea580c");
+        px(nx + 1, 14, 1, 1, "#fef08a");
+      });
+      // Fuego saliendo de la boca del dragon
+      px(43, 12, 4, 4, "#f97316");
+      px(44, 13, 2, 2, "#fef08a");
+    } else if (id === "metralleta_osea") {
+      // Arma larga de hueso puntiagudo con tambor metalico y tubos oscuros
+      px(5, 16, 8, 9, "#d6d3d1");
+      px(6, 17, 6, 7, "#f5f5f4");
+      px(10, 10, 34, 7, "#e7e5e4");
+      px(12, 11, 30, 5, "#fafaf9");
+      // Punta afilada de hueso
+      px(38, 12, 8, 3, "#f5f5f4");
+      px(44, 13, 3, 1, "#ffffff");
+      // Tambor cilindrico metalico + conductos
+      px(16, 8, 9, 8, "#334155");
+      px(17, 9, 7, 6, "#64748b");
+      px(19, 10, 3, 4, "#94a3b8");
+      px(25, 12, 7, 3, "#7f1d1d");
+      px(26, 15, 10, 2, "#a8a29e");
+      // Costillas inferiores
+      for (let k = 0; k < 5; k++) px(22 + k * 3, 17, 1, 3, "#d6d3d1");
+    } else if (id === "garras_runicas") {
+      // Guantelete de hueso con correas y 3 largas cuchillas con runas celestes brillantes
+      px(4, 10, 14, 12, "#78716c");
+      px(5, 11, 12, 10, "#e7e5e4");
+      px(7, 13, 8, 6, "#d6d3d1");
+      // Correas de cuero y hebillas
+      px(12, 10, 3, 12, "#451a03");
+      px(15, 10, 2, 12, "#78350f");
+      px(8, 22, 4, 3, "#b45309");
+      px(13, 22, 4, 3, "#b45309");
+      // 3 largas garras afiladas con runas azul neón
+      [9, 15, 21].forEach((cy, idx) => {
+        const len = idx === 1 ? 26 : 23;
+        px(17, cy, len, 3, "#cbd5e1");
+        px(18, cy + 1, len - 2, 1, "#f8fafc");
+        px(21, cy + 1, 3, 1, "#38bdf8");
+        px(27, cy + 1, 4, 1, "#0ea5e9");
+        px(34, cy + 1, 3, 1, "#7dd3fc");
+      });
+    } else if (id === "martillo_tectonico") {
+      // Martillo de piedra volcanica con puas y grietas de lava ardiente
+      // Mango largo vendado
+      px(5, 14, 24, 4, "#451a03");
+      px(6, 15, 22, 2, "#92400e");
+      for (let w = 0; w < 6; w++) px(8 + w * 3, 14, 1, 4, "#d6d3d1");
+      px(3, 13, 4, 6, "#334155");
+      // Cabeza masiva de roca + correas + grietas de magma
+      px(26, 4, 16, 24, "#292524");
+      px(27, 5, 14, 22, "#57534e");
+      px(28, 6, 12, 20, "#44403c");
+      // Grietas incandescentes
+      px(29, 8, 4, 2, "#f97316");
+      px(31, 10, 3, 2, "#ef4444");
+      px(34, 12, 4, 2, "#fde047");
+      px(30, 19, 5, 2, "#f97316");
+      px(35, 21, 3, 2, "#ef4444");
+      // Puas de acero arriba, abajo y al frente
+      px(33, 1, 3, 3, "#cbd5e1");
+      px(33, 28, 3, 3, "#cbd5e1");
+      px(42, 7, 3, 3, "#cbd5e1");
+      px(42, 14, 4, 4, "#e2e8f0");
+      px(42, 22, 3, 3, "#cbd5e1");
+    } else {
+      // Canon Triple Rayo (rifle arcano negro-violeta con nucleo de energia purpura y amuletos)
+      px(3, 15, 12, 6, "#0f172a");
+      px(5, 16, 9, 4, "#312e81");
+      px(13, 11, 29, 8, "#090d16");
+      px(14, 12, 27, 6, "#1e1b4b");
+      // Filigrana plateada + runas
+      px(15, 11, 25, 1, "#94a3b8");
+      px(15, 18, 22, 1, "#94a3b8");
+      // Nucleo esferico violeta brillante
+      px(19, 10, 8, 8, "#7e22ce");
+      px(20, 11, 6, 6, "#c084fc");
+      px(22, 13, 2, 2, "#ffffff");
+      // Amuleto colgante mistico
+      px(28, 19, 3, 8, "#1e1b4b");
+      px(29, 20, 1, 6, "#e879f9");
+      // 3 haces de energia saliendo de la punta
+      px(41, 11, 6, 2, "#c084fc");
+      px(41, 14, 7, 2, "#f0abfc");
+      px(41, 17, 6, 2, "#a855f7");
+    }
+
+    skinCanvasCache[id] = c;
+    try { skinUrlCache[id] = c.toDataURL("image/png"); } catch (_) {}
+    return c;
+  }
+
+  function buildExtrudedWeapon3D(item) {
+    const g = new THREE.Group();
+    const canvas = paintWeaponPixelArt(item.id);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.needsUpdate = true;
+
+    // Permitir sobrescribir automaticamente si el usuario coloca assets/weapons/<id>.webp o .png
+    ["assets/weapons/" + item.id + ".webp", "assets/weapons/" + item.id + ".png"].forEach(path => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => {
+        const c2 = document.createElement("canvas");
+        c2.width = 96; c2.height = 64;
+        const x2 = c2.getContext("2d");
+        x2.imageSmoothingEnabled = false;
+        const sc = Math.min(96 / im.width, 64 / im.height);
+        const dw = im.width * sc, dh = im.height * sc;
+        x2.drawImage(im, (96 - dw) / 2, (64 - dh) / 2, dw, dh);
+        tex.image = c2;
+        tex.needsUpdate = true;
+      };
+      im.src = path;
+    });
+
+    // 7 capas voxel apiladas para darle volumen real 3D compacta en vez de un plano fino
+    const wSize = item.kind === "pass" ? 1.85 : 2.35;
+    const hSize = item.kind === "pass" ? 1.45 : 1.56;
+    const geo = new THREE.PlaneGeometry(wSize, hSize);
+    const layers = 7;
+    const depthTotal = 0.16;
+    for (let i = 0; i < layers; i++) {
+      const t = (i / (layers - 1)) - 0.5;
+      const isOuter = (i === 0 || i === layers - 1);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.25,
+        side: THREE.DoubleSide,
+        color: isOuter ? 0xffffff : 0xb8c2d4
+      });
+      const slice = new THREE.Mesh(geo, mat);
+      slice.position.z = t * depthTotal;
+      g.add(slice);
+    }
+
+    // Aura holografica inferior + detalle animado (flama roja para Singlymortal, orbe en Triple Rayo)
+    const aura = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.72, 16),
+      new THREE.MeshBasicMaterial({ color: item.colorHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    aura.rotation.x = -Math.PI / 2;
+    aura.position.y = -0.82;
+    g.add(aura);
+
+    if (item.id === "singlymortal") {
+      const fl = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshBasicMaterial({ color: 0xff3b1f })
+      );
+      fl.position.set(-0.78, 0.35, 0.12);
+      g.add(fl);
+      g.userData.flamePart = fl;
+    }
+
+    return g;
+  }
+
+  // Integrar la skin pixel-art tambien en la barra inferior de armas (ranura 6)
+  const prevSvgFn = window.FlakoWeaponSVG;
+  window.FlakoWeaponSVG = function (idx, active, unlocked, wObj) {
+    if (wObj && wObj.shopWeaponId) {
+      paintWeaponPixelArt(wObj.shopWeaponId);
+      const url = skinUrlCache[wObj.shopWeaponId];
+      if (url) return `<img src="${url}" alt="" class="flako-px-thumb" />`;
+    }
+    return prevSvgFn ? prevSvgFn(idx, active, unlocked, wObj) : "";
+  };
+
+  // ==================== 3. TIENDA OFICIAL 3D TEMATICA SANTUARIO VOXEL ====================
+  let savedBg = null;
+  let savedFog = null;
+
+  function buildSanctuaryShopWorld(wg, lbl, shopItems, shopState, eng) {
+    const sc = eng.getScene ? eng.getScene() : null;
+    if (sc) {
+      if (!savedBg && sc.background) savedBg = sc.background.clone();
+      if (!savedFog) savedFog = sc.fog;
+      sc.background = new THREE.Color(0x16243d);
+      sc.fog = new THREE.FogExp2(0x16243d, 0.011);
+    }
+
+    const stoneDarkMat = new THREE.MeshStandardMaterial({ map: makeStoneBrickTex(6, 6, false), roughness: 0.82, metalness: 0.15 });
+    const stoneLightMat = new THREE.MeshStandardMaterial({ map: makeStoneBrickTex(4, 4, true), roughness: 0.72, metalness: 0.18 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: makeWarmWoodTex(6, 2), roughness: 0.75, metalness: 0.08 });
+    const waterMat = new THREE.MeshBasicMaterial({ map: makeTurquoiseWaterTex(8, 8), transparent: true, opacity: 0.88 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32, metalness: 0.82 });
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x2e8b57, roughness: 0.9 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.85 });
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, emissive: 0x7e22ce, emissiveIntensity: 0.75, roughness: 0.25 });
+
+    // Iluminacion calida y clara (cero paredes negras)
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x3b2f2f, 1.35);
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.15);
+    sun.position.set(4, 18, 6);
+    const centerGlow = new THREE.PointLight(0x67e8f9, 1.8, 28);
+    centerGlow.position.set(0, 5.5, 0);
+    const warmL = new THREE.PointLight(0xfbbf24, 1.4, 24);
+    warmL.position.set(-10.5, 5.2, 0);
+    const warmR = new THREE.PointLight(0xfbbf24, 1.4, 24);
+    warmR.position.set(10.5, 5.2, 0);
+    wg.add(hemi, sun, centerGlow, warmL, warmR);
+
+    // Piso de piedra voxel + anillo de agua turquesa + marco de madera calida
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 30), stoneDarkMat);
+    floor.rotation.x = -Math.PI / 2;
+    wg.add(floor);
+
+    const woodWalk = new THREE.Mesh(new THREE.RingGeometry(7.2, 13.8, 24), woodMat);
+    woodWalk.rotation.x = -Math.PI / 2;
+    woodWalk.position.y = 0.025;
+    wg.add(woodWalk);
+
+    const waterRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 6.2, 24), waterMat);
+    waterRing.rotation.x = -Math.PI / 2;
+    waterRing.position.y = 0.035;
+    wg.add(waterRing);
+
+    const rimInner = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.22, 8, 24), stoneLightMat);
+    rimInner.rotation.x = Math.PI / 2;
+    rimInner.position.y = 0.14;
+    wg.add(rimInner);
+
+    // Santuario central voxel (islote de columnas de piedra + copa verde + haz de luz del tragaluz)
+    const centralPillar = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.75, 2.2, 12), stoneLightMat);
+    centralPillar.position.y = 1.1;
+    const mossCap = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.45, 0.45, 12), mossMat);
+    mossCap.position.y = 2.35;
+    wg.add(centralPillar, mossCap);
+
+    // Arbustos voxel sobre el santuario central
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const bush = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 0.95), k % 2 === 0 ? leafMat : mossMat);
+      bush.position.set(Math.cos(a) * 1.45, 2.75 + (k % 2) * 0.22, Math.sin(a) * 1.45);
+      wg.add(bush);
+    }
+
+    // Haz de luz celestial descendiendo desde el tragaluz circular
+    const skylightBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.3, 2.8, 12.5, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    skylightBeam.position.y = 8.4;
+    const skylightRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.38, 8, 20), stoneLightMat);
+    skylightRing.rotation.x = Math.PI / 2;
+    skylightRing.position.y = 11.4;
+    wg.add(skylightBeam, skylightRing);
+
+    // Columnata circular de pilares voxel + galeria superior de madera + faroles dorados
+    const pillarCount = 12;
+    for (let i = 0; i < pillarCount; i++) {
+      const ang = (i / pillarCount) * Math.PI * 2;
+      const rx = Math.cos(ang) * 14.4;
+      const rz = Math.sin(ang) * 13.0;
+      const col = new THREE.Mesh(new THREE.BoxGeometry(1.15, 9.6, 1.15), stoneLightMat);
+      col.position.set(rx, 4.8, rz);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 1.6), stoneDarkMat);
+      cap.position.set(rx, 9.5, rz);
+      const lantern = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.52, 0.42),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      lantern.position.set(rx * 0.91, 4.9, rz * 0.91);
+      wg.add(col, cap, lantern);
+    }
+
+    // Paredes perimetrales de templo con galeria de madera luminosa
+    const backW = new THREE.Mesh(new THREE.BoxGeometry(34, 10.5, 0.9), stoneDarkMat); backW.position.set(0, 5.25, -14.6);
+    const frontW = new THREE.Mesh(new THREE.BoxGeometry(34, 10.5, 0.9), stoneDarkMat); frontW.position.set(0, 5.25, 14.6);
+    const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.9, 10.5, 30), stoneDarkMat); leftW.position.set(-16.6, 5.25, 0);
+    const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.9, 10.5, 30), stoneDarkMat); rightW.position.set(16.6, 5.25, 0);
+    wg.add(backW, frontW, leftW, rightW);
+
+    // Techo abovedado voxel dejando hueco central de luz
+    const roofN = new THREE.Mesh(new THREE.BoxGeometry(34, 0.9, 11.5), stoneDarkMat); roofN.position.set(0, 11.2, -9.2);
+    const roofS = new THREE.Mesh(new THREE.BoxGeometry(34, 0.9, 11.5), stoneDarkMat); roofS.position.set(0, 11.2, 9.2);
+    const roofW = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.9, 8.2), stoneDarkMat); roofW.position.set(-10.2, 11.2, 0);
+    const roofE = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.9, 8.2), stoneDarkMat); roofE.position.set(10.2, 11.2, 0);
+    wg.add(roofN, roofS, roofW, roofE);
+
+    // Dos cubos misticos con cristal purpura flotando en las esquinas traseras (homenaje a tu referencia)
+    [[-12.5, 7.6, -11.5], [12.5, 7.6, -11.5]].forEach(([cx, cy, cz]) => {
+      const mGroup = new THREE.Group();
+      mGroup.position.set(cx, cy, cz);
+      mGroup.rotation.set(0.35, 0.65, 0.25);
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 1.7), stoneDarkMat);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), crystalMat);
+      gem.scale.set(0.65, 1.15, 0.65);
+      gem.position.z = 0.68;
+      mGroup.add(cube, gem);
+      wg.add(mGroup);
+    });
+
+    // Pedestales esculpidos de piedra + oro para el Pase de Nick y las 8 armas
+    const coords = [
+      [  0, -10.2],
+      [-10.4,  -7.8], [-10.4,  -2.6], [-10.4,  2.6], [-10.4,  7.8],
+      [ 10.4,  -7.8], [ 10.4,  -2.6], [ 10.4,  2.6], [ 10.4,  7.8]
+    ];
+
+    shopItems.forEach((item, idx) => {
+      const [px, pz] = coords[idx] || [0, 0];
+      const pg = new THREE.Group();
+      pg.position.set(px, 0, pz);
+
+      const step1 = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 2.5), stoneLightMat);
+      step1.position.y = 0.14;
+      const step2 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 1.9), stoneDarkMat);
+      step2.position.y = 0.58;
+      const capGold = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.12, 2.05), goldMat);
+      capGold.position.y = 0.94;
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.055, 8, 24),
+        new THREE.MeshBasicMaterial({ color: item.colorHex })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 1.03;
+
+      const model = buildExtrudedWeapon3D(item);
+      model.position.y = 2.15;
+      pg.add(step1, step2, capGold, ring, model);
+      wg.add(pg);
+
+      const tagEl = document.createElement("div");
+      tagEl.className = "world-label";
+      tagEl.innerHTML = `<div class="lbl-name" style="color:${item.css}">${item.name}</div>`;
+      if (lbl) lbl.appendChild(tagEl);
+
+      shopState.pedestals.push({ item, x: px, z: pz, model, ring, tagEl, phase: idx * 0.7 });
+    });
+
+    // Portal azul luminoso para volver al Lobby
+    const exGroup = new THREE.Group();
+    exGroup.position.set(0, 0.06, 12.8);
+    const exStep = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, 0.22, 16), stoneLightMat);
+    const exRing = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.11, 8, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    exRing.rotation.x = Math.PI / 2;
+    exRing.position.y = 0.16;
+    exGroup.add(exStep, exRing);
+    wg.add(exGroup);
+
+    const exLbl = document.createElement("div");
+    exLbl.className = "world-label";
+    exLbl.innerHTML = `<div class="lbl-name" style="color:#7dd3fc">🏛️ VOLVER AL LOBBY</div>`;
+    if (lbl) lbl.appendChild(exLbl);
+    shopState.exitPortal = { x: 0, z: 12.8, ring: exRing, tagEl: exLbl };
+  }
+
+  function restoreAtmosphere(eng) {
+    const sc = eng && eng.getScene ? eng.getScene() : null;
+    if (!sc) return;
+    if (savedFog) sc.fog = savedFog;
+    if (savedBg) sc.background = savedBg.clone();
+  }
+
+  // ==================== 4. ESTATUA VOXEL DE PAPA NOEL + RENO + NIEVE EN TODO EL LOBBY ====================
+  let snowSystem = null;
+  let santaLanternLight = null;
+  let santaGroupRef = null;
+
+  function buildVoxelSantaOrnament() {
+    const root = new THREE.Group();
+    root.name = "flako-santa-ornament";
+
+    const redM = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
+    const redDarkM = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.8 });
+    const whiteM = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
+    const snowM = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.85 });
+    const blackM = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.65 });
+    const skinM = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.68 });
+    const goldM = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.75 });
+    const brownM = new THREE.MeshStandardMaterial({ color: 0x784421, roughness: 0.82 });
+    const tanM = new THREE.MeshStandardMaterial({ color: 0xc29b61, roughness: 0.82 });
+    const lanternGlowM = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const noseGlowM = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+    const box = (w, h, d, m, x, y, z, parent) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      mesh.position.set(x, y, z);
+      (parent || root).add(mesh);
+      return mesh;
+    };
+
+    // Base circular nevada voxel
+    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.75, 0.24, 16), snowM);
+    base1.position.y = 0.12;
+    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.25, 0.16, 14), whiteM);
+    base2.position.y = 0.28;
+    root.add(base1, base2);
+
+    // --- PAPA NOEL VOXEL (izquierda-centro) ---
+    const santa = new THREE.Group();
+    santa.position.set(-0.42, 0.34, 0);
+    root.add(santa);
+
+    // Botas negras robustas
+    box(0.54, 0.56, 0.72, blackM, -0.34, 0.28, 0.06, santa);
+    box(0.54, 0.56, 0.72, blackM,  0.34, 0.28, 0.06, santa);
+    // Piernas abrigo rojo
+    box(0.48, 0.52, 0.50, redDarkM, -0.34, 0.76, 0, santa);
+    box(0.48, 0.52, 0.50, redDarkM,  0.34, 0.76, 0, santa);
+    // Borde blanco inferior del abrigo
+    box(1.38, 0.24, 0.92, whiteM, 0, 1.06, 0, santa);
+    // Torso rojo amplio + cinturon negro con hebilla dorada
+    box(1.32, 1.18, 0.86, redM, 0, 1.72, 0, santa);
+    box(1.36, 0.22, 0.90, blackM, 0, 1.48, 0, santa);
+    box(0.32, 0.26, 0.94, goldM, 0, 1.48, 0.02, santa);
+    box(0.14, 0.12, 0.96, blackM, 0, 1.48, 0.02, santa);
+    // Franja blanca vertical central
+    box(0.22, 0.75, 0.88, whiteM, 0, 1.92, 0.01, santa);
+
+    // Brazo derecho sosteniendo el Farol Amarillo Brillante
+    box(0.42, 0.82, 0.42, redM, -0.84, 1.84, 0.14, santa);
+    box(0.46, 0.20, 0.46, whiteM, -0.84, 1.40, 0.24, santa);
+    box(0.28, 0.22, 0.28, skinM, -0.84, 1.24, 0.34, santa);
+    // Farol
+    box(0.46, 0.10, 0.46, blackM, -0.62, 1.54, 0.58, santa);
+    box(0.38, 0.48, 0.38, lanternGlowM, -0.62, 1.26, 0.58, santa);
+    box(0.46, 0.10, 0.46, blackM, -0.62, 1.00, 0.58, santa);
+    santaLanternLight = new THREE.PointLight(0xfde047, 1.9, 13);
+    santaLanternLight.position.set(-0.62, 1.32, 0.75);
+    santa.add(santaLanternLight);
+
+    // Brazo izquierdo rodeando al Reno
+    box(0.75, 0.40, 0.42, redM, 0.96, 1.96, -0.05, santa);
+
+    // Cabeza + Barba blanca esponjosa + Gorro rojo con pompon
+    box(0.76, 0.74, 0.74, skinM, 0, 2.66, 0.04, santa);
+    box(0.84, 0.56, 0.38, whiteM, 0, 2.38, 0.30, santa);
+    box(0.62, 0.34, 0.32, whiteM, 0, 2.08, 0.34, santa);
+    box(0.14, 0.10, 0.12, blackM, -0.18, 2.74, 0.40, santa);
+    box(0.14, 0.10, 0.12, blackM,  0.18, 2.74, 0.40, santa);
+    // Gorro navideño
+    box(0.88, 0.22, 0.86, whiteM, 0, 3.04, 0.02, santa);
+    box(0.74, 0.38, 0.72, redM, 0, 3.30, -0.04, santa);
+    box(0.50, 0.28, 0.50, redM, -0.14, 3.52, -0.14, santa);
+    box(0.28, 0.28, 0.28, whiteM, -0.44, 3.44, -0.22, santa);
+
+    // --- RENO VOXEL AL COSTADO DE PAPA NOEL ---
+    const deer = new THREE.Group();
+    deer.position.set(0.92, 0.34, 0.12);
+    root.add(deer);
+    // Patas + cuerpo + pecho beige
+    box(0.22, 0.96, 0.22, brownM, -0.24, 0.48,  0.22, deer);
+    box(0.22, 0.96, 0.22, brownM,  0.24, 0.48,  0.22, deer);
+    box(0.22, 0.96, 0.22, brownM, -0.24, 0.48, -0.34, deer);
+    box(0.22, 0.96, 0.22, brownM,  0.24, 0.48, -0.34, deer);
+    box(0.74, 0.72, 1.02, brownM, 0, 1.28, -0.05, deer);
+    box(0.68, 0.64, 0.44, tanM, 0, 1.38, 0.36, deer);
+    // Cuello y cabeza del reno
+    box(0.46, 0.62, 0.48, brownM, 0, 1.88, 0.28, deer);
+    box(0.52, 0.44, 0.68, brownM, 0, 2.24, 0.48, deer);
+    box(0.18, 0.16, 0.18, noseGlowM, 0, 2.22, 0.86, deer); // Nariz roja brillante
+    box(0.08, 0.08, 0.08, blackM, -0.24, 2.34, 0.64, deer);
+    box(0.08, 0.08, 0.08, blackM,  0.24, 2.34, 0.64, deer);
+    // Astas doradas ramificadas
+    [-1, 1].forEach(side => {
+      box(0.10, 0.64, 0.10, tanM, side * 0.26, 2.74, 0.34, deer);
+      box(0.32, 0.10, 0.10, tanM, side * 0.42, 2.86, 0.34, deer);
+      box(0.10, 0.34, 0.10, tanM, side * 0.54, 3.04, 0.34, deer);
+      box(0.10, 0.26, 0.10, tanM, side * 0.16, 2.98, 0.42, deer);
+    });
+
+    // --- DOS BASTONES DE CARAMELO ROJO Y BLANCO ---
+    function addCandyCane(cx, cz, flip) {
+      const cane = new THREE.Group();
+      cane.position.set(cx, 0.34, cz);
+      for (let i = 0; i < 11; i++) {
+        box(0.22, 0.26, 0.22, i % 2 === 0 ? redM : whiteM, 0, 0.13 + i * 0.26, 0, cane);
+      }
+      box(0.22, 0.22, 0.22, whiteM, flip * 0.22, 3.08, 0, cane);
+      box(0.22, 0.22, 0.22, redM,   flip * 0.44, 3.08, 0, cane);
+      box(0.22, 0.22, 0.22, whiteM, flip * 0.60, 2.90, 0, cane);
+      box(0.22, 0.22, 0.22, redM,   flip * 0.60, 2.66, 0, cane);
+      root.add(cane);
+    }
+    addCandyCane(-1.68, -0.35, -1);
+    addCandyCane( 1.72, -0.45,  1);
+
+    root.scale.setScalar(1.22);
+    return root;
+  }
+
+  function buildLobbySnowParticles() {
+    const count = 420;
+    const positions = new Float32Array(count * 3);
+    const speeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3]     = (Math.random() - 0.5) * 52;
+      positions[i * 3 + 1] = Math.random() * 18 + 0.5;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 52;
+      speeds[i] = 1.1 + Math.random() * 1.4;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.24,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.name = "flako-lobby-snow";
+    pts.userData = { speeds, count };
+    return pts;
+  }
+
+  function ensureFestiveLobbyDecor(wg, st) {
+    if (!wg || !st || st.mode !== "LOBBY") return;
+    if (!wg.getObjectByName("flako-santa-ornament")) {
+      const santa = buildVoxelSantaOrnament();
+      const refZ = (st.portals && st.portals[0] && st.portals[0].z != null) ? (st.portals[0].z + 8.6) : 2.5;
+      santa.position.set(-9.2, 0, refZ);
+      santa.rotation.y = 0.58;
+      wg.add(santa);
+      santaGroupRef = santa;
+    }
+    if (!wg.getObjectByName("flako-lobby-snow")) {
+      snowSystem = buildLobbySnowParticles();
+      wg.add(snowSystem);
+    }
+  }
+
+  window.FlakoFestiveLobby = {
+    tick: (dt, elapsed) => {
+      const eng = window.__flakoEngine || {};
+      const st = eng.getState ? eng.getState() : (typeof state !== "undefined" ? state : null);
+      const wg = eng.getWorldGroup ? eng.getWorldGroup() : (typeof worldGroup !== "undefined" ? worldGroup : null);
+      if (!st || !wg || st.mode !== "LOBBY") return;
+
+      ensureFestiveLobbyDecor(wg, st);
+
+      // Parpadeo calido en el farol de Papa Noel
+      if (santaLanternLight) {
+        santaLanternLight.intensity = 1.75 + Math.sin(elapsed * 5.2) * 0.28;
+      }
+
+      // Caida suave de nieve automatica por todo el Lobby + rafagas desde Papa Noel
+      const sn = wg.getObjectByName("flako-lobby-snow");
+      if (sn && sn.geometry && sn.geometry.attributes && sn.geometry.attributes.position) {
+        const attr = sn.geometry.attributes.position;
+        const arr = attr.array;
+        const spds = sn.userData.speeds;
+        const cnt = sn.userData.count;
+        const sx = santaGroupRef ? santaGroupRef.position.x : -9.2;
+        const sz = santaGroupRef ? santaGroupRef.position.z : 2.5;
+        for (let i = 0; i < cnt; i++) {
+          const i3 = i * 3;
+          arr[i3 + 1] -= spds[i] * dt;
+          arr[i3]     += Math.sin(elapsed * 0.9 + i) * 0.35 * dt;
+          arr[i3 + 2] += Math.cos(elapsed * 0.7 + i) * 0.25 * dt;
+          if (arr[i3 + 1] <= 0.15) {
+            // 25% de los copos nacen cerca de la estatua de Papa Noel y 75% cubren todo el Lobby
+            if (i % 4 === 0) {
+              arr[i3]     = sx + (Math.random() - 0.5) * 7.5;
+              arr[i3 + 1] = 4.2 + Math.random() * 4.5;
+              arr[i3 + 2] = sz + (Math.random() - 0.5) * 7.5;
+            } else {
+              arr[i3]     = (Math.random() - 0.5) * 52;
+              arr[i3 + 1] = 14 + Math.random() * 5;
+              arr[i3 + 2] = (Math.random() - 0.5) * 52;
+            }
+          }
+        }
+        attr.needsUpdate = true;
+      }
+    }
+  };
+
+  window.FlakoVoxelGfx = {
+    buildExtrudedWeapon3D,
+    buildSanctuaryShopWorld,
+    restoreAtmosphere,
+    getItemThumbHTML: (item) => {
+      paintWeaponPixelArt(item.id);
+      const url = skinUrlCache[item.id];
+      return url ? `<img src="${url}" alt="${item.name}" class="flako-px-thumb" />` : "";
+    }
+  };
+})();
+</script>
+<!-- FLAKO_VOXEL_GFX_END -->
 </body>
 </html>
