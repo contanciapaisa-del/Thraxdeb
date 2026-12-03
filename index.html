@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Acaba con Flak0 — Juego 3D</title>
+  <title>Thraxdeb</title>
 
   <!-- Tailwind CSS para interfaz moderna y responsiva -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1238,7 +1238,7 @@
 
       <!-- Título moderno -->
       <h1 class="font-display text-4xl sm:text-6xl font-bold tracking-wider uppercase bg-gradient-to-r from-white via-purple-200 to-red-400 bg-clip-text text-transparent drop-shadow">
-        ACABA CON FLAK0
+        THRAXDEB
       </h1>
       <p class="text-slate-300/85 text-sm sm:text-base mt-2 mb-7">
         Escapa, ármate y destruye a Flako y a sus 6 aliados usando la Torre de Cañones.
@@ -1443,7 +1443,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1.5">Mensaje detallado</label>
-          <textarea id="report-message" rows="4" maxlength="500" placeholder="Cuéntanos qué error encontraste o qué mejora quieres para Acaba con Flak0..." class="w-full rounded-xl bg-slate-900/90 border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-400 resize-none"></textarea>
+          <textarea id="report-message" rows="4" maxlength="500" placeholder="Cuéntanos qué error encontraste o qué mejora quieres para Thraxdeb..." class="w-full rounded-xl bg-slate-900/90 border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-400 resize-none"></textarea>
         </div>
 
         <div id="report-feedback" class="hidden rounded-xl px-4 py-2.5 text-xs font-semibold"></div>
@@ -1658,7 +1658,7 @@
   </script>
 
   <!-- =========================================================
-       MOTOR PRINCIPAL DEL JUEGO 3D ("ACABA CON FLAK0")
+       MOTOR PRINCIPAL DEL JUEGO 3D ("THRAXDEB")
   ========================================================== -->
   <script>
     (() => {
@@ -3863,7 +3863,7 @@
       ctx.shadowBlur = 16;
       ctx.fillStyle = "#f8fafc";
       ctx.font = "900 44px sans-serif";
-      ctx.fillText("SALON DE RECORDS • ACABA CON FLAK0", W / 2, 82);
+      ctx.fillText("SALON DE RECORDS • THRAXDEB", W / 2, 82);
       ctx.shadowBlur = 0;
 
       ctx.fillStyle = "#94a3b8";
@@ -4873,8 +4873,8 @@
       worldGroup.add(vitrine.group);
       fx.showcaseWeapons = vitrine.weapons;
 
-      // 7. PANCARTAS / CARTELES NEON "ACABA CON FLAK0"
-      const mainBannerTex = createNeonSignTexture("ACABA CON FLAK0", "SALON DE PORTALES • EDICION 3D", "#a855f7");
+      // 7. PANCARTAS / CARTELES NEON "THRAXDEB"
+      const mainBannerTex = createNeonSignTexture("THRAXDEB", "SALON DE PORTALES • EDICION 3D", "#a855f7");
       const mainBanner = new THREE.Mesh(
         new THREE.PlaneGeometry(16, 4.0),
         new THREE.MeshBasicMaterial({ map: mainBannerTex, side: THREE.DoubleSide })
@@ -4882,7 +4882,7 @@
       mainBanner.position.set(0, 12.2, -(hallRadius - 1.5));
       worldGroup.add(mainBanner);
 
-      const sideBannerTex = createNeonSignTexture("ACABA CON FLAK0", "MODO KILL FLAKO ACTIVO", "#38bdf8");
+      const sideBannerTex = createNeonSignTexture("THRAXDEB", "MODO KILL FLAKO ACTIVO", "#38bdf8");
       [-1, 1].forEach(dir => {
         const sbMesh = new THREE.Mesh(
           new THREE.PlaneGeometry(9.2, 2.3),
@@ -8258,7 +8258,7 @@
             await window.ReportService.addReport({ category, author, message });
             sound.playPickup();
             document.getElementById("report-message").value = "";
-            fb.textContent = "✓ ¡Mensaje enviado correctamente! Gracias por ayudar a mejorar Acaba con Flak0.";
+            fb.textContent = "✓ ¡Mensaje enviado correctamente! Gracias por ayudar a mejorar Thraxdeb.";
             fb.className = "rounded-xl px-4 py-2.5 text-xs font-semibold bg-emerald-500/20 border border-emerald-400/40 text-emerald-200";
             fb.classList.remove("hidden");
           } catch (err) {
@@ -8471,7 +8471,7 @@
 
   const CATALOGO_LOGROS = [
       /* FLAKO_SHOP_ACH_START */ { codigo: "tienda_oficial", titulo: "Tienda Oficial", desc: "Desbloqueaste la Tienda Oficial al alcanzar Nivel 5 Global", premio: "Insignia Oficial + 1,000 Monedas" }, /* FLAKO_SHOP_ACH_END */
-    { codigo: "primera_cuenta", titulo: "Nuevo Recluta", desc: "Creaste tu cuenta en Acaba con Flak0", premio: "Insignia Fundador" },
+    { codigo: "primera_cuenta", titulo: "Nuevo Recluta", desc: "Creaste tu cuenta en Thraxdeb", premio: "Insignia Fundador" },
     { codigo: "primera_partida", titulo: "Bautismo de Fuego", desc: "Completaste tu primera partida", premio: "+100 XP Bonus" },
     { codigo: "primera_victoria", titulo: "Cazador de Flak0", desc: "Venciste a Flak0 y sus 6 aliados", premio: "Aura Dorada" },
     { codigo: "speedrun_90", titulo: "Relámpago Letal", desc: "Ganaste una partida en menos de 90 segundos", premio: "Título Velocista" },
@@ -8765,7 +8765,7 @@
       }).select().single();
       if (!error && created) {
         accState.perfil = created;
-        await logActivity("cuenta", "Se unió a Acaba con Flak0");
+        await logActivity("cuenta", "Se unió a Thraxdeb");
         await unlockAchievement("primera_cuenta", true);
         return created;
       }
@@ -9397,7 +9397,7 @@
   <div class="w-full max-w-3xl max-h-[90vh] bg-slate-950 border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100">
     <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border-b border-slate-800 flex items-center justify-between gap-3">
       <div>
-        <h2 class="text-lg sm:text-xl font-extrabold tracking-wide text-white">Acaba con Flak0 · Cuentas y Comunidad</h2>
+        <h2 class="text-lg sm:text-xl font-extrabold tracking-wide text-white">Thraxdeb · Cuentas y Comunidad</h2>
         <p id="flako-acc-subtitle" class="text-xs text-slate-300">Guarda tu nivel, récords, logros y futuras recompensas en la nube.</p>
       </div>
       <button id="btn-flako-close-modal" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white font-bold transition cursor-pointer">✕</button>
@@ -9599,7 +9599,7 @@
   <div id="modal-avatar-card" class="w-full max-w-xl rounded-3xl bg-slate-900/95 border border-sky-400/45 shadow-[0_0_55px_rgba(14,165,233,0.32)] overflow-hidden">
     <div class="px-6 pt-5 pb-4 bg-gradient-to-r from-slate-950 via-indigo-950/75 to-slate-950 border-b border-slate-800 flex items-center justify-between">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Acaba con Flak0 · Avatares 3D Estilizados</div>
+        <div class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Thraxdeb · Avatares 3D Estilizados</div>
         <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Elige tu Avatar (♂️ / ♀️)</h2>
         <p class="text-xs text-slate-300 mt-0.5">Personajes 3D esculpidos de proporción alta con cel-shading. Puedes cambiarlo desde la tuerca.</p>
       </div>
