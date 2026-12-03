@@ -1234,7 +1234,7 @@
       <!-- Etiqueta de compatibilidad -->
       <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-wide mb-4">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        PC &amp; Móvil • Prototipo 3D Interactivo
+        CREA • DESTRUYE • GANA • COMPITE
       </div>
 
       <!-- Título moderno -->
@@ -1242,7 +1242,7 @@
         THRAXDEB
       </h1>
       <p class="text-slate-300/85 text-sm sm:text-base mt-2 mb-7">
-        Escapa, ármate y destruye a Flako y a sus 6 aliados usando la Torre de Cañones.
+        ¡PREPÁRATE PARA LA AVENTURA!
       </p>
 
       <!-- Botones centrales del menú -->
@@ -8619,6 +8619,7 @@
   const SB_KEY = "sb_publishable_pDw8S2wql-79PeeSavcDfg_xujNr3zr";
 
   const CATALOGO_LOGROS = [
+      /* THRAXDEB_LV7_ACH_START */ { codigo: "identidad_nv7", titulo: "Identidad Definitiva", desc: "Alcanzaste el Nivel 7 Global y sellaste tu avatar oficial", premio: "Avatar Permanente · Insignia Nv.7" }, /* THRAXDEB_LV7_ACH_END */
       /* FLAKO_SHOP_ACH_START */ { codigo: "tienda_oficial", titulo: "Tienda Oficial", desc: "Desbloqueaste la Tienda Oficial al alcanzar Nivel 5 Global", premio: "Insignia Oficial + 1,000 Monedas" }, /* FLAKO_SHOP_ACH_END */
     { codigo: "primera_cuenta", titulo: "Nuevo Recluta", desc: "Creaste tu cuenta en Thraxdeb", premio: "Insignia Fundador" },
     { codigo: "primera_partida", titulo: "Bautismo de Fuego", desc: "Completaste tu primera partida", premio: "+100 XP Bonus" },
@@ -17048,8 +17049,87 @@
 </script>
 <!-- THRAXDEB_RETRY_SOCIAL_END -->
 <!-- THRAXDEB_LEAN_MOD_START -->
-<style id="thraxdeb-lean-css">
-  /* Controles de inclinacion tactil: compactos, semitransparentes y fuera de la mira */
+<style id="thraxdeb-menu-lean-pro-css">
+  /* ===== IMG 3: TITULO THRAXDEB ESTILO VIDEOJUEGO AAA ===== */
+  .thrax-pro-title {
+    font-family: "Orbitron", "Rajdhani", "Segoe UI", system-ui, sans-serif !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 36%, #38bdf8 64%, #a855f7 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    filter: drop-shadow(0 3px 0 #1e1b4b) drop-shadow(0 6px 18px rgba(56, 189, 248, 0.55)) drop-shadow(0 0 28px rgba(168, 85, 247, 0.48)) !important;
+    position: relative !important;
+    display: inline-block !important;
+    animation: thraxTitleGlow 3.2s ease-in-out infinite alternate !important;
+  }
+  .thrax-pro-title::after {
+    content: "";
+    display: block;
+    width: 78%;
+    height: 3px;
+    margin: 6px auto 0;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, transparent, #38bdf8, #f472b6, #a855f7, transparent);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+  }
+  @keyframes thraxTitleGlow {
+    0% { filter: drop-shadow(0 3px 0 #1e1b4b) drop-shadow(0 5px 14px rgba(56, 189, 248, 0.48)) drop-shadow(0 0 20px rgba(168, 85, 247, 0.40)); }
+    100% { filter: drop-shadow(0 3px 0 #1e1b4b) drop-shadow(0 8px 24px rgba(56, 189, 248, 0.82)) drop-shadow(0 0 34px rgba(236, 72, 153, 0.62)); }
+  }
+
+  /* ===== IMG 4: PILDORA CREA • DESTRUYE • GANA • COMPITE ===== */
+  .thrax-pro-tagline {
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.16)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25) !important;
+    letter-spacing: 0.14em !important;
+    font-weight: 900 !important;
+    text-transform: uppercase !important;
+    color: #e0f2fe !important;
+  }
+
+  /* ===== IMG 5: SUBTITULO PREPARATE PARA LA AVENTURA CON FLAMA Y AURA ===== */
+  .thrax-flame-subtitle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 7px 18px !important;
+    margin: 6px auto 12px !important;
+    border-radius: 9999px !important;
+    background: linear-gradient(90deg, rgba(234, 88, 12, 0.22), rgba(245, 158, 11, 0.30), rgba(220, 38, 38, 0.22)) !important;
+    border: 1.5px solid rgba(251, 146, 60, 0.78) !important;
+    color: #fef3c7 !important;
+    font-weight: 900 !important;
+    font-size: 13px !important;
+    letter-spacing: 0.11em !important;
+    text-transform: uppercase !important;
+    text-shadow: 0 0 10px rgba(249, 115, 22, 0.95), 0 0 22px rgba(239, 68, 68, 0.75) !important;
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.42), inset 0 0 14px rgba(253, 224, 71, 0.18) !important;
+    animation: thraxFlameAura 1.9s ease-in-out infinite alternate !important;
+  }
+  @keyframes thraxFlameAura {
+    0% {
+      transform: translateY(0px) scale(1);
+      box-shadow: 0 0 16px rgba(249, 115, 22, 0.38), inset 0 0 10px rgba(253, 224, 71, 0.15);
+      border-color: rgba(251, 146, 60, 0.72);
+    }
+    100% {
+      transform: translateY(-1px) scale(1.025);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.68), 0 0 12px rgba(250, 204, 21, 0.45), inset 0 0 16px rgba(251, 146, 60, 0.28);
+      border-color: rgba(253, 224, 71, 0.95);
+    }
+  }
+
+  /* ===== IMG 1: OCULTAR MODO DE CAMARA INNECESARIO ===== */
+  .thrax-hidden-cam-row {
+    display: none !important;
+  }
+
+  /* ===== IMG 7: BOTONES TACTILES DE INCLINACION (SOLO AL MANTENER PRESIONADO) ===== */
   #thrax-lean-mobile-wrap {
     position: fixed;
     left: 16px;
@@ -17060,19 +17140,20 @@
     gap: 8px;
     pointer-events: none;
     user-select: none;
+    -webkit-user-select: none;
   }
   #thrax-lean-mobile-wrap.hidden {
     display: none !important;
   }
   .thrax-lean-btn {
     pointer-events: auto;
-    touch-action: manipulation;
+    touch-action: none;
     width: 44px;
     height: 34px;
     border-radius: 11px;
-    background: rgba(15, 23, 42, 0.46);
+    background: rgba(15, 23, 42, 0.44);
     border: 1.5px solid rgba(148, 163, 184, 0.48);
-    color: rgba(241, 245, 249, 0.90);
+    color: rgba(241, 245, 249, 0.92);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12px;
     font-weight: 900;
@@ -17083,77 +17164,214 @@
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     cursor: pointer;
-    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
-  }
-  .thrax-lean-btn:active {
-    transform: scale(0.92);
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
   }
   .thrax-lean-btn.is-active {
-    background: rgba(56, 189, 248, 0.45);
+    transform: scale(0.93);
+    background: rgba(56, 189, 248, 0.52);
     border-color: #7dd3fc;
     color: #ffffff;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.62);
   }
   .thrax-lean-btn.is-right.is-active {
-    background: rgba(168, 85, 247, 0.48);
+    background: rgba(168, 85, 247, 0.54);
     border-color: #d8b4fe;
-    box-shadow: 0 0 12px rgba(168, 85, 247, 0.55);
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.62);
   }
   @media (orientation: landscape) and (max-height: 600px) {
-    #thrax-lean-mobile-wrap {
-      left: 14px;
-      bottom: 138px;
-      gap: 6px;
-    }
-    .thrax-lean-btn {
-      width: 39px;
-      height: 30px;
-      font-size: 11px;
-      border-radius: 9px;
-    }
+    #thrax-lean-mobile-wrap { left: 14px; bottom: 138px; gap: 6px; }
+    .thrax-lean-btn { width: 39px; height: 30px; font-size: 11px; border-radius: 9px; }
   }
 </style>
 
 <div id="thrax-lean-mobile-wrap" class="hidden" aria-label="Inclinación lateral">
-  <button id="btn-thrax-lean-q" type="button" class="thrax-lean-btn is-left" title="Inclinar izquierda [Q]">↶Q</button>
-  <button id="btn-thrax-lean-e" type="button" class="thrax-lean-btn is-right" title="Inclinar derecha [E]">E↷</button>
+  <button id="btn-thrax-lean-q" type="button" class="thrax-lean-btn is-left" title="Mantén [Q] para inclinarte a la izquierda">↶Q</button>
+  <button id="btn-thrax-lean-e" type="button" class="thrax-lean-btn is-right" title="Mantén [E] para inclinarte a la derecha">E↷</button>
 </div>
 
 <script>
-(function initThraxdebLeanAndIntroText() {
-  // 1. Mantener el texto exacto "CARGANDO MOTORES dArhysquin" con el mismo estilo de letra
-  function fixIntroSubtitleCasing() {
+(function initThraxdebMenuProAvatarLv7AndNaturalLean() {
+  const BANK_KEY = "flako_economy_bank_v1";
+  const LV7_LOCK_KEY = "thraxdeb_avatar_locked_lv7_v1";
+
+  // ==================== 1. PULIDO VISUAL DEL MENU (IMG 1, 2, 3, 4, 5) ====================
+  function polishMenuUI() {
+    // Asegurar subtitulo de intro "CARGANDO MOTORES dArhysquin"
     document.querySelectorAll("div, p, span, h1, h2, h3").forEach(el => {
-      if (el.children.length > 0) return;
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim();
+        if (/CARGANDO MOTOR(?:ES| 3D)/i.test(t)) {
+          el.textContent = "CARGANDO MOTORES dArhysquin";
+          el.style.textTransform = "none";
+        }
+      }
+    });
+
+    // IMG 1: Ocultar fila "MODO DE CAMARA" / "Tercera Persona (F5)"
+    document.querySelectorAll("div, label, section, li").forEach(el => {
+      if (el.classList.contains("thrax-hidden-cam-row")) return;
       const t = (el.textContent || "").trim();
-      if (/CARGANDO MOTOR(?:ES| 3D)/i.test(t)) {
-        el.textContent = "CARGANDO MOTORES dArhysquin";
-        el.style.textTransform = "none";
+      if (/MODO DE C[ÁA]MARA/i.test(t) && /Tercera Persona|Primera Persona|F5/i.test(t) && t.length < 95) {
+        if (el.querySelectorAll("div").length <= 4) {
+          el.classList.add("thrax-hidden-cam-row");
+        }
+      }
+    });
+
+    // IMG 3: Estilizar el titulo principal "THRAXDEB" estilo videojuego AAA
+    document.querySelectorAll("h1, h2").forEach(h => {
+      const t = (h.textContent || "").trim();
+      if (/^THRAXDEB$/i.test(t) && !h.classList.contains("thrax-pro-title")) {
+        // Solo en menu principal (no en modales pequenos)
+        if (!h.closest("#modal-flako-shop, #modal-flako-friends, #modal-flako-mssg")) {
+          h.classList.add("thrax-pro-title");
+        }
+      }
+    });
+
+    // IMG 4: Pildora "CREA • DESTRUYE • GANA • COMPITE"
+    document.querySelectorAll("div, span, p").forEach(el => {
+      const t = (el.textContent || "").trim();
+      if (/Prototipo 3D Interactivo|CREA\s*•\s*DESTRUYE/i.test(t) && t.length < 75 && el.querySelectorAll("div").length <= 1) {
+        el.classList.add("thrax-pro-tagline");
+        // Preservar el punto verde/cian si existe dentro
+        const dot = el.querySelector("span");
+        if (dot && dot.textContent.trim() === "") {
+          el.innerHTML = "";
+          el.appendChild(dot);
+          el.appendChild(document.createTextNode(" CREA • DESTRUYE • GANA • COMPITE"));
+        } else if (el.children.length === 0) {
+          el.textContent = "CREA • DESTRUYE • GANA • COMPITE";
+        }
+      }
+    });
+
+    // IMG 2 y 5: Eliminar texto viejo de Flako y mostrar "¡PREPÁRATE PARA LA AVENTURA!" con flama/aura
+    let styledFlameOnce = false;
+    document.querySelectorAll("p, div, span").forEach(el => {
+      if (el.children.length > 0 && !el.classList.contains("thrax-flame-subtitle")) return;
+      const t = (el.textContent || "").trim();
+      if (/Escapa,\s*[áa]rmate|PREP[ÁA]RATE PARA LA AVENTURA/i.test(t) && t.length < 130) {
+        if (!styledFlameOnce) {
+          styledFlameOnce = true;
+          el.textContent = "🔥 ¡PREPÁRATE PARA LA AVENTURA! 🔥";
+          el.classList.add("thrax-flame-subtitle");
+        } else if (/Escapa,\s*[áa]rmate/i.test(t)) {
+          // Si habia un duplicado viejo, se oculta por completo
+          el.style.display = "none";
+        }
       }
     });
   }
-  fixIntroSubtitleCasing();
-  document.addEventListener("DOMContentLoaded", fixIntroSubtitleCasing);
 
-  // 2. Motor global de Inclinacion Tactica (Q izquierda / E derecha)
+  // ==================== 2. LOGRO NIVEL 7 GLOBAL: SELLAR AVATAR Y QUITAR PANEL (IMG 6) ====================
+  function getGlobalLevelNow() {
+    let lv = 1;
+    try {
+      const b = JSON.parse(localStorage.getItem(BANK_KEY) || "{}");
+      if (window.FlakoEconomy && window.FlakoEconomy.computeLevelFromXp) {
+        lv = Math.max(lv, window.FlakoEconomy.computeLevelFromXp(b.xpTotal || 0).level);
+      }
+    } catch (_) {}
+    if (window.__flakoProfileCache && window.__flakoProfileCache.nivel) {
+      lv = Math.max(lv, Number(window.__flakoProfileCache.nivel) || 1);
+    }
+    return lv;
+  }
+
+  function isAvatarLockedByLevel7() {
+    if (getGlobalLevelNow() >= 7) {
+      try {
+        if (!localStorage.getItem(LV7_LOCK_KEY)) {
+          localStorage.setItem(LV7_LOCK_KEY, "1");
+          if (window.__flakoUnlockAch) window.__flakoUnlockAch("identidad_nv7");
+        }
+      } catch (_) {}
+      return true;
+    }
+    try { return localStorage.getItem(LV7_LOCK_KEY) === "1"; } catch (_) { return false; }
+  }
+
+  function findAvatarModalRoot() {
+    const headings = document.querySelectorAll("h1, h2, h3, div");
+    for (let i = 0; i < headings.length; i++) {
+      const el = headings[i];
+      if (el.children.length <= 2 && /Elige tu Avatar/i.test((el.textContent || "").trim())) {
+        let cur = el;
+        while (cur && cur !== document.body) {
+          const cls = cur.className || "";
+          if (typeof cls === "string" && cls.includes("fixed") && cls.includes("inset-0")) return cur;
+          cur = cur.parentElement;
+        }
+      }
+    }
+    return null;
+  }
+
+  function enforceAvatarLevel7Rule() {
+    const locked = isAvatarLockedByLevel7();
+    if (!locked) return;
+
+    // 1) Si el panel "Elige tu Avatar" intenta abrirse, confirmarlo en silencio con la ultima seleccion y cerrarlo
+    const avModal = findAvatarModalRoot();
+    if (avModal) {
+      const cs = window.getComputedStyle(avModal);
+      const visible = cs.display !== "none" && !avModal.classList.contains("hidden");
+      if (visible) {
+        avModal.classList.add("hidden");
+        avModal.style.display = "none";
+        const confirmBtn = Array.from(avModal.querySelectorAll("button")).find(b =>
+          /Entrar al Lobby con este Avatar|Confirmar|Guardar/i.test((b.textContent || "").trim())
+        );
+        if (confirmBtn) {
+          confirmBtn.click();
+        } else if (window.__flakoEngine && window.__flakoEngine.buildLobby) {
+          const st = window.__flakoEngine.getState ? window.__flakoEngine.getState() : null;
+          if (!st || st.mode === "MENU") window.__flakoEngine.buildLobby();
+        }
+      }
+    }
+
+    // 2) En ajustes (la tuerca), ocultar el boton de cambiar avatar y mostrar insignia de logro Nv.7
+    document.querySelectorAll("button").forEach(btn => {
+      if (btn.dataset.thraxLv7Locked) return;
+      const t = (btn.textContent || "").trim();
+      if (/Cambiar Avatar|Elegir Avatar|Avatar \(♂/i.test(t)) {
+        btn.dataset.thraxLv7Locked = "1";
+        btn.disabled = true;
+        btn.style.opacity = "0.75";
+        btn.style.cursor = "default";
+        btn.textContent = "🏅 Avatar Sellado (Logro Nivel 7)";
+      }
+    });
+  }
+
+  // ==================== 3. INCLINACION HUMANA ARTICULADA (SOLO AL PRESIONAR) ====================
   const leanState = {
     keyQ: false,
     keyE: false,
-    mobileDir: 0, // -1 izquierda, 0 centro, +1 derecha
-    value: 0,     // interpolado suave [-1 .. 1]
+    mobileDir: 0,
+    value: 0,
     lastTs: performance.now(),
     savedCamPos: new THREE.Vector3(),
     savedCamQuat: new THREE.Quaternion(),
-    savedRigPos: new THREE.Vector3(),
-    savedRigQuat: new THREE.Quaternion(),
     appliedCam: false,
-    appliedRig: false
+    savedParts: []
   };
 
   const _up = new THREE.Vector3(0, 1, 0);
   const _fwd = new THREE.Vector3();
   const _right = new THREE.Vector3();
-  const _leanQ = new THREE.Quaternion();
+  const _invRootQ = new THREE.Quaternion();
+  const _localFwd = new THREE.Vector3();
+  const _localRight = new THREE.Vector3();
+  const _qLeg = new THREE.Quaternion();
+  const _qUpper = new THREE.Quaternion();
+  const _qHead = new THREE.Quaternion();
+  const _pivotV = new THREE.Vector3();
+  const _offV = new THREE.Vector3();
 
   function getSt() {
     if (window.__flakoEngine && window.__flakoEngine.getState) return window.__flakoEngine.getState();
@@ -17178,41 +17396,26 @@
     const bE = document.getElementById("btn-thrax-lean-e");
     if (!wrap) return;
     const st = getSt();
-    const canLeanMode = !!(st && (st.mode === "PLAYING" || st.mode === "LOBBY" || st.mode === "SHOP") && !st.modalOpen);
-    const show = canLeanMode && isTouchOrCompact();
-    wrap.classList.toggle("hidden", !show);
-    if (!canLeanMode && leanState.mobileDir !== 0) leanState.mobileDir = 0;
+    const canLean = !!(st && (st.mode === "PLAYING" || st.mode === "LOBBY" || st.mode === "SHOP") && !st.modalOpen);
+    wrap.classList.toggle("hidden", !(canLean && isTouchOrCompact()));
+    if (!canLean && leanState.mobileDir !== 0) leanState.mobileDir = 0;
     if (bQ) bQ.classList.toggle("is-active", leanState.mobileDir === -1 || leanState.keyQ);
     if (bE) bE.classList.toggle("is-active", leanState.mobileDir === 1 || leanState.keyE);
   }
 
-  // Teclado PC: Q inclina izquierda, E inclina derecha
+  // PC: solo mientras se mantenga presionada Q (izquierda) o E (derecha)
   window.addEventListener("keydown", (e) => {
     const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea") return;
     const st = getSt();
     if (!st || st.modalOpen || (st.mode !== "PLAYING" && st.mode !== "LOBBY" && st.mode !== "SHOP")) return;
-    if (e.code === "KeyQ") {
-      leanState.keyQ = true;
-      leanState.mobileDir = 0;
-      updateMobileButtons();
-    } else if (e.code === "KeyE") {
-      leanState.keyE = true;
-      leanState.mobileDir = 0;
-      updateMobileButtons();
-    }
+    if (e.code === "KeyQ") { leanState.keyQ = true; updateMobileButtons(); }
+    else if (e.code === "KeyE") { leanState.keyE = true; updateMobileButtons(); }
   });
-
   window.addEventListener("keyup", (e) => {
-    if (e.code === "KeyQ") {
-      leanState.keyQ = false;
-      updateMobileButtons();
-    } else if (e.code === "KeyE") {
-      leanState.keyE = false;
-      updateMobileButtons();
-    }
+    if (e.code === "KeyQ") { leanState.keyQ = false; updateMobileButtons(); }
+    else if (e.code === "KeyE") { leanState.keyE = false; updateMobileButtons(); }
   });
-
   window.addEventListener("blur", () => {
     leanState.keyQ = false;
     leanState.keyE = false;
@@ -17220,25 +17423,83 @@
     updateMobileButtons();
   });
 
-  // Botones tactiles celular: toque para activar/desactivar sin estorbar el pulgar de disparo
-  function bindMobileLeanTap(btnId, dir) {
+  // Celular: SOLO AL MANTENER PRESIONADO (al soltar el dedo vuelve al centro)
+  function bindHoldLeanBtn(btnId, dir) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
-    let lastTap = 0;
-    const onTap = (e) => {
+    const press = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const now = performance.now();
-      if (now - lastTap < 180) return;
-      lastTap = now;
-      leanState.mobileDir = (leanState.mobileDir === dir) ? 0 : dir;
+      if (btn.setPointerCapture && e.pointerId != null) {
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      leanState.mobileDir = dir;
       updateMobileButtons();
     };
-    btn.addEventListener("pointerdown", onTap);
-    btn.addEventListener("touchstart", onTap, { passive: false });
+    const release = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (leanState.mobileDir === dir) leanState.mobileDir = 0;
+      updateMobileButtons();
+    };
+    btn.addEventListener("pointerdown", press);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointercancel", release);
+    btn.addEventListener("lostpointercapture", release);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
   }
-  bindMobileLeanTap("btn-thrax-lean-q", -1);
-  bindMobileLeanTap("btn-thrax-lean-e",  1);
+  bindHoldLeanBtn("btn-thrax-lean-q", -1);
+  bindHoldLeanBtn("btn-thrax-lean-e",  1);
+
+  // Analizar anatomia del playerRig (piernas plantadas vs torso/brazos/cabeza articulados)
+  function analyzeRigAnatomy(rig) {
+    let bodyRoot = rig;
+    if (rig.children.length === 1 && rig.children[0].children && rig.children[0].children.length >= 3) {
+      bodyRoot = rig.children[0];
+    }
+    const cache = bodyRoot.userData && bodyRoot.userData._thraxAnatomy;
+    if (cache && cache.childCount === bodyRoot.children.length) return cache;
+
+    bodyRoot.updateMatrixWorld(true);
+    const invMat = new THREE.Matrix4().copy(bodyRoot.matrixWorld).invert();
+    const totalBox = new THREE.Box3().setFromObject(bodyRoot);
+    totalBox.applyMatrix4(invMat);
+
+    const baseY = isFinite(totalBox.min.y) ? totalBox.min.y : 0;
+    const height = (isFinite(totalBox.max.y) && totalBox.max.y > baseY + 0.4) ? (totalBox.max.y - baseY) : 2.0;
+    const waistY = baseY + height * 0.44;
+    const ankleY = baseY + height * 0.03;
+
+    const parts = [];
+    let upperCount = 0;
+
+    bodyRoot.children.forEach(ch => {
+      if (!ch || ch.isLight) return;
+      const b = new THREE.Box3().setFromObject(ch);
+      if (b.isEmpty()) return;
+      b.applyMatrix4(invMat);
+      const rMin = (b.min.y - baseY) / height;
+      const rMax = (b.max.y - baseY) / height;
+      const rMid = ((b.min.y + b.max.y) * 0.5 - baseY) / height;
+      const nm = (ch.name || "").toLowerCase();
+
+      let zone = "upper";
+      if (/leg|foot|boot|shoe|thigh|calf|shin/.test(nm) || (rMin < 0.19 && rMax < 0.56)) {
+        zone = "leg";
+      } else if (/head|hair|cap|hat|face|eye|visor|helmet/.test(nm) || rMin >= 0.65 || rMid >= 0.76) {
+        zone = "head";
+        upperCount++;
+      } else {
+        zone = "upper";
+        upperCount++;
+      }
+      parts.push({ obj: ch, zone });
+    });
+
+    const info = { bodyRoot, waistY, ankleY, height, parts, upperCount, childCount: bodyRoot.children.length };
+    bodyRoot.userData._thraxAnatomy = info;
+    return info;
+  }
 
   window.ThraxLean = {
     getValue: () => leanState.value,
@@ -17256,41 +17517,85 @@
         else target = leanState.mobileDir;
       }
 
-      leanState.value += (target - leanState.value) * Math.min(1, dt * 11.5);
+      // Velocidad agil y organica: entra suave y regresa firme al soltar
+      const speed = target === 0 ? 15.0 : 12.5;
+      leanState.value += (target - leanState.value) * Math.min(1, dt * speed);
       if (Math.abs(leanState.value) < 0.002 && target === 0) leanState.value = 0;
 
       leanState.appliedCam = false;
-      leanState.appliedRig = false;
-      if (Math.abs(leanState.value) < 0.002 || !allowed) return;
+      leanState.savedParts.length = 0;
+      const v = leanState.value;
+      if (Math.abs(v) < 0.002 || !allowed) return;
 
       const cam = getCam();
       const rig = getRig();
       if (!cam) return;
 
-      // Direccion horizontal real de la camara para inclinar a izquierda/derecha desde cualquier angulo
+      // Ejes reales horizontales de pantalla
       cam.getWorldDirection(_fwd);
       _fwd.y = 0;
       if (_fwd.lengthSq() < 0.0001) _fwd.set(0, 0, -1);
       else _fwd.normalize();
       _right.crossVectors(_fwd, _up).normalize();
 
-      // 1. Asomo y balanceo tactico suave de la camara (Q izquierda / E derecha)
+      // 1) Asomo tactico suave de la camara (natural, sin mareo)
       leanState.savedCamPos.copy(cam.position);
       leanState.savedCamQuat.copy(cam.quaternion);
-      cam.position.addScaledVector(_right, leanState.value * 0.68);
-      cam.position.y -= Math.abs(leanState.value) * 0.10;
-      cam.rotateZ(-leanState.value * 0.11);
+      cam.position.addScaledVector(_right, v * 0.56);
+      cam.position.y -= Math.abs(v) * 0.07;
+      cam.rotateZ(-v * 0.075);
       leanState.appliedCam = true;
 
-      // 2. Inclinacion visible del cuerpo del personaje hacia el costado elegido
+      // 2) Articulacion humana natural del cuerpo: pies en el piso + doblez desde la cintura
       if (rig && rig.visible) {
-        leanState.savedRigPos.copy(rig.position);
-        leanState.savedRigQuat.copy(rig.quaternion);
-        _leanQ.setFromAxisAngle(_fwd, leanState.value * 0.34);
-        rig.quaternion.premultiply(_leanQ);
-        rig.position.addScaledVector(_right, leanState.value * 0.24);
-        rig.position.y -= Math.abs(leanState.value) * 0.05;
-        leanState.appliedRig = true;
+        const anat = analyzeRigAnatomy(rig);
+        const root = anat.bodyRoot;
+        root.updateMatrixWorld(true);
+        root.getWorldQuaternion(_invRootQ).invert();
+        _localFwd.copy(_fwd).applyQuaternion(_invRootQ).normalize();
+        _localRight.copy(_right).applyQuaternion(_invRootQ).normalize();
+
+        if (anat.upperCount > 0) {
+          const legAngle = v * 0.065;      // ~3.7 deg: leve cambio de peso manteniendo ambos pies en el piso
+          const upperAngle = v * 0.34;     // ~19.5 deg: inclinacion natural de cintura y hombros
+          const headCounter = -v * 0.14;   // ~-8 deg: cabeza compensa para mantener la mirada nivelada
+          const hipShift = (anat.waistY - anat.ankleY) * Math.sin(legAngle);
+
+          _qLeg.setFromAxisAngle(_localFwd, legAngle);
+          _qUpper.setFromAxisAngle(_localFwd, upperAngle);
+          _qHead.setFromAxisAngle(_localFwd, headCounter);
+
+          for (let i = 0; i < anat.parts.length; i++) {
+            const p = anat.parts[i];
+            const obj = p.obj;
+            leanState.savedParts.push({
+              obj,
+              pos: obj.position.clone(),
+              quat: obj.quaternion.clone()
+            });
+
+            if (p.zone === "leg") {
+              // Pivote en el tobillo: las botas se quedan pegadas al suelo
+              _pivotV.set(0, anat.ankleY, 0);
+              _offV.copy(obj.position).sub(_pivotV).applyQuaternion(_qLeg);
+              obj.position.copy(_pivotV).add(_offV);
+              obj.quaternion.premultiply(_qLeg);
+            } else {
+              // Pivote en la cintura conectada exactamente a las caderas
+              _pivotV.set(0, anat.waistY, 0);
+              _offV.copy(obj.position).sub(_pivotV).applyQuaternion(_qUpper);
+              obj.position.copy(_pivotV).add(_offV);
+              obj.position.addScaledVector(_localRight, hipShift);
+              obj.position.y -= Math.abs(v) * 0.035;
+              obj.quaternion.premultiply(_qUpper);
+
+              // La cabeza mantiene la vista ligeramente horizontal al asomarse
+              if (p.zone === "head") {
+                obj.quaternion.premultiply(_qHead);
+              }
+            }
+          }
+        }
       }
     },
     postRender: () => {
@@ -17302,19 +17607,27 @@
         }
         leanState.appliedCam = false;
       }
-      if (leanState.appliedRig) {
-        const rig = getRig();
-        if (rig) {
-          rig.position.copy(leanState.savedRigPos);
-          rig.quaternion.copy(leanState.savedRigQuat);
-        }
-        leanState.appliedRig = false;
+      for (let i = leanState.savedParts.length - 1; i >= 0; i--) {
+        const sp = leanState.savedParts[i];
+        sp.obj.position.copy(sp.pos);
+        sp.obj.quaternion.copy(sp.quat);
       }
+      leanState.savedParts.length = 0;
     }
   };
 
-  setInterval(updateMobileButtons, 320);
-  updateMobileButtons();
+  function runAllGuards() {
+    polishMenuUI();
+    enforceAvatarLevel7Rule();
+    updateMobileButtons();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runAllGuards);
+  } else {
+    runAllGuards();
+  }
+  setInterval(runAllGuards, 350);
 })();
 </script>
 <!-- THRAXDEB_LEAN_MOD_END -->
