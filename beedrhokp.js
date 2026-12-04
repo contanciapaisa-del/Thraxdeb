@@ -364,7 +364,9 @@
     barrel:   new THREE.CylinderGeometry(0.028, 0.028, 0.48, 8),
     shot:     new THREE.SphereGeometry(0.10, 6, 6),
     spark:    new THREE.SphereGeometry(0.065, 5, 5),
-    rock:     new THREE.DodecahedronGeometry(0.50, 0)
+    rock:     new THREE.DodecahedronGeometry(0.50, 0),
+    casing:   new THREE.CylinderGeometry(0.018, 0.018, 0.088, 6),
+    decal:    new THREE.PlaneGeometry(1, 1)
   };
 
   function makeTileTex(c1, c2, grout, rx, ry) {
@@ -584,9 +586,135 @@
   // ==================== 8. AUDIO DE PASOS, IMPACTOS DE BALA Y MODELOS ORGÁNICOS ====================
   const FX = {
     particles: [],
+    casings: [],
+    decals: [],
+    flickerLights: [],
+    muzzleLight: null,
+    muzzleLightT: 0,
     lastStepMs: 0,
-    hmTimer: 0
+    lastClinkMs: 0,
+    hmTimer: 0,
+    texCache: {}
   };
+
+  function getDecalTexture(kind) {
+    if (FX.texCache["dec_" + kind]) return FX.texCache["dec_" + kind];
+    const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    const x = c.getContext("2d");
+    x.clearRect(0, 0, 64, 64);
+    if (kind === "scorch") {
+      const g = x.createRadialGradient(32, 32, 4, 32, 32, 30);
+      g.addColorStop(0, "rgba(8, 8, 10, 0.92)");
+      g.addColorStop(0.55, "rgba(24, 20, 18, 0.65)");
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+      x.strokeStyle = "rgba(12, 12, 14, 0.55)"; x.lineWidth = 2;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.2;
+        x.beginPath(); x.moveTo(32, 32); x.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); x.stroke();
+      }
+    } else {
+      const mainCol = kind === "ichor" ? "rgba(77, 124, 15, 0.86)" : "rgba(136, 19, 25, 0.88)";
+      const coreCol = kind === "ichor" ? "rgba(38, 66, 12, 0.94)" : "rgba(76, 8, 12, 0.95)";
+      const dropCol = kind === "ichor" ? "rgba(132, 204, 22, 0.72)" : "rgba(185, 28, 28, 0.75)";
+      x.fillStyle = mainCol;
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const r = 8 + (i % 3) * 4;
+        x.beginPath(); x.arc(32 + Math.cos(a) * 7, 32 + Math.sin(a) * 7, r, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = coreCol;
+      x.beginPath(); x.arc(32, 32, 11, 0, Math.PI * 2); x.fill();
+      x.fillStyle = dropCol;
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.399;
+        const dist = 15 + (i % 4) * 3.5;
+        x.beginPath(); x.arc(32 + Math.cos(a) * dist, 32 + Math.sin(a) * dist, 1.8 + (i % 3), 0, Math.PI * 2); x.fill();
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    FX.texCache["dec_" + kind] = t;
+    return t;
+  }
+
+  function spawnFloorDecal(x, y, z, kind, size) {
+    const wg = gWorld(); if (!wg) return;
+    const fy = getSurfaceY(x, z, y);
+    const mat = new THREE.MeshBasicMaterial({
+      map: getDecalTexture(kind), transparent: true, opacity: kind === "scorch" ? 0.82 : 0.88,
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1
+    });
+    const m = new THREE.Mesh(GEO.decal, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = Math.random() * Math.PI * 2;
+    const sc = (size || 1.1) * (0.85 + Math.random() * 0.35);
+    m.scale.set(sc, sc, 1);
+    m.position.set(x, fy + 0.025 + Math.random() * 0.012, z);
+    wg.add(m);
+    FX.decals.push({ mesh: m, mat });
+    if (FX.decals.length > 85) {
+      const old = FX.decals.shift();
+      try { wg.remove(old.mesh); old.mat.dispose(); } catch (_) {}
+    }
+  }
+
+  function playCasingClink() {
+    const now = performance.now();
+    if (now - FX.lastClinkMs < 65) return;
+    FX.lastClinkMs = now;
+    try {
+      if (!aCtx || aCtx.state !== "running") return;
+      const t0 = aCtx.currentTime;
+      const osc = aCtx.createOscillator(), g = aCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(2600 + Math.random() * 750, t0);
+      osc.frequency.exponentialRampToValueAtTime(1950, t0 + 0.032);
+      g.gain.setValueAtTime(0.042, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.035);
+      osc.connect(g); g.connect(aCtx.destination);
+      osc.start(t0); osc.stop(t0 + 0.04);
+    } catch (_) {}
+  }
+
+  function spawnShellCasing(pos, rightDir, cls, audible) {
+    const wg = gWorld(); if (!wg || cls === "launcher") return;
+    const isShell = cls === "shotgun";
+    const col = isShell ? 0xdc2626 : 0xeab308;
+    const mat = new THREE.MeshStandardMaterial({ color: col, metalness: isShell ? 0.25 : 0.88, roughness: 0.32 });
+    const m = new THREE.Mesh(GEO.casing, mat);
+    if (isShell) m.scale.set(1.45, 1.35, 1.45);
+    m.position.copy(pos);
+    m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    wg.add(m);
+    const spd = 2.0 + Math.random() * 1.4;
+    const vel = new THREE.Vector3(
+      rightDir.x * spd + (Math.random() - 0.5) * 0.7,
+      1.9 + Math.random() * 1.1,
+      rightDir.z * spd + (Math.random() - 0.5) * 0.7
+    );
+    FX.casings.push({
+      mesh: m, mat, vel,
+      spin: new THREE.Vector3((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18),
+      baseY: getSurfaceY(pos.x, pos.z, pos.y),
+      bounces: 0, resting: false, audible: !!audible
+    });
+    if (FX.casings.length > 60) {
+      const old = FX.casings.shift();
+      try { wg.remove(old.mesh); old.mat.dispose(); } catch (_) {}
+    }
+  }
+
+  function triggerMuzzleLight(pos, colHex) {
+    const wg = gWorld(); if (!wg) return;
+    if (!FX.muzzleLight) {
+      FX.muzzleLight = new THREE.PointLight(colHex || 0xfef08a, 0, 14, 1.6);
+      wg.add(FX.muzzleLight);
+    }
+    FX.muzzleLight.color.setHex(colHex || 0xfef08a);
+    FX.muzzleLight.position.copy(pos);
+    FX.muzzleLight.intensity = 3.4;
+    FX.muzzleLightT = 0.055;
+  }
 
   function smoothAngleY(cur, target, t) {
     const diff = Math.atan2(Math.sin(target - cur), Math.cos(target - cur));
@@ -701,6 +829,43 @@
       if (p.age <= 0) {
         try { if (wg) wg.remove(p.mesh); p.mat.dispose(); } catch (_) {}
         FX.particles.splice(i, 1);
+      }
+    }
+    if (FX.muzzleLight && FX.muzzleLightT > 0) {
+      FX.muzzleLightT = Math.max(0, FX.muzzleLightT - dt);
+      FX.muzzleLight.intensity = FX.muzzleLightT > 0 ? (FX.muzzleLightT / 0.055) * 3.4 : 0;
+    }
+    for (let i = 0; i < FX.casings.length; i++) {
+      const cs = FX.casings[i];
+      if (cs.resting) continue;
+      cs.vel.y -= 14.5 * dt;
+      cs.mesh.position.addScaledVector(cs.vel, dt);
+      cs.mesh.rotation.x += cs.spin.x * dt;
+      cs.mesh.rotation.y += cs.spin.y * dt;
+      cs.mesh.rotation.z += cs.spin.z * dt;
+      if (cs.mesh.position.y <= cs.baseY + 0.025) {
+        cs.mesh.position.y = cs.baseY + 0.025;
+        if (cs.bounces === 0 && cs.audible) playCasingClink();
+        cs.bounces += 1;
+        if (cs.bounces >= 2 || Math.abs(cs.vel.y) < 0.7) {
+          cs.resting = true; cs.mesh.rotation.x = Math.PI / 2; cs.mesh.rotation.z = 0;
+        } else {
+          cs.vel.y = -cs.vel.y * 0.36; cs.vel.x *= 0.45; cs.vel.z *= 0.45; cs.spin.multiplyScalar(0.5);
+        }
+      }
+    }
+    const nowSec = performance.now() * 0.001;
+    for (let i = 0; i < FX.flickerLights.length; i++) {
+      const fl = FX.flickerLights[i];
+      if (fl.kind === "beacon") {
+        const pulse = 0.4 + 0.6 * Math.abs(Math.sin(nowSec * 3.2 + fl.seed));
+        if (fl.light) fl.light.intensity = fl.base * pulse;
+        if (fl.mat) fl.mat.opacity = 0.45 + 0.55 * pulse;
+      } else {
+        const n = Math.sin(nowSec * 19 + fl.seed) * Math.sin(nowSec * 7.3 + fl.seed * 2);
+        const on = n > -0.58;
+        if (fl.light) fl.light.intensity = on ? fl.base : fl.base * 0.18;
+        if (fl.mat) fl.mat.color.setHex(on ? 0xf8fafc : 0x475569);
       }
     }
   }
@@ -1157,6 +1322,7 @@
     const wg = gWorld(), pos = th.mesh.position.clone();
     if (th.kind === "gren") {
       if (E().spawnExplosion) E().spawnExplosion(pos, 0xf97316, 6.2);
+      spawnFloorDecal(pos.x, pos.y, pos.z, "scorch", 2.6);
       playSfx("launcher");
       M.enemies.forEach(e => {
         if (!e.alive) return;
@@ -1193,7 +1359,103 @@
     }
   }
 
-  // ==================== 11. CONSTRUCTORES DE LOS 7 CAPÍTULOS ====================
+  // ==================== 11. TEXTURAS PBR PROCEDURALES, MOBILIARIO Y 7 CAPÍTULOS ====================
+  function getEnvTex(kind, rx, ry) {
+    const key = kind + "_" + (rx || 1) + "_" + (ry || 1);
+    if (FX.texCache[key]) return FX.texCache[key];
+    const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    const x = c.getContext("2d");
+
+    const addNoise = (n, alpha) => {
+      for (let i = 0; i < n; i++) {
+        x.fillStyle = i % 2 === 0 ? ("rgba(0,0,0," + alpha + ")") : ("rgba(255,255,255," + (alpha * 0.65) + ")");
+        x.fillRect((i * 19 + 7) % 62, (i * 29 + 3) % 62, 2 + (i % 3), 2);
+      }
+    };
+
+    if (kind === "school_wall") {
+      x.fillStyle = "#cbd5e1"; x.fillRect(0, 0, 64, 34);
+      x.fillStyle = "#1e293b"; x.fillRect(0, 33, 64, 3);
+      x.fillStyle = "#264653"; x.fillRect(0, 36, 64, 28);
+      x.fillStyle = "rgba(15,23,42,0.28)";
+      for (let y = 36; y < 64; y += 7) x.fillRect(0, y, 64, 1);
+      for (let gx = 0; gx < 64; gx += 16) x.fillRect(gx, 36, 1, 28);
+      x.fillStyle = "#0f172a"; x.fillRect(0, 61, 64, 3);
+      addNoise(55, 0.07);
+    } else if (kind === "hosp_wall") {
+      x.fillStyle = "#dbeafe"; x.fillRect(0, 0, 64, 36);
+      x.fillStyle = "#0284c7"; x.fillRect(0, 34, 64, 3);
+      x.fillStyle = "#93c5fd"; x.fillRect(0, 37, 64, 27);
+      x.fillStyle = "rgba(30,58,138,0.18)";
+      for (let gx = 0; gx < 64; gx += 16) x.fillRect(gx, 37, 1, 27);
+      addNoise(45, 0.06);
+    } else if (kind === "metro_wall") {
+      x.fillStyle = "#334155"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#1e293b";
+      for (let y = 0; y < 64; y += 8) x.fillRect(0, y, 64, 1);
+      for (let gx = 0; gx < 64; gx += 16) x.fillRect(gx, 0, 1, 64);
+      x.fillStyle = "#eab308"; x.fillRect(0, 44, 64, 4);
+      addNoise(70, 0.14);
+    } else if (kind === "brick") {
+      x.fillStyle = "#4b5563"; x.fillRect(0, 0, 64, 64);
+      const bCols = ["#7f3f38", "#6d322c", "#8c4a42", "#5f2c27"];
+      for (let r = 0; r < 8; r++) {
+        const off = (r % 2) * 8;
+        for (let k = -1; k < 5; k++) {
+          x.fillStyle = bCols[(r * 3 + k + 12) % bCols.length];
+          x.fillRect(k * 16 + off + 1, r * 8 + 1, 14, 6);
+        }
+      }
+      addNoise(40, 0.09);
+    } else if (kind === "bunker_wall") {
+      x.fillStyle = "#44403c"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#292524"; x.fillRect(0, 0, 64, 3); x.fillRect(0, 32, 64, 2); x.fillRect(31, 0, 2, 64);
+      x.fillStyle = "#57534e"; x.fillRect(6, 6, 4, 4); x.fillRect(54, 6, 4, 4); x.fillRect(6, 54, 4, 4); x.fillRect(54, 54, 4, 4);
+      addNoise(85, 0.11);
+    } else if (kind === "factory_floor") {
+      x.fillStyle = "#27272a"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#3f3f46";
+      for (let y = 0; y < 64; y += 8) for (let gx = 0; gx < 64; gx += 8) x.fillRect(gx + 1, y + 1, 5, 2);
+      x.strokeStyle = "#18181b"; x.lineWidth = 2; x.strokeRect(1, 1, 62, 62);
+      addNoise(50, 0.08);
+    } else if (kind === "hazard") {
+      x.fillStyle = "#facc15"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#111827";
+      for (let i = -64; i < 128; i += 20) {
+        x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 10, 0); x.lineTo(i - 22, 64); x.lineTo(i - 32, 64); x.closePath(); x.fill();
+      }
+    } else if (kind === "asphalt") {
+      x.fillStyle = "#27272a"; x.fillRect(0, 0, 64, 64);
+      addNoise(130, 0.12);
+      x.fillStyle = "rgba(250,204,21,0.18)"; x.fillRect(0, 30, 64, 3);
+    } else if (kind === "super_floor") {
+      x.fillStyle = "#cbd5e1"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#94a3b8"; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32);
+      addNoise(65, 0.08);
+    } else if (kind === "hosp_floor") {
+      x.fillStyle = "#e2e8f0"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#cbd5e1"; x.fillRect(0, 0, 64, 1); x.fillRect(0, 32, 64, 1); x.fillRect(0, 0, 1, 64); x.fillRect(32, 0, 1, 64);
+      addNoise(50, 0.06);
+    } else if (kind === "roof_concrete") {
+      x.fillStyle = "#4b5563"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#374151"; x.fillRect(0, 0, 64, 2); x.fillRect(0, 0, 2, 64);
+      addNoise(95, 0.10);
+    } else {
+      // school_floor / port_concrete por defecto
+      x.fillStyle = kind === "port_concrete" ? "#475569" : "#94a3b8"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = kind === "port_concrete" ? "#3b4758" : "#8291a3"; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32);
+      x.fillStyle = "rgba(15,23,42,0.22)"; x.fillRect(0, 0, 64, 1); x.fillRect(0, 32, 64, 1); x.fillRect(0, 0, 1, 64); x.fillRect(32, 0, 1, 64);
+      addNoise(75, 0.08);
+    }
+
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx || 8, ry || 8);
+    FX.texCache[key] = t;
+    return t;
+  }
+
   function setupLightsAndEnv(wg, bgHex, fogDens, ambInt, dirInt) {
     const sc = gScene();
     if (sc) { sc.background = new THREE.Color(bgHex); sc.fog = new THREE.FogExp2(bgHex, fogDens); }
@@ -1214,21 +1476,178 @@
     wg.add(wN, wS, wW, wE);
   }
 
+  function addCeilingFixtures(wg, y, h, countX, flickerIdx, lightHex) {
+    const housM = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.4 });
+    for (let i = 0; i < countX; i++) {
+      const fx = -M.halfX * 0.58 + (i / Math.max(1, countX - 1)) * (M.halfX * 1.16);
+      const hous = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.52), housM);
+      hous.position.set(fx, y + h - 0.36, 0);
+      const tubeMat = new THREE.MeshBasicMaterial({ color: lightHex || 0xf8fafc });
+      const tube = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.08, 0.34), tubeMat);
+      tube.position.set(fx, y + h - 0.44, 0);
+      wg.add(hous, tube);
+      if (i === flickerIdx) {
+        const pl = new THREE.PointLight(lightHex || 0xfef3c7, 0.95, 22);
+        pl.position.set(fx, y + h - 0.9, 0);
+        wg.add(pl);
+        FX.flickerLights.push({ kind: "tube", light: pl, mat: tubeMat, base: 0.95, seed: fx * 1.7 + y });
+      }
+    }
+  }
+
+  function addEmergencyBeacon(wg, x, y, z, colHex) {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.20), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    base.position.set(x, y, z);
+    const bMat = new THREE.MeshBasicMaterial({ color: colHex || 0xef4444, transparent: true, opacity: 0.9 });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), bMat);
+    bulb.position.set(x, y, z + (z < 0 ? 0.14 : -0.14));
+    const pl = new THREE.PointLight(colHex || 0xef4444, 0.85, 11);
+    pl.position.copy(bulb.position);
+    wg.add(base, bulb, pl);
+    FX.flickerLights.push({ kind: "beacon", light: pl, mat: bMat, base: 0.85, seed: x + z });
+  }
+
+  // ---- MOBILIARIO DETALLADO POR ESCENARIO ----
+  function addDeskAndChair(wg, y, x, z, rotY, overturned) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0;
+    const wood = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.72 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.4 });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.78), wood); top.position.y = 0.80;
+    const mod = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.38, 0.07), wood); mod.position.set(0, 0.56, 0.30);
+    [[-0.65,-0.32],[0.65,-0.32],[-0.65,0.32],[0.65,0.32]].forEach(([lx,lz]) => {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.07), steel); l.position.set(lx, 0.39, lz); g.add(l);
+    });
+    g.add(top, mod);
+    if (overturned) { g.rotation.x = Math.PI * 0.46; g.position.y = y + 0.42; }
+    else {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.52), wood); seat.position.set(0, 0.46, -0.62);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.06), wood); back.position.set(0, 0.72, -0.86);
+      g.add(seat, back);
+    }
+    wg.add(g);
+    const r90 = Math.abs(Math.sin(rotY || 0)) > 0.7;
+    addCol(y, x, z, r90 ? 0.95 : 1.55, r90 ? 1.55 : 0.95);
+  }
+
+  function addLockerRow(wg, y, x, z, count, rotY) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0;
+    const wTot = count * 0.70;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(wTot, 2.35, 0.62), new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.55, roughness: 0.42 }));
+    body.position.y = 1.175; g.add(body);
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    for (let i = 0; i < count; i++) {
+      const lx = -wTot * 0.5 + 0.35 + i * 0.70;
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.04), dark); v.position.set(lx, 1.96, 0.32);
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.25, 0.04), dark); s.position.set(lx - 0.34, 1.18, 0.32);
+      g.add(v, s);
+    }
+    wg.add(g);
+    const r90 = Math.abs(Math.sin(rotY || 0)) > 0.7;
+    addCol(y, x, z, r90 ? 0.68 : wTot, r90 ? wTot : 0.68);
+  }
+
+  function addChalkboard(wg, y, x, z, rotY) {
+    const g = new THREE.Group(); g.position.set(x, y + 2.2, z); g.rotation.y = rotY || 0;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.75, 0.12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 }));
+    const board = new THREE.Mesh(new THREE.BoxGeometry(4.15, 1.52, 0.15), new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9 }));
+    g.add(frame, board); wg.add(g);
+  }
+
+  function addShelfUnit(wg, y, x, z, lenZ) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const steel = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.45 });
+    const cols = [0xef4444, 0x38bdf8, 0xfacc15, 0x22c55e, 0xf97316];
+    for (let lv = 0; lv < 3; lv++) {
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, lenZ), steel); sh.position.y = 0.5 + lv * 0.75; g.add(sh);
+      for (let b = 0; b < 5; b++) {
+        const bx = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.95), new THREE.MeshStandardMaterial({ color: cols[(lv * 2 + b) % cols.length], roughness: 0.65 }));
+        bx.position.set((b % 2 === 0 ? -0.1 : 0.1), 0.76 + lv * 0.75, -lenZ * 0.4 + b * (lenZ * 0.2));
+        g.add(bx);
+      }
+    }
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.25, lenZ), steel); back.position.y = 1.12; g.add(back);
+    wg.add(g); addCol(y, x, z, 1.4, lenZ);
+  }
+
+  function addHospitalBed(wg, y, x, z, rotY) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 1.0), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75 })); frame.position.y = 0.56;
+    const matt = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.24, 0.92), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 })); matt.position.y = 0.78;
+    const blank = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 0.94), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.85 })); blank.position.set(0.38, 0.79, 0);
+    const pill = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.66), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); pill.position.set(-0.72, 0.95, 0);
+    const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 6), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85 })); ivPole.position.set(-0.95, 0.95, 0.62);
+    const ivBag = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.08), new THREE.MeshBasicMaterial({ color: 0x7dd3fc })); ivBag.position.set(-0.95, 1.72, 0.62);
+    g.add(frame, matt, blank, pill, ivPole, ivBag); wg.add(g);
+    const r90 = Math.abs(Math.sin(rotY || 0)) > 0.7;
+    addCol(y, x, z, r90 ? 1.1 : 2.15, r90 ? 2.15 : 1.1);
+  }
+
+  function addShippingContainer(wg, y, x, z, colHex) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const bodyM = new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.62, metalness: 0.45 });
+    const ribM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.75 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 2.4), bodyM); body.position.y = 1.4; g.add(body);
+    for (let r = -1.7; r <= 1.75; r += 0.56) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.62, 2.48), bodyM); rib.position.set(r, 1.4, 0); g.add(rib);
+    }
+    const frameT = new THREE.Mesh(new THREE.BoxGeometry(4.26, 0.16, 2.48), ribM); frameT.position.y = 2.74;
+    const frameB = frameT.clone(); frameB.position.y = 0.08;
+    g.add(frameT, frameB); wg.add(g);
+    addCol(y, x, z, 4.2, 2.4);
+  }
+
+  function addSubwayCar(wg, y, x, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.95, 2.8), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.62, roughness: 0.48 })); hull.position.y = 1.55;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(7.64, 0.34, 2.84), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 })); stripe.position.y = 1.15;
+    const winM = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    for (let w = -2.6; w <= 2.65; w += 1.3) {
+      const wn = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.85, 2.86), winM); wn.position.set(w, 2.02, 0); g.add(wn);
+    }
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 1.8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); hl.position.set(-3.82, 1.0, 0);
+    g.add(hull, stripe, hl); wg.add(g);
+    addCol(y, x, z, 7.6, 2.8);
+  }
+
+  function addFactoryMachine(wg, y, x, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const steel = new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.78, roughness: 0.42 });
+    const hazM = new THREE.MeshStandardMaterial({ map: getEnvTex("hazard", 2, 1), roughness: 0.5 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.42, 3.2), hazM); base.position.y = 0.21;
+    const core = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.35, 2.8), steel); core.position.y = 1.58;
+    const lava = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 1.8), new THREE.MeshBasicMaterial({ color: 0xf97316 })); lava.position.y = 2.80;
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.2, 10), steel); pipe.position.set(-1.1, 3.5, 0.9);
+    g.add(base, core, lava, pipe); wg.add(g);
+    addCol(y, x, z, 3.6, 3.2);
+  }
+
+  function addMilitaryBarricade(wg, y, x, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const conc = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 });
+    const bagM = new THREE.MeshStandardMaterial({ color: 0x857452, roughness: 0.92 });
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.25, 4.2), conc); wall.position.y = 0.625; g.add(wall);
+    for (let s = -1.6; s <= 1.65; s += 0.82) {
+      const bag = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), bagM);
+      bag.scale.set(1.2, 0.65, 1.15); bag.position.set(0, 1.38, s); g.add(bag);
+    }
+    wg.add(g); addCol(y, x, z, 1.7, 4.3);
+  }
+
   // ---- CAPÍTULO 1: EDIFICIO ESTUDIANTIL DE 5 PISOS + CALLE ----
   function buildChapter1(wg) {
     M.halfX = 18; M.halfZ = 14.5;
-    M.floors = [0, FH, FH * 2, FH * 3, FH * 4, FH * 5]; // Calle(0), P2(1), P3(2), P4(3), P5(4), Techo(5)
-    setupLightsAndEnv(wg, 0x1b3254, 0.009, 1.35, 1.10);
+    M.floors = [0, FH, FH * 2, FH * 3, FH * 4, FH * 5];
+    setupLightsAndEnv(wg, 0x162944, 0.009, 1.25, 1.05);
 
-    const roofMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#4b5563", "#3f4957", "#334155", 14, 10), roughness: 0.9 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#cbd5e1", "#b8c5d6", "#94a3b8", 16, 12), roughness: 0.72 });
-    const streetMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#27272a", "#1f2024", "#3f3f46", 14, 12), roughness: 0.92 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 });
-    const brickMat = new THREE.MeshStandardMaterial({ color: 0x7c3a32, roughness: 0.88 });
+    const roofMat   = new THREE.MeshStandardMaterial({ map: getEnvTex("roof_concrete", 12, 10), roughness: 0.92 });
+    const floorMat  = new THREE.MeshStandardMaterial({ map: getEnvTex("school_floor", 14, 11), roughness: 0.68 });
+    const streetMat = new THREE.MeshStandardMaterial({ map: getEnvTex("asphalt", 12, 10), roughness: 0.92 });
+    const wallMat   = new THREE.MeshStandardMaterial({ map: getEnvTex("school_wall", 8, 1), roughness: 0.76 });
+    const brickMat  = new THREE.MeshStandardMaterial({ map: getEnvTex("brick", 12, 1), roughness: 0.88 });
+    const metalM    = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.78, roughness: 0.42 });
 
-    // Escaleras entre los 5 pisos (P5->P4 escaleras blancas bloqueadas hasta limpiar 10 mercenarios)
     const sDef = [
-      { id: "s_roof", yTop: FH * 5, yBot: FH * 4, xMin: 12.2, xMax: 16.6, zStart: -9.0, zEnd: 2.5, color: 0xf8fafc, locked: false },
+      { id: "s_roof", yTop: FH * 5, yBot: FH * 4, xMin: 12.2, xMax: 16.6, zStart: -9.0, zEnd: 2.5, color: 0xe2e8f0, locked: false },
       { id: "s_p5",   yTop: FH * 4, yBot: FH * 3, xMin: -16.6, xMax: -12.2, zStart: -9.0, zEnd: 2.5, color: 0xffffff, locked: true },
       { id: "s_p4",   yTop: FH * 3, yBot: FH * 2, xMin: 12.2, xMax: 16.6, zStart: -2.5, zEnd: 9.0, color: 0xe2e8f0, locked: true },
       { id: "s_p3",   yTop: FH * 2, yBot: FH * 1, xMin: -16.6, xMax: -12.2, zStart: -2.5, zEnd: 9.0, color: 0xe2e8f0, locked: true },
@@ -1241,13 +1660,20 @@
       addSlabWithHole(wg, y, fl === 0 ? streetMat : (fl === 5 ? roofMat : floorMat), hole);
       addPerimeterWalls(wg, y, fl === 5 ? 1.45 : FH, fl === 5 ? brickMat : wallMat);
       if (fl >= 1 && fl <= 4) {
-        const pl = new THREE.PointLight(0xfef9c3, 1.15, 28); pl.position.set(0, y + FH - 0.8, 0); wg.add(pl);
+        addCeilingFixtures(wg, y, FH, 3, fl % 3, fl === 1 ? 0xfecaca : 0xfef9c3);
+        const pl = new THREE.PointLight(fl === 1 ? 0xfca5a5 : 0xfef3c7, 0.95, 28); pl.position.set(0, y + FH - 0.8, 0); wg.add(pl);
+        addEmergencyBeacon(wg, 0, y + 3.6, -M.halfZ + 0.35, fl === 1 ? 0xef4444 : 0x38bdf8);
       }
     }
     sDef.forEach(s => addStair(wg, s));
 
-    // Techo (y=FH*5): Mesa de arsenal central + partículas de viento fuerte
+    // Techo (y=FH*5): Mesa de arsenal + tanque de agua + unidades HVAC + viento
     addArsenalStation(wg, FH * 5, 0, -2.5, "Mesa de Arsenal Completo [E]");
+    const wt = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 2.6, 12), metalM); wt.position.set(-13.5, FH * 5 + 3.8, 9.8);
+    const wtCap = new THREE.Mesh(new THREE.ConeGeometry(2.1, 1.0, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b })); wtCap.position.set(-13.5, FH * 5 + 5.6, 9.8);
+    wg.add(wt, wtCap); addCol(FH * 5, -13.5, 9.8, 2.8, 2.8);
+    addBoxProp(wg, FH * 5, -6.5, 10.2, 2.6, 1.3, 1.8, 0x64748b, true);
+    addBoxProp(wg, FH * 5,  4.5, 10.2, 2.6, 1.3, 1.8, 0x64748b, true);
     const windM = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.42 });
     for (let i = 0; i < 26; i++) {
       const w = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.04, 0.04), windM);
@@ -1255,33 +1681,44 @@
       wg.add(w); M.windParticles.push(w);
     }
 
-    // Piso 5 (y=FH*4): Obstáculos de tropiezo (cajas, cuadernos, papeles) + aulas
-    addBoxProp(wg, FH * 4, 5.5, -5.0, 0.5, 4.8, 10.0, 0x475569, true);
-    addBoxProp(wg, FH * 4, -5.5, 5.0, 0.5, 4.8, 10.0, 0x475569, true);
+    // Piso 5 (y=FH*4): Aulas, pizarrones, lockers, pupitres volcados y obstaculos de tropiezo
+    addBoxProp(wg, FH * 4,  5.5, -5.0, 0.5, 5.1, 10.0, 0x334155, true);
+    addBoxProp(wg, FH * 4, -5.5,  5.0, 0.5, 5.1, 10.0, 0x334155, true);
+    addChalkboard(wg, FH * 4,  5.18, -5.0, -Math.PI / 2);
+    addChalkboard(wg, FH * 4, -5.18,  5.0,  Math.PI / 2);
+    addLockerRow(wg, FH * 4, 0, -13.6, 7, 0);
+    addDeskAndChair(wg, FH * 4,  2.5,  4.8, 0.25, true);
+    addDeskAndChair(wg, FH * 4, -2.5, -4.8, -0.25, true);
+    addDeskAndChair(wg, FH * 4,  9.2,  8.5, 1.2, false);
     for (let k = 0; k < 18; k++) {
       const px = -10 + (k % 6) * 3.8 + Math.sin(k) * 0.6;
       const pz = -9 + Math.floor(k / 6) * 7.5 + Math.cos(k) * 0.8;
       const kind = k % 3;
-      const m = addBoxProp(wg, FH * 4, px, pz, kind === 0 ? 0.7 : 0.55, kind === 0 ? 0.55 : 0.12, 0.55, kind === 0 ? 0x92400e : (kind === 1 ? 0x38bdf8 : 0xf8fafc), false);
+      const m = addBoxProp(wg, FH * 4, px, pz, kind === 0 ? 0.7 : 0.55, kind === 0 ? 0.52 : 0.10, 0.55, kind === 0 ? 0x92400e : (kind === 1 ? 0x38bdf8 : 0xf8fafc), false);
       M.tripProps.push({ y: FH * 4, x: px, z: pz, rad: 0.65, mesh: m });
     }
 
-    // Piso 4 (y=FH*3): Baúl de armas/munición + cápsula de cristal del Zombie Modificado Saltarín
+    // Piso 4 (y=FH*3): Baul militar detallado + capsula de cristal + escritorios y lockers
     const chestGrp = new THREE.Group(); chestGrp.position.set(0, FH * 3, 0);
     const chBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.78, 1.15), new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.65, metalness: 0.25 })); chBody.position.y = 0.39;
     const chLid  = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 2.22, 10, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.55, metalness: 0.3 }));
     chLid.rotation.z = Math.PI / 2; chLid.position.y = 0.78;
     const trimM  = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.3 });
-    [-0.75, 0, 0.75].forEach(bx => {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.84, 1.22), trimM); band.position.set(bx, 0.46, 0); chestGrp.add(band);
-    });
+    [-0.75, 0, 0.75].forEach(bx => { const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.84, 1.22), trimM); band.position.set(bx, 0.46, 0); chestGrp.add(band); });
     const lockP = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.10), trimM); lockP.position.set(0, 0.68, 0.60);
     const chLight = new THREE.PointLight(0xfacc15, 1.2, 8); chLight.position.set(0, 1.5, 0);
     chestGrp.add(chBody, chLid, lockP, chLight); wg.add(chestGrp); addCol(FH * 3, 0, 0, 2.3, 1.25);
-    const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.6, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 }));
-    glass.position.set(0, FH * 3 + 1.8, -5.5); wg.add(glass); M.flags.p4Glass = glass;
+
+    addLockerRow(wg, FH * 3, -8.5, 13.5, 6, Math.PI);
+    addDeskAndChair(wg, FH * 3, -9.0, -5.5, 0.15, false);
+    addDeskAndChair(wg, FH * 3,  8.5, -7.5, -0.4, true);
+
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.6, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32 }));
+    glass.position.set(0, FH * 3 + 1.8, -5.5);
+    const capBase = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.75, 0.35, 14), metalM); capBase.position.set(0, FH * 3 + 0.18, -5.5);
+    wg.add(glass, capBase); M.flags.p4Glass = glass;
     M.interactables.push({
-      id: "p4_chest", y: FH * 3, x: 0, z: 0, rad: 3.4, prompt: "Abrir Baúl de Armas [E]", active: true,
+      id: "p4_chest", y: FH * 3, x: 0, z: 0, rad: 3.5, prompt: "Abrir Baúl de Armas [E]", active: true,
       fn: () => {
         refillAllGear();
         if (!M.flags.p4Boss) {
@@ -1297,16 +1734,30 @@
       }
     });
 
-    // Piso 3 (y=FH*2): Habitaciones y Baño (al acercarse salen 30 zombies)
-    addBoxProp(wg, FH * 2, 0, -4.5, 11.0, 4.8, 0.5, 0x475569, true);
-    addBoxProp(wg, FH * 2, -5.5, 2.5, 0.5, 4.8, 12.0, 0x475569, true);
-    addBoxProp(wg, FH * 2, -10.5, -8.5, 4.2, 1.2, 1.4, 0xe2e8f0, true); // Lavabos del baño
+    // Piso 3 (y=FH*2): Habitaciones, pupitres y bano con cabinas y lavabos
+    addBoxProp(wg, FH * 2, 0, -4.5, 11.0, 5.1, 0.5, 0x334155, true);
+    addBoxProp(wg, FH * 2, -5.5, 2.5, 0.5, 5.1, 12.0, 0x334155, true);
+    addBoxProp(wg, FH * 2, -10.5, -8.5, 4.4, 1.05, 1.2, 0xf1f5f9, true);
+    [-12.0, -10.5, -9.0].forEach(sx => {
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.9, roughness: 0.1 }));
+      mir.position.set(sx, FH * 2 + 1.9, -9.15); wg.add(mir);
+    });
+    addDeskAndChair(wg, FH * 2, 4.5, 4.0, 0.2, false);
+    addLockerRow(wg, FH * 2, 4.5, -13.5, 5, 0);
 
-    // Piso 2 (y=FH*1): Arena abierta para los 3 zombies especiales + columnas destruibles
-    addBoxProp(wg, FH * 1, -5, -4, 1.4, 4.8, 1.4, 0x475569, true);
-    addBoxProp(wg, FH * 1,  5,  4, 1.4, 4.8, 1.4, 0x475569, true);
+    // Piso 2 (y=FH*1): Arena de los 3 especiales con columnas dañadas y mobiliario volcado
+    addBoxProp(wg, FH * 1, -5, -4, 1.5, 5.2, 1.5, 0x475569, true);
+    addBoxProp(wg, FH * 1,  5,  4, 1.5, 5.2, 1.5, 0x475569, true);
+    addDeskAndChair(wg, FH * 1, -8.5, 6.5, 0.7, true);
+    addDeskAndChair(wg, FH * 1,  8.0, -7.0, -0.6, true);
 
-    // Piso 1 / Calle (y=0): Camioneta con llaves puestas
+    // Piso 1 / Calle (y=0): Farolas encendidas + Camioneta con llaves puestas
+    [-14.5, 2.5].forEach(lx => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 4.6, 8), metalM); pole.position.set(lx, 2.3, -10.5);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.16, 0.35), new THREE.MeshBasicMaterial({ color: 0xfef08a })); lamp.position.set(lx, 4.6, -10.2);
+      const lpl = new THREE.PointLight(0xfef08a, 1.2, 16); lpl.position.set(lx, 4.3, -10.0);
+      wg.add(pole, lamp, lpl);
+    });
     addVehicleProp(wg, "truck", 0, -10.5, 0);
     M.interactables.push({
       id: "ch1_truck", y: 0, x: -10.5, z: 0, rad: 4.8, prompt: "Subir a la Camioneta y Escapar [E]", active: true,
@@ -1319,30 +1770,30 @@
   // ---- CAPÍTULO 2: GASOLINERA Y SUPERMERCADO ----
   function buildChapter2(wg) {
     M.halfX = 24; M.halfZ = 17; M.floors = [0];
-    setupLightsAndEnv(wg, 0x1e293b, 0.011, 1.3, 1.1);
-    const flM = new THREE.MeshStandardMaterial({ map: makeTileTex("#cbd5e1", "#b4c0cf", "#94a3b8", 20, 14), roughness: 0.7 });
-    addSlabWithHole(wg, 0, flM, null);
-    addPerimeterWalls(wg, 0, 5.8, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
+    setupLightsAndEnv(wg, 0x162033, 0.010, 1.25, 1.05);
+    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: getEnvTex("super_floor", 18, 14), roughness: 0.68 }), null);
+    addPerimeterWalls(wg, 0, 5.8, new THREE.MeshStandardMaterial({ map: getEnvTex("school_wall", 10, 1), roughness: 0.78 }));
+    addCeilingFixtures(wg, 0, 5.8, 4, 2, 0xe0f2fe);
+    addEmergencyBeacon(wg, 14.5, 4.0, -9.5, 0x38bdf8);
 
-    // Gasolinera + camioneta sin gasolina al oeste (x=-17)
     addVehicleProp(wg, "truck", 0, -17.5, 0);
-    addBoxProp(wg, 0, -14.0, -7.5, 1.4, 2.2, 1.4, 0xef4444, true); // Surtidores
-    addBoxProp(wg, 0, -14.0,  7.5, 1.4, 2.2, 1.4, 0xef4444, true);
+    [-7.5, 7.5].forEach(pz => {
+      addBoxProp(wg, 0, -14.0, pz, 1.3, 2.2, 1.2, 0xdc2626, true);
+      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.7), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      scr.position.set(-13.3, 1.55, pz); wg.add(scr);
+    });
     addArsenalStation(wg, 0, -10.5, -12.5, "Suministros de Gasolinera [E]");
 
-    // Muro divisorio del Supermercado con entrada ancha + estantes volcados y carritos
-    addBoxProp(wg, 0, -8.5, -10.5, 0.6, 5.2, 11.0, 0x475569, true);
-    addBoxProp(wg, 0, -8.5,  10.5, 0.6, 5.2, 11.0, 0x475569, true);
+    addBoxProp(wg, 0, -8.5, -10.5, 0.6, 5.2, 11.0, 0x334155, true);
+    addBoxProp(wg, 0, -8.5,  10.5, 0.6, 5.2, 11.0, 0x334155, true);
     [-3.5, 2.5, 8.5].forEach((sx, i) => {
-      addBoxProp(wg, 0, sx, -6.5, 1.4, 2.1, 7.5, 0x0284c7, true);
-      addBoxProp(wg, 0, sx,  6.5, 1.4, 2.1, 7.5, 0x0369a1, true);
-      addBoxProp(wg, 0, sx + 2.2, i % 2 === 0 ? 0.5 : -1.5, 1.1, 0.9, 1.6, 0x94a3b8, true); // Carrito
+      addShelfUnit(wg, 0, sx, -6.5, 7.2);
+      addShelfUnit(wg, 0, sx,  6.5, 7.2);
+      addBoxProp(wg, 0, sx + 2.2, i % 2 === 0 ? 0.5 : -1.5, 1.0, 0.85, 1.5, 0x94a3b8, true);
     });
-    // Cámara frigorífica al fondo (x=17)
-    addBoxProp(wg, 0, 15.0, -9.5, 0.6, 5.2, 12.0, 0x0ea5e9, true);
-    addBoxProp(wg, 0, 15.0,  9.5, 0.6, 5.2, 12.0, 0x0ea5e9, true);
+    addBoxProp(wg, 0, 15.0, -9.5, 0.6, 5.2, 12.0, 0x0284c7, true);
+    addBoxProp(wg, 0, 15.0,  9.5, 0.6, 5.2, 12.0, 0x0284c7, true);
 
-    // Bidones de gasolina (activos tras vencer al Gigante)
     const cans = addBoxProp(wg, 0, 20.5, 0, 1.4, 0.9, 1.4, 0xdc2626, false);
     cans.visible = false; M.flags.gasCansMesh = cans;
     M.interactables.push({
@@ -1358,7 +1809,6 @@
       fn: () => completeChapter("Llenan el tanque bajo presión, suben todos a la camioneta y aceleran hacia la carretera...")
     });
 
-    // Fase 1 inmediata: 15 mercenarios en los pasillos de conservas
     M.phase = 1;
     queueHorde(15, (i) => spawnEnemy({
       name: "Mercenario del Súper", isMerc: true, x: -2 + (i % 5) * 3.5, y: 0, z: -10 + Math.floor(i / 5) * 9,
@@ -1370,28 +1820,30 @@
   // ---- CAPÍTULO 3: HOSPITAL ABANDONADO (2 PLANTAS) ----
   function buildChapter3(wg) {
     M.halfX = 22; M.halfZ = 16; M.floors = [0, FH];
-    setupLightsAndEnv(wg, 0x0f1f2e, 0.011, 1.25, 1.0);
-    const flM = new THREE.MeshStandardMaterial({ map: makeTileTex("#e2e8f0", "#cbd5e1", "#94a3b8", 18, 14), roughness: 0.65 });
-    const wM = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.78 });
+    setupLightsAndEnv(wg, 0x0d1b2a, 0.011, 1.2, 0.95);
+    const flM = new THREE.MeshStandardMaterial({ map: getEnvTex("hosp_floor", 18, 14), roughness: 0.60 });
+    const wM  = new THREE.MeshStandardMaterial({ map: getEnvTex("hosp_wall", 10, 1), roughness: 0.72 });
     const stUp = { id: "h_up", yTop: FH, yBot: 0, xMin: 14.5, xMax: 19.5, zStart: -6.5, zEnd: 5.5, color: 0xf8fafc, locked: true };
     addSlabWithHole(wg, 0, flM, null);
     addSlabWithHole(wg, FH, flM, stUp);
     addPerimeterWalls(wg, 0, FH, wM);
     addPerimeterWalls(wg, FH, FH, wM);
+    addCeilingFixtures(wg, 0, FH, 4, 1, 0xe0f2fe);
+    addCeilingFixtures(wg, FH, FH, 4, 2, 0xbae6fd);
+    addEmergencyBeacon(wg, -18.0, 3.8, -14.8, 0xef4444);
+    addEmergencyBeacon(wg, -14.0, FH + 3.8, -14.8, 0xef4444);
     addStair(wg, stUp);
     addVehicleProp(wg, "truck", 0, -17.0, 0);
     addArsenalStation(wg, 0, -11.5, -11.5, "Suministros Médicos y Armas [E]");
 
-    // Camillas, sueros y sillas de ruedas en planta baja + cortinas de emergencias
-    for (let i = 0; i < 10; i++) {
-      addBoxProp(wg, 0, -6 + (i % 5) * 4.2, i < 5 ? -6.5 : 6.5, 2.1, 0.9, 1.0, 0xf1f5f9, true);
-    }
-    addBoxProp(wg, 0, 4.0, -7.5, 0.4, 3.8, 10.0, 0x38bdf8, true); // Cortinas/mamparas
+    for (let i = 0; i < 8; i++) addHospitalBed(wg, 0, -6 + (i % 4) * 4.6, i < 4 ? -7.2 : 7.2, i < 4 ? 0 : Math.PI);
+    addBoxProp(wg, 0, 4.0, -7.5, 0.35, 3.8, 9.5, 0x38bdf8, true);
 
-    // Planta superior (UCI) + Repuesto de rueda tras derrotar a Enfermera y Paciente
-    addBoxProp(wg, FH, -2, -5, 0.5, 4.5, 9.0, 0x334155, true);
-    addBoxProp(wg, FH, -2,  6, 0.5, 4.5, 9.0, 0x334155, true);
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.25, 8, 16), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+    addBoxProp(wg, FH, -2, -5.5, 0.5, 4.8, 8.5, 0x334155, true);
+    addBoxProp(wg, FH, -2,  6.5, 0.5, 4.8, 8.5, 0x334155, true);
+    addHospitalBed(wg, FH, -8.5, -7.0, 0);
+    addHospitalBed(wg, FH, -8.5,  7.0, Math.PI);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.25, 10, 18), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
     tire.position.set(-15.5, FH + 0.8, 0); tire.visible = false; wg.add(tire); M.flags.tireMesh = tire;
 
     M.interactables.push({
@@ -1418,20 +1870,19 @@
   // ---- CAPÍTULO 4: EL PUERTO Y LOS ALMACENES ----
   function buildChapter4(wg) {
     M.halfX = 24; M.halfZ = 17; M.floors = [0];
-    setupLightsAndEnv(wg, 0x13263a, 0.011, 1.25, 1.05);
-    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: makeTileTex("#475569", "#3c4859", "#334155", 18, 14), roughness: 0.88 }), null);
-    addPerimeterWalls(wg, 0, 5.5, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82 }));
+    setupLightsAndEnv(wg, 0x0f2136, 0.011, 1.2, 1.05);
+    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: getEnvTex("port_concrete", 16, 12), roughness: 0.88 }), null);
+    addPerimeterWalls(wg, 0, 5.5, new THREE.MeshStandardMaterial({ map: getEnvTex("bunker_wall", 10, 1), roughness: 0.85 }));
     addArsenalStation(wg, 0, -18.5, -11.0, "Caja de Arsenal del Puerto [E]");
+    addEmergencyBeacon(wg, 16.0, 3.8, -15.5, 0xf59e0b);
 
-    // Laberinto de contenedores industriales (colores puerto)
     const cCols = [0xb91c1c, 0x1d4ed8, 0x15803d, 0xb45309, 0x334155];
     const contPos = [
       [-10, -8], [-10, 8], [-3, 0], [3, -9], [3, 9], [9, -2], [9, 6], [-2, -11], [-2, 11]
     ];
-    contPos.forEach(([cx, cz], i) => addBoxProp(wg, 0, cx, cz, 4.2, 2.8, 2.4, cCols[i % cCols.length], true));
+    contPos.forEach(([cx, cz], i) => addShippingContainer(wg, 0, cx, cz, cCols[i % cCols.length]));
 
-    // Agua + Bote en el muelle este (x=19.5)
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(8, 34), new THREE.MeshBasicMaterial({ color: 0x0369a1 }));
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(8, 34), new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.25, metalness: 0.35 }));
     water.rotation.x = -Math.PI / 2; water.position.set(20.5, 0.04, 0); wg.add(water);
     addVehicleProp(wg, "boat", 0, 19.0, 0);
     M.interactables.push({
@@ -1439,7 +1890,6 @@
       fn: () => completeChapter("Suben todos al bote industrial y cruzan el río rumbo al sector destruido de la ciudad...")
     });
 
-    // 18 mercenarios disparando desde lo alto de los contenedores
     M.phase = 1;
     queueHorde(18, (i) => {
       const [cx, cz] = contPos[i % contPos.length];
@@ -1456,17 +1906,18 @@
   function buildChapter5(wg) {
     M.halfX = 24; M.halfZ = 15; M.floors = [0];
     M.isDarkChapter = true; M.flashlightOn = true;
-    setupLightsAndEnv(wg, 0x02040a, 0.075, 0.10, 0.04);
-    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: makeTileTex("#334155", "#273244", "#1e293b", 18, 12), roughness: 0.9 }), null);
-    addPerimeterWalls(wg, 0, 5.4, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.86 }));
+    setupLightsAndEnv(wg, 0x02040a, 0.072, 0.11, 0.04);
+    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: getEnvTex("port_concrete", 18, 12), roughness: 0.90 }), null);
+    addPerimeterWalls(wg, 0, 5.4, new THREE.MeshStandardMaterial({ map: getEnvTex("metro_wall", 12, 1), roughness: 0.84 }));
     addArsenalStation(wg, 0, -18.5, -9.5, "Caja de Arsenal del Metro [E]");
+    addEmergencyBeacon(wg, 0, 4.2, -14.2, 0xef4444);
+    addEmergencyBeacon(wg, 18, 4.2, 14.2, 0xfacc15);
 
-    // Vagones de tren abandonados en los túneles
-    [-8, 2, 12].forEach((tx, i) => {
-      addBoxProp(wg, 0, tx, i % 2 === 0 ? -7.5 : 7.5, 7.6, 3.0, 2.8, 0x475569, true);
-    });
+    const safetyStrip = new THREE.Mesh(new THREE.PlaneGeometry(46, 0.65), new THREE.MeshBasicMaterial({ map: getEnvTex("hazard", 16, 1) }));
+    safetyStrip.rotation.x = -Math.PI / 2; safetyStrip.position.set(0, 0.03, -4.8); wg.add(safetyStrip);
 
-    // Escalera de emergencia a la superficie (x=21)
+    [-8, 2, 12].forEach((tx, i) => addSubwayCar(wg, 0, tx, i % 2 === 0 ? -7.5 : 7.5));
+
     addBoxProp(wg, 0, 22.2, 0, 1.2, 5.2, 2.4, 0xfacc15, false);
     M.interactables.push({
       id: "ch5_exit", y: 0, x: 21.0, z: 0, rad: 4.2, prompt: "Subir Escalera de Emergencia [E]", active: false,
@@ -1484,19 +1935,15 @@
   // ---- CAPÍTULO 6: LA FÁBRICA DE ARMAS ----
   function buildChapter6(wg) {
     M.halfX = 24; M.halfZ = 17; M.floors = [0];
-    setupLightsAndEnv(wg, 0x1f1410, 0.012, 1.15, 1.05);
-    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: makeTileTex("#3f3f46", "#323238", "#27272a", 18, 14), roughness: 0.78 }), null);
-    addPerimeterWalls(wg, 0, 6.2, new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 }));
+    setupLightsAndEnv(wg, 0x1b110d, 0.012, 1.15, 1.05);
+    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: getEnvTex("factory_floor", 16, 12), roughness: 0.74, metalness: 0.35 }), null);
+    addPerimeterWalls(wg, 0, 6.2, new THREE.MeshStandardMaterial({ map: getEnvTex("bunker_wall", 10, 1), roughness: 0.82 }));
+    addCeilingFixtures(wg, 0, 6.2, 4, 1, 0xfed7aa);
+    addEmergencyBeacon(wg, 0, 4.6, -16.2, 0xf97316);
     addArsenalStation(wg, 0, -18.5, -11.0, "Estación de Armamento [E]");
 
-    // Máquinas industriales y engranajes gigantes como obstáculos
-    [[-8, -7], [-8, 7], [0, -9], [0, 9], [8, -6], [8, 6]].forEach(([mx, mz]) => {
-      addBoxProp(wg, 0, mx, mz, 3.6, 2.8, 3.2, 0x52525b, true);
-      const lava = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 2.2), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
-      lava.position.set(mx, 2.86, mz); wg.add(lava);
-    });
+    [[-8, -7], [-8, 7], [0, -9], [0, 9], [8, -6], [8, 6]].forEach(([mx, mz]) => addFactoryMachine(wg, 0, mx, mz));
 
-    // Rack de armas pesadas + salida a la carretera final (x=21)
     addBoxProp(wg, 0, 20.5, 0, 1.6, 2.2, 4.2, 0xd97706, true);
     M.interactables.push({
       id: "ch6_exit", y: 0, x: 19.0, z: 0, rad: 4.5, prompt: "Abastecerse y Correr a la Carretera Final [E]", active: false,
@@ -1517,23 +1964,22 @@
   // ---- CAPÍTULO 7: EL REFUGIO FINAL ----
   function buildChapter7(wg) {
     M.halfX = 25; M.halfZ = 17; M.floors = [0];
-    setupLightsAndEnv(wg, 0x161224, 0.011, 1.25, 1.10);
-    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: makeTileTex("#44403c", "#37332f", "#292524", 20, 14), roughness: 0.88 }), null);
-    addPerimeterWalls(wg, 0, 6.2, new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 }));
+    setupLightsAndEnv(wg, 0x131021, 0.011, 1.20, 1.08);
+    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: getEnvTex("asphalt", 18, 14), roughness: 0.90 }), null);
+    addPerimeterWalls(wg, 0, 6.2, new THREE.MeshStandardMaterial({ map: getEnvTex("bunker_wall", 12, 1), roughness: 0.85 }));
     addArsenalStation(wg, 0, -19.5, -11.5, "Arsenal Militar de Asalto [E]");
+    addEmergencyBeacon(wg, 23.2, 5.2, -5.0, 0xef4444);
+    addEmergencyBeacon(wg, 23.2, 5.2,  5.0, 0xef4444);
 
-    // Barricadas militares de la base abandonada
-    [[-10, -5], [-10, 5], [-2, -9], [-2, 0], [-2, 9], [7, -6], [7, 6]].forEach(([bx, bz]) => {
-      addBoxProp(wg, 0, bx, bz, 1.8, 1.5, 4.4, 0x57534e, true);
-    });
+    [[-10, -5], [-10, 5], [-2, -9], [-2, 0], [-2, 9], [7, -6], [7, 6]].forEach(([bx, bz]) => addMilitaryBarricade(wg, 0, bx, bz));
 
-    // Puertas Blindadas del Refugio Final (este x=24.2)
-    const lf = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.2, 4.4), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.35 }));
-    lf.position.set(24.0, 2.6, -2.2);
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.34 });
+    const hazMat  = new THREE.MeshStandardMaterial({ map: getEnvTex("hazard", 3, 1), roughness: 0.45 });
+    const lf = new THREE.Mesh(new THREE.BoxGeometry(0.65, 5.2, 4.4), doorMat); lf.position.set(24.0, 2.6, -2.2);
     const rf = lf.clone(); rf.position.z = 2.2;
-    const led = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 6.5), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    led.position.set(23.6, 5.4, 0);
-    wg.add(lf, rf, led);
+    const hazHead = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.42, 9.2), hazMat); hazHead.position.set(23.8, 5.35, 0);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 6.5), new THREE.MeshBasicMaterial({ color: 0xef4444 })); led.position.set(23.5, 5.75, 0);
+    wg.add(lf, rf, hazHead, led);
     M.shelterDoors = { lf, rf, led, open: false, prog: 0 };
 
     M.interactables.push({
@@ -1959,6 +2405,9 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     });
     M.tracers.forEach(t => { try { if (wg) wg.remove(t.line); t.geo.dispose(); t.mat.dispose(); } catch (_) {} });
     FX.particles.forEach(p => { try { if (wg) wg.remove(p.mesh); p.mat.dispose(); } catch (_) {} }); FX.particles = [];
+    FX.casings.forEach(c => { try { if (wg) wg.remove(c.mesh); c.mat.dispose(); } catch (_) {} }); FX.casings = [];
+    FX.decals.forEach(d => { try { if (wg) wg.remove(d.mesh); d.mat.dispose(); } catch (_) {} }); FX.decals = [];
+    FX.flickerLights = []; FX.muzzleLight = null; FX.muzzleLightT = 0;
     M.tracers = []; M.enemies = []; M.allies = []; M.pendingQueue = [];
     M.stairs = []; M.colliders = []; M.tripProps = []; M.interactables = []; M.windParticles = [];
     M.flags = {}; M.shelterDoors = null;
@@ -2190,6 +2639,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
           if (pts && pts.muzzle) pts.muzzle.visible = true;
           const hitPt = new THREE.Vector3(tgt.pos.x, tgt.pos.y + 1.25, tgt.pos.z);
           spawnTracer(new THREE.Vector3(a.pos.x, a.pos.y + 1.38, a.pos.z), hitPt, a.tracer);
+          spawnShellCasing(new THREE.Vector3(a.pos.x, a.pos.y + 1.35, a.pos.z), new THREE.Vector3(Math.cos(a.mesh.rotation.y), 0, -Math.sin(a.mesh.rotation.y)), "rifle", false);
           spawnImpactBurst(hitPt, tgt.isMerc ? "flesh" : "zombie", null);
           tgt.hitFlash = 0.10; tgt.flinch = 0.55;
           if (E().damageMonster) E().damageMonster(tgt, a.dmg, new THREE.Vector3(), { isLocal: false });
@@ -2208,6 +2658,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
         if (!e._deadHandled) {
           e._deadHandled = true;
           if (e.rewardCoins) addBankCoins(e.rewardCoins);
+          spawnFloorDecal(e.pos.x, e.pos.y, e.pos.z, (e.special === "boomer" || e.special === "supreme") ? "scorch" : (e.isMerc ? "blood" : "ichor"), e.boss ? 2.4 : 1.45);
           // Explosión del Zombie Gordo (Cap 1 P2) y Zombie Supremo (Cap 7) al morir
           if (e.special === "boomer" || e.special === "supreme") {
             if (E().spawnExplosion) E().spawnExplosion(e.pos.clone().add(new THREE.Vector3(0, 1, 0)), 0x84cc16, 6.8);
@@ -2441,6 +2892,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
           }
           const impactPt = origin.clone().addScaledVector(dir, h.dist);
           spawnImpactBurst(impactPt, blockedByShield ? "metal" : (h.m.isMerc ? "flesh" : "zombie"), dir);
+          if (!blockedByShield && Math.random() < 0.55) spawnFloorDecal(h.m.pos.x + (Math.random() - 0.5) * 0.6, h.m.pos.y, h.m.pos.z + (Math.random() - 0.5) * 0.6, h.m.isMerc ? "blood" : "ichor", 0.72);
           h.m.hitFlash = 0.12;
           h.m.flinch = isHead ? 1.0 : 0.65;
           if (p === 0) { triggerHitmarker(isHead); playHitTickSfx(isHead, blockedByShield); }
