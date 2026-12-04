@@ -6649,6 +6649,11 @@
         if (window.FlakoShopCombat.fireShopWeapon(w)) return;
       }
       /* FLAKO_SHOP_FIRE_END */
+      /* THRAX_KF_ARSENAL_FIRE_START */
+      if (w.kfArsenalId && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.fireArsenalWeapon) {
+        if (window.ThraxKillFlakoLv1.fireArsenalWeapon(w)) return;
+      }
+      /* THRAX_KF_ARSENAL_FIRE_END */
         if (!w.melee && w.ammo <= 0) {
           showToast('Sin munición — cambia de arma o recoge munición en el mapa', 1800);
           return;
@@ -7816,7 +7821,7 @@
         btn.className = "flako-wep-slot " + (active ? "is-active" : (w.unlocked ? "is-unlocked" : "is-locked"));
         const isInf = (idx === 0 || w.ammo === Infinity || w.infinite);
         if (w.shopWeaponId && window.FlakoShopCombat && window.FlakoShopCombat.getSlotBadge) { btn.dataset.shopWep = w.shopWeaponId; }
-        const ammoDisp = (w.shopWeaponId && window.FlakoShopCombat && window.FlakoShopCombat.getSlotBadge) ? window.FlakoShopCombat.getSlotBadge(w) : !w.unlocked
+        const ammoDisp = (w.kfArsenalId && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.getArsenalBadge) ? window.ThraxKillFlakoLv1.getArsenalBadge(w) : (w.shopWeaponId && window.FlakoShopCombat && window.FlakoShopCombat.getSlotBadge) ? window.FlakoShopCombat.getSlotBadge(w) : !w.unlocked
           ? `<svg viewBox="0 0 16 16" class="w-2.5 h-2.5 opacity-75"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7 V5 A3 3 0 0 1 11 5 V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`
           : (isInf ? "∞" : String(w.ammo != null ? w.ammo : 0));
         const svgShape = (window.FlakoWeaponSVG ? window.FlakoWeaponSVG(idx, active, w.unlocked, w) : "");
@@ -17801,8 +17806,8 @@
     border-radius: 8px;
     font-size: 11px;
     font-weight: 900;
-    background: rgba(239, 68, 68, 0.30);
-    border: 1px solid rgba(248, 113, 113, 0.90);
+    background: rgba(239, 68, 68, 0.34);
+    border: 1px solid rgba(248, 113, 113, 0.92);
     color: #fecaca;
   }
   #lv1-alert-bar.hidden { display: none !important; }
@@ -17812,10 +17817,10 @@
     inset: 0;
     z-index: 75;
     pointer-events: none;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.56), rgba(249, 115, 22, 0.30));
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.56), rgba(249, 115, 22, 0.32));
     backdrop-filter: blur(4px);
     opacity: 0;
-    transition: opacity 0.16s ease;
+    transition: opacity 0.14s ease;
   }
   #thrax-lv1-nv-overlay {
     position: fixed;
@@ -17841,7 +17846,7 @@
   .lv1-gear-btn {
     padding: 5px 10px;
     border-radius: 10px;
-    background: rgba(9, 14, 28, 0.80);
+    background: rgba(9, 14, 28, 0.82);
     border: 1.5px solid rgba(148, 163, 184, 0.52);
     color: #e2e8f0;
     font-size: 11px;
@@ -17855,7 +17860,67 @@
     color: #dcfce7;
   }
 
-  /* Ocultar banner de Torre de Canones vieja mientras juegas Kill Flako Nivel 1 (6 pisos) */
+  /* Modal profesional del Arsenal del Techo (15 armas alto calibre, max 2) */
+  #modal-kf-arsenal {
+    position: fixed;
+    inset: 0;
+    z-index: 135;
+    background: rgba(4, 8, 18, 0.88);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    user-select: none;
+  }
+  #modal-kf-arsenal.hidden { display: none !important; }
+  .kf-ars-panel {
+    width: 100%;
+    max-width: 780px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #0b1222 0%, #070b16 100%);
+    border: 1.5px solid rgba(250, 204, 21, 0.62);
+    box-shadow: 0 0 48px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+  }
+  .kf-ars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    padding: 12px 14px;
+    overflow-y: auto;
+  }
+  .kf-ars-card {
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid rgba(71, 85, 105, 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .kf-ars-card:hover { border-color: rgba(56, 189, 248, 0.8); }
+  .kf-ars-card.is-picked {
+    border-color: #facc15;
+    background: linear-gradient(135deg, rgba(161, 98, 7, 0.30), rgba(15, 23, 42, 0.94));
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.25);
+  }
+  .kf-ars-bar {
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(51, 65, 85, 0.8);
+    overflow: hidden;
+  }
+  .kf-ars-bar > div {
+    height: 100%;
+    border-radius: 99px;
+  }
+
   body.thrax-kf-lv1-active #hud-tower-banner,
   body.thrax-kf-lv1-active #hud-combat-stats {
     display: none !important;
@@ -17863,8 +17928,8 @@
 </style>
 
 <div id="thrax-lv1-hud" class="hidden">
-  <div id="lv1-floor-badge">KILL FLAKO · PISO 6 (TECHO DEL COLEGIO)</div>
-  <div id="lv1-obj-text">Toma munición en la mesa (2–5 cartuchos) y baja la escalera fija.</div>
+  <div id="lv1-floor-badge">KILL FLAKO · PISO 6 (TECHO ESCOLAR)</div>
+  <div id="lv1-obj-text">Equipa hasta 2 armas de alto calibre en la mesa de arsenal y baja.</div>
   <div id="lv1-alert-bar" class="hidden"></div>
 </div>
 <div id="thrax-lv1-stun-fx"></div>
@@ -17872,15 +17937,74 @@
 <div id="thrax-lv1-gear-btns" class="hidden">
   <button id="btn-lv1-flash" type="button" class="lv1-gear-btn">🔦 [F]</button>
   <button id="btn-lv1-nv" type="button" class="lv1-gear-btn">🥽 NV [N]</button>
+  <button id="btn-lv1-reload" type="button" class="lv1-gear-btn">↻ [R]</button>
+</div>
+
+<!-- Selector de Arsenal del Techo (15 Armas de Alto Calibre, Maximo 2) -->
+<div id="modal-kf-arsenal" class="hidden">
+  <div class="kf-ars-panel">
+    <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">Mesa de Arsenal · Techo del Colegio</div>
+        <h2 class="text-base font-extrabold text-white">15 Armas de Alto Calibre <span id="kf-ars-counter" class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/70 text-amber-300 text-xs">0 / 2</span></h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-kf-ars-refill" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">📦 Recargar Cartuchos</button>
+        <button id="btn-kf-ars-confirm" type="button" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">✓ Equipar y Cerrar</button>
+      </div>
+    </div>
+    <div class="px-4 py-2 bg-slate-900/70 border-b border-slate-800 text-[11px] text-slate-300">
+      Selecciona como máximo <b class="text-amber-300">2 armas de alto calibre</b> para llevar a la batalla (munición de 2 a 5 cartuchos según arma · tecla <b class="text-sky-300">[R]</b> recarga).
+    </div>
+    <div id="kf-ars-grid" class="kf-ars-grid"></div>
+  </div>
 </div>
 
 <script>
-(function initThraxKillFlakoLevel1Upgrade() {
-  const FH = 5.4;
+(function initThraxKillFlakoLevel1Pro() {
+  const FH = 5.6;
   const FY = [0, 0, FH, FH * 2, FH * 3, FH * 4, FH * 5]; // Pisos 1..6
-  const HALF_X = 16.0;
-  const HALF_Z = 13.0;
+  const HALF_X = 18.0;
+  const HALF_Z = 14.5;
   const BANK_KEY = "flako_economy_bank_v1";
+
+  // ==================== CATALOGO DE 15 ARMAS DE ALTO CALIBRE ====================
+  const ARSENAL_15 = [
+    { id: "ak103",    name: "AK-103 7.62",       cls: "rifle",    cal: "7.62x39mm",   dmg: 38, cd: 0.12, mag: 30, mags: 4, spread: 0.025, pellets: 1, range: 62, col: "#f59e0b", snd: "rifle",   recoil: 0.13 },
+    { id: "scarh",    name: "SCAR-H Mk17",       cls: "rifle",    cal: "7.62 NATO",   dmg: 48, cd: 0.15, mag: 20, mags: 4, spread: 0.018, pellets: 1, range: 68, col: "#eab308", snd: "rifle",   recoil: 0.15 },
+    { id: "m249",     name: "M249 SAW",          cls: "lmg",      cal: "5.56 Heavy",  dmg: 31, cd: 0.085,mag: 50, mags: 3, spread: 0.040, pellets: 1, range: 58, col: "#38bdf8", snd: "rifle",   recoil: 0.11 },
+    { id: "pkm",      name: "PKM Pesada",        cls: "lmg",      cal: "7.62x54R",    dmg: 37, cd: 0.10, mag: 45, mags: 3, spread: 0.036, pellets: 1, range: 60, col: "#22c55e", snd: "rifle",   recoil: 0.14 },
+    { id: "aa12",     name: "AA-12 Asalto",      cls: "shotgun",  cal: "Cal. 12 Auto",dmg: 19, cd: 0.24, mag: 12, mags: 4, spread: 0.095, pellets: 6, range: 28, col: "#f97316", snd: "shotgun", recoil: 0.20 },
+    { id: "spas12",   name: "SPAS-12 Táctica",   cls: "shotgun",  cal: "Cal. 12 Mag", dmg: 23, cd: 0.48, mag: 8,  mags: 5, spread: 0.085, pellets: 7, range: 26, col: "#ef4444", snd: "shotgun", recoil: 0.26 },
+    { id: "ksg12",    name: "KSG-12 Doble",      cls: "shotgun",  cal: "Cal. 12 Slug",dmg: 25, cd: 0.42, mag: 10, mags: 4, spread: 0.075, pellets: 6, range: 30, col: "#fb923c", snd: "shotgun", recoil: 0.24 },
+    { id: "barrett",  name: "Barrett M82 .50",   cls: "sniper",   cal: ".50 BMG",     dmg: 165,cd: 0.78, mag: 5,  mags: 3, spread: 0.004, pellets: 1, range: 90, col: "#a855f7", snd: "shotgun", recoil: 0.34, pierce: true },
+    { id: "cheytac",  name: "CheyTac M200",      cls: "sniper",   cal: ".408 CheyTac",dmg: 145,cd: 0.68, mag: 7,  mags: 3, spread: 0.003, pellets: 1, range: 95, col: "#c084fc", snd: "shotgun", recoil: 0.30, pierce: true },
+    { id: "svd",      name: "Dragunov SVD-M",    cls: "sniper",   cal: "7.62x54R",    dmg: 86, cd: 0.30, mag: 10, mags: 4, spread: 0.008, pellets: 1, range: 82, col: "#818cf8", snd: "rifle",   recoil: 0.20 },
+    { id: "deagle",   name: "Desert Eagle .50",  cls: "pistol",   cal: ".50 AE",      dmg: 68, cd: 0.25, mag: 7,  mags: 5, spread: 0.015, pellets: 1, range: 52, col: "#e2e8f0", snd: "pistol",  recoil: 0.22 },
+    { id: "vector",   name: "Vector .45 Pro",    cls: "smg",      cal: ".45 ACP+",    dmg: 27, cd: 0.068,mag: 33, mags: 5, spread: 0.038, pellets: 1, range: 44, col: "#06b6d4", snd: "rifle",   recoil: 0.09 },
+    { id: "m32",      name: "M32 Lanzagranadas", cls: "launcher", cal: "40mm HE",     dmg: 135,cd: 0.65, mag: 6,  mags: 2, spread: 0.020, pellets: 1, range: 46, col: "#ef4444", snd: "plasma",  recoil: 0.28, blast: 5.5 },
+    { id: "rpg7",     name: "RPG-7 Demolición",  cls: "launcher", cal: "85mm HEAT",   dmg: 220,cd: 1.15, mag: 1,  mags: 3, spread: 0.010, pellets: 1, range: 60, col: "#f97316", snd: "plasma",  recoil: 0.36, blast: 7.2 },
+    { id: "minigun",  name: "Minigun M134",      cls: "minigun",  cal: "7.62 Rot.",   dmg: 24, cd: 0.055,mag: 75, mags: 2, spread: 0.055, pellets: 1, range: 55, col: "#facc15", snd: "rifle",   recoil: 0.08 }
+  ];
+
+  // Siluetas SVG tacticas para las 15 armas de alto calibre
+  function getArsenalSVG(cls, col) {
+    const c = col || "#38bdf8";
+    if (cls === "shotgun") return `<svg viewBox="0 0 54 22" class="w-12 h-5"><path d="M3 16 L12 10 H48 V13 H22 L14 17 Z" fill="#e2e8f0"/><rect x="24" y="13" width="14" height="3.2" rx="1" fill="${c}"/></svg>`;
+    if (cls === "sniper") return `<svg viewBox="0 0 54 22" class="w-12 h-5"><path d="M2 15 L12 11 H51 V13 H20 L11 17 Z" fill="#e2e8f0"/><rect x="19" y="6" width="13" height="3.2" rx="1" fill="${c}"/><path d="M36 13 L39 19 M34 13 L32 19" stroke="#94a3b8" stroke-width="1.3"/></svg>`;
+    if (cls === "lmg" || cls === "minigun") return `<svg viewBox="0 0 54 22" class="w-12 h-5"><rect x="4" y="9" width="44" height="5" rx="1.5" fill="#e2e8f0"/><rect x="20" y="14" width="12" height="6" rx="1.5" fill="${c}"/><rect x="12" y="6" width="14" height="2.5" fill="#94a3b8"/></svg>`;
+    if (cls === "launcher") return `<svg viewBox="0 0 54 22" class="w-12 h-5"><rect x="4" y="8" width="40" height="6.5" rx="2" fill="#cbd5e1"/><polygon points="44,7 52,11.2 44,15.5" fill="${c}"/><rect x="18" y="14.5" width="4" height="5" fill="#64748b"/></svg>`;
+    if (cls === "pistol") return `<svg viewBox="0 0 54 22" class="w-12 h-5"><path d="M14 19 L17 11 H39 V6 H20 L15 10 Z" fill="#e2e8f0"/><rect x="24" y="6" width="14" height="2.5" fill="${c}"/></svg>`;
+    return `<svg viewBox="0 0 54 22" class="w-12 h-5"><path d="M3 16 L12 10 H47 V13 H24 L21 19 H17 L18 13 H12 L6 17 Z" fill="#e2e8f0"/><rect x="23" y="13" width="4.5" height="6.5" rx="1" fill="${c}"/></svg>`;
+  }
+
+  const prevSvgFn2 = window.FlakoWeaponSVG;
+  window.FlakoWeaponSVG = function (idx, active, unlocked, wObj) {
+    if (wObj && wObj.kfArsenalId) {
+      return getArsenalSVG(wObj.kfCls, active ? wObj.kfColor : "#94a3b8");
+    }
+    return prevSvgFn2 ? prevSvgFn2(idx, active, unlocked, wObj) : "";
+  };
 
   const E = () => window.__flakoEngine || {};
   const gSt = () => (E().getState ? E().getState() : (typeof state !== "undefined" ? state : null));
@@ -17891,11 +18015,11 @@
 
   // Escaleras con abertura real en la losa de cada piso
   const STAIRS = [
-    { from: 6, to: 5, xMin: 10.6, xMax: 15.2, zStart: -8.0, zEnd: 3.0, kind: "escalator" },
-    { from: 5, to: 4, xMin: -15.2, xMax: -10.6, zStart: -8.0, zEnd: 3.0, kind: "metal", lockedBy: "f5" },
-    { from: 4, to: 3, xMin: 10.6, xMax: 15.2, zStart: -3.0, zEnd: 8.0, kind: "normal" },
-    { from: 3, to: 2, xMin: -15.2, xMax: -10.6, zStart: -3.0, zEnd: 8.0, kind: "normal" },
-    { from: 2, to: 1, xMin: 10.6, xMax: 15.2, zStart: -8.0, zEnd: 3.0, kind: "normal" }
+    { from: 6, to: 5, xMin: 12.2, xMax: 16.8, zStart: -9.5, zEnd: 2.5, kind: "escalator" },
+    { from: 5, to: 4, xMin: -16.8, xMax: -12.2, zStart: -9.5, zEnd: 2.5, kind: "metal", lockedBy: "f5" },
+    { from: 4, to: 3, xMin: 12.2, xMax: 16.8, zStart: -2.5, zEnd: 9.5, kind: "normal" },
+    { from: 3, to: 2, xMin: -16.8, xMax: -12.2, zStart: -2.5, zEnd: 9.5, kind: "normal" },
+    { from: 2, to: 1, xMin: 12.2, xMax: 16.8, zStart: -9.5, zEnd: 2.5, kind: "normal" }
   ];
 
   const M = {
@@ -17903,6 +18027,10 @@
     floor: 6,
     savedBg: null,
     savedFog: null,
+    savedBaseWeapons: null,
+    pickedIds: ["ak103", "spas12"],
+    colliders: [],
+    tracers: [],
     f5Started: false,
     f5DoorLocked: true,
     f5DoorMesh: null,
@@ -17938,8 +18066,7 @@
     enemyBombs: [],
     enemies: [],
     sentinel: null,
-    victoryDone: false,
-    beacons: []
+    victoryDone: false
   };
 
   function hasNightVisorOwned() {
@@ -17949,41 +18076,563 @@
     } catch (_) { return false; }
   }
 
-  // -------------------- TEXTURAS PIXEL/VOXEL PARA EL COLEGIO --------------------
-  function makeTileTex(c1, c2, lineCol, rx, ry) {
+  // ==================== TEXTURAS ESCOLARES PROFESIONALES ====================
+  function makeSchoolWallTex() {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const x = c.getContext("2d");
+    // Parte superior yeso crema escolar con leve desgaste
+    x.fillStyle = "#cbd5e1"; x.fillRect(0, 0, 64, 34);
+    for (let i = 0; i < 40; i++) {
+      x.fillStyle = i % 2 === 0 ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.08)";
+      x.fillRect((i * 13) % 64, (i * 7) % 32, 3, 2);
+    }
+    // Moldura oscura divisoria
+    x.fillStyle = "#1e293b"; x.fillRect(0, 33, 64, 3);
+    // Zocalo escolar inferior verde-pizarra / azul institucional con azulejos
+    x.fillStyle = "#264653"; x.fillRect(0, 36, 64, 28);
+    x.fillStyle = "rgba(15,23,42,0.28)";
+    for (let y = 36; y < 64; y += 7) x.fillRect(0, y, 64, 1);
+    for (let gx = 0; gx < 64; gx += 16) x.fillRect(gx, 36, 1, 28);
+    x.fillStyle = "#0f172a"; x.fillRect(0, 61, 64, 3);
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.repeat.set(6, 1);
+    return t;
+  }
+
+  function makeSchoolTileTex(c1, c2, grout, rx, ry) {
     const c = document.createElement("canvas");
     c.width = 32; c.height = 32;
     const x = c.getContext("2d");
     x.fillStyle = c1; x.fillRect(0, 0, 32, 32);
     x.fillStyle = c2; x.fillRect(0, 0, 16, 16); x.fillRect(16, 16, 16, 16);
-    x.fillStyle = lineCol; x.fillRect(0, 0, 32, 1); x.fillRect(0, 16, 32, 1); x.fillRect(0, 0, 1, 32); x.fillRect(16, 0, 1, 32);
+    x.fillStyle = grout;
+    x.fillRect(0, 0, 32, 1); x.fillRect(0, 16, 32, 1);
+    x.fillRect(0, 0, 1, 32); x.fillRect(16, 0, 1, 32);
+    for (let i = 0; i < 18; i++) {
+      x.fillStyle = "rgba(0,0,0,0.08)";
+      x.fillRect((i * 9) % 30, (i * 11) % 30, 2, 2);
+    }
     const t = new THREE.CanvasTexture(c);
     t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
     t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(rx || 8, ry || 8);
+    t.repeat.set(rx || 12, ry || 10);
     return t;
   }
 
-  function makeSignMesh(text, accentHex, w, h) {
+  function makeBrickParapetTex(rx) {
     const c = document.createElement("canvas");
-    c.width = 512; c.height = 128;
+    c.width = 32; c.height = 16;
     const x = c.getContext("2d");
-    x.fillStyle = "rgba(9, 14, 28, 0.92)";
-    x.fillRect(0, 0, 512, 128);
-    x.strokeStyle = accentHex; x.lineWidth = 8;
-    x.strokeRect(6, 6, 500, 116);
-    x.fillStyle = "#ffffff";
-    x.font = "900 36px sans-serif";
-    x.textAlign = "center"; x.textBaseline = "middle";
-    x.fillText(text, 256, 66);
+    x.fillStyle = "#52525b"; x.fillRect(0, 0, 32, 16);
+    const bricks = ["#7f3f38", "#6d322c", "#8c4a42", "#5f2c27"];
+    for (let r = 0; r < 4; r++) {
+      const off = (r % 2) * 8;
+      for (let k = -1; k < 3; k++) {
+        x.fillStyle = bricks[(r * 3 + k + 8) % bricks.length];
+        x.fillRect(k * 16 + off + 1, r * 4 + 1, 14, 3);
+      }
+    }
     const t = new THREE.CanvasTexture(c);
-    return new THREE.Mesh(
-      new THREE.PlaneGeometry(w || 4.2, h || 1.05),
-      new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })
-    );
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx || 14, 2);
+    return t;
   }
 
-  // Construye una losa con HUECO REAL para la escalera que baja desde este piso
+  function makeCourtWoodTex() {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 32;
+    const x = c.getContext("2d");
+    const tones = ["#c87d32", "#b96e25", "#d48a3e", "#aa621e"];
+    for (let r = 0; r < 8; r++) {
+      x.fillStyle = tones[r % tones.length];
+      x.fillRect(0, r * 4, 64, 3);
+      x.fillStyle = "#7c4212";
+      x.fillRect(0, r * 4 + 3, 64, 1);
+      x.fillRect((r * 19) % 60, r * 4, 1, 4);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(10, 12);
+    return t;
+  }
+
+  // ==================== UTILIDADES DE COLISION Y MOBILIARIO ESCOLAR ====================
+  function addCollider(floor, cx, cz, w, d) {
+    M.colliders.push({
+      floor,
+      xMin: cx - w * 0.5,
+      xMax: cx + w * 0.5,
+      zMin: cz - d * 0.5,
+      zMax: cz + d * 0.5
+    });
+  }
+
+  function resolveCollisionsXZ(pos, floor, radius) {
+    for (let i = 0; i < M.colliders.length; i++) {
+      const c = M.colliders[i];
+      if (c.floor !== floor) continue;
+      const exMin = c.xMin - radius, exMax = c.xMax + radius;
+      const ezMin = c.zMin - radius, ezMax = c.zMax + radius;
+      if (pos.x > exMin && pos.x < exMax && pos.z > ezMin && pos.z < ezMax) {
+        const dl = pos.x - exMin, dr = exMax - pos.x;
+        const dt = pos.z - ezMin, db = ezMax - pos.z;
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) pos.x = exMin;
+        else if (m === dr) pos.x = exMax;
+        else if (m === dt) pos.z = ezMin;
+        else pos.z = ezMax;
+      }
+    }
+  }
+
+  function addSchoolChair(wg, x, y, z, rotY, woodM, steelM) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY || 0;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.58), woodM); seat.position.y = 0.48;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.46, 0.07), woodM); back.position.set(0, 0.80, -0.25);
+    [[-0.25, -0.24], [0.25, -0.24], [-0.25, 0.24], [0.25, 0.24]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 0.06), steelM);
+      leg.position.set(lx, 0.24, lz);
+      g.add(leg);
+    });
+    g.add(seat, back);
+    wg.add(g);
+    return g;
+  }
+
+  function addSchoolDesk(wg, floor, x, y, z, rotY, woodM, steelM, overturned) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY || 0;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.10, 0.82), woodM); top.position.y = 0.82;
+    const mod = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.42, 0.08), woodM); mod.position.set(0, 0.56, 0.32);
+    [[-0.68, -0.34], [0.68, -0.34], [-0.68, 0.34], [0.68, 0.34]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.80, 0.08), steelM);
+      leg.position.set(lx, 0.40, lz);
+      g.add(leg);
+    });
+    g.add(top, mod);
+    if (overturned) {
+      g.rotation.x = Math.PI * 0.48;
+      g.position.y = y + 0.44;
+    }
+    wg.add(g);
+    const rot90 = Math.abs(Math.sin(rotY || 0)) > 0.7;
+    addCollider(floor, x, z, rot90 ? 0.92 : 1.60, rot90 ? 1.60 : 0.92);
+    return g;
+  }
+
+  function addLockerBank(wg, floor, x, y, z, count, rotY, lockerM, darkM) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY || 0;
+    const wTot = count * 0.72;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(wTot, 2.35, 0.65), lockerM);
+    body.position.y = 1.175;
+    g.add(body);
+    for (let i = 0; i < count; i++) {
+      const lx = -wTot * 0.5 + 0.36 + i * 0.72;
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.04), darkM);
+      vent.position.set(lx, 1.98, 0.34);
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.25, 0.04), darkM);
+      seam.position.set(lx - 0.35, 1.18, 0.34);
+      g.add(vent, seam);
+    }
+    wg.add(g);
+    const rot90 = Math.abs(Math.sin(rotY || 0)) > 0.7;
+    addCollider(floor, x, z, rot90 ? 0.72 : wTot, rot90 ? wTot : 0.72);
+  }
+
+  // ==================== MESA DE ARSENAL MILITAR EN EL TECHO (SIN LETRAS FEAS) ====================
+  function buildRoofArsenalTable(wg, y6, steelM, darkM) {
+    const ar = new THREE.Group();
+    ar.position.set(-1.5, y6, -6.2);
+
+    const gunMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.85 });
+    const matGreen = new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.88 });
+    const crateM = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.78 });
+    const brassM = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.82 });
+    const woodStock = new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.72 });
+
+    // Estructura de acero industrial reforzada + superficie tactica
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.20, 2.2), steelM);
+    frame.position.y = 1.02;
+    const matPad = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.05, 1.82), matGreen);
+    matPad.position.y = 1.14;
+    const lowerShelf = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.10, 1.85), darkM);
+    lowerShelf.position.y = 0.28;
+    ar.add(frame, matPad, lowerShelf);
+
+    [[-4.1, -0.95], [4.1, -0.95], [-4.1, 0.95], [4.1, 0.95], [0, -0.95], [0, 0.95]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.02, 0.18), darkM);
+      leg.position.set(lx, 0.51, lz);
+      ar.add(leg);
+    });
+
+    // Bastidor vertical trasero (armero militar con rifles de alto calibre colgados)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.65, 0.14), darkM);
+    backWall.position.set(0, 1.92, -1.02);
+    const topHood = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.16, 0.72), steelM);
+    topHood.position.set(0, 2.76, -0.74);
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    ledStrip.position.set(0, 2.66, -0.58);
+    ar.add(backWall, topHood, ledStrip);
+
+    // 5 Rifles/Francotiradores 3D detallados exhibidos en el bastidor y sobre la mesa
+    const makeDisplayGun = (isBig) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(isBig ? 1.55 : 1.15, 0.16, 0.11), gunMetal);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, isBig ? 0.95 : 0.62, 8), steelM);
+      barrel.rotation.z = Math.PI / 2; barrel.position.set(isBig ? 1.1 : 0.75, 0.03, 0);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 0.10), woodStock);
+      stock.position.set(isBig ? -0.92 : -0.68, -0.04, 0);
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 0.09), darkM);
+      mag.position.set(0.12, -0.18, 0); mag.rotation.z = 0.18;
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 8), darkM);
+      scope.rotation.z = Math.PI / 2; scope.position.set(0.02, 0.15, 0);
+      g.add(body, barrel, stock, mag, scope);
+      return g;
+    };
+
+    for (let r = 0; r < 4; r++) {
+      const gun = makeDisplayGun(r === 1 || r === 2);
+      gun.position.set(-2.9 + r * 1.95, 1.92 + (r % 2) * 0.25, -0.86);
+      ar.add(gun);
+    }
+
+    // Armas recostadas + cajas de municion militares detalladas con hebillas doradas sobre la mesa
+    [-3.1, 0.1, 3.0].forEach((gx, idx) => {
+      const gFlat = makeDisplayGun(idx === 1);
+      gFlat.rotation.x = Math.PI / 2;
+      gFlat.rotation.z = idx === 1 ? 0.08 : -0.12;
+      gFlat.position.set(gx, 1.24, 0.22);
+      ar.add(gFlat);
+    });
+
+    [-1.65, 1.65].forEach(cx => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.56), crateM);
+      box.position.set(cx, 1.37, 0.12);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.99, 0.08, 0.60), darkM);
+      lid.position.set(cx, 1.58, 0.12);
+      const latch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.06), brassM);
+      latch.position.set(cx, 1.48, 0.42);
+      ar.add(box, lid, latch);
+    });
+
+    // Cajas grandes de municion en el estante inferior
+    for (let b = -3; b <= 3; b += 2) {
+      const bCrate = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.54, 1.0), crateM);
+      bCrate.position.set(b * 1.05, 0.58, 0);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.08, 1.03), brassM);
+      strap.position.set(b * 1.05, 0.58, 0);
+      ar.add(bCrate, strap);
+    }
+
+    const workLight = new THREE.PointLight(0xfef08a, 2.2, 16);
+    workLight.position.set(0, 2.55, 0.65);
+    ar.add(workLight);
+
+    wg.add(ar);
+    addCollider(6, -1.5, -6.2, 8.7, 2.35);
+  }
+
+  // ==================== MODELOS DE ENEMIGOS CON ARTICULACIONES + BARRA HP ====================
+  function makeTacticalEnemyMesh(cfg) {
+    const g = new THREE.Group();
+    const armorM = new THREE.MeshStandardMaterial({ color: cfg.bodyCol, roughness: 0.62, metalness: cfg.metal || 0.15 });
+    const limbM = new THREE.MeshStandardMaterial({ color: cfg.limbCol || cfg.bodyCol, roughness: 0.72 });
+    const headM = new THREE.MeshStandardMaterial({ color: cfg.headCol, roughness: 0.58 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+    const vestM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.35 });
+
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.78, 0.28), darkM); legL.position.set(-0.17, 0.39, 0);
+    const legR = legL.clone(); legR.position.x = 0.17;
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.84, 0.40), armorM); torso.position.y = 1.18;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), headM); head.position.y = 1.86;
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.70, 0.22), limbM); armL.position.set(-0.48, 1.18, 0.10);
+    const armR = armL.clone(); armR.position.x = 0.48;
+    g.add(legL, legR, torso, head, armL, armR);
+
+    if (cfg.tactical) {
+      // Chaleco antibalas + casco militar + hombreras
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.64, 0.48), vestM); vest.position.y = 1.22;
+      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.26, 0.52), vestM); helm.position.y = 2.04;
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.24), darkM); pack.position.set(0, 1.24, -0.32);
+      g.add(vest, helm, pack);
+    }
+    if (cfg.visorCol) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.10), new THREE.MeshBasicMaterial({ color: cfg.visorCol }));
+      eye.position.set(0, 1.88, 0.24);
+      g.add(eye);
+    }
+    let muzzle = null;
+    if (cfg.hasGun) {
+      const gun = new THREE.Group();
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.96), darkM);
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.14), vestM); mag.position.set(0, -0.18, 0.08);
+      muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      muzzle.position.set(0, 0.02, 0.56);
+      muzzle.visible = false;
+      gun.add(rec, mag, muzzle);
+      gun.position.set(0.44, 1.18, 0.54);
+      g.add(gun);
+    }
+
+    // Barra de vida 3D flotante (visible en cuanto recibe dano)
+    const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.12), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
+    hpBg.position.set(0, 2.45, 0);
+    const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.08), new THREE.MeshBasicMaterial({ color: cfg.boss ? 0xf97316 : 0xef4444, side: THREE.DoubleSide }));
+    hpFill.position.set(0, 2.45, 0.01);
+    hpBg.visible = false; hpFill.visible = false;
+    g.add(hpBg, hpFill);
+
+    g.scale.setScalar(cfg.scale || 1);
+    g.userData.parts = { legL, legR, armL, armR, muzzle, hpBg, hpFill };
+    return g;
+  }
+
+  function makeDogMesh() {
+    const g = new THREE.Group();
+    const fur = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.88 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.44, 1.02), fur); body.position.y = 0.52;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.44), fur); head.position.set(0, 0.66, 0.62);
+    const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.06), new THREE.MeshBasicMaterial({ color: 0xef4444 })); eyes.position.set(0, 0.70, 0.84);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.14), fur); legL.position.set(-0.18, 0.22, 0.34);
+    const legR = legL.clone(); legR.position.set(0.18, 0.22, -0.34);
+    const legL2 = legL.clone(); legL2.position.set(0.18, 0.22, 0.34);
+    const legR2 = legL.clone(); legR2.position.set(-0.18, 0.22, -0.34);
+    const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.10), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide })); hpBg.position.set(0, 1.25, 0);
+    const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.07), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })); hpFill.position.set(0, 1.25, 0.01);
+    hpBg.visible = false; hpFill.visible = false;
+    g.add(body, head, eyes, legL, legR, legL2, legR2, hpBg, hpFill);
+    g.userData.parts = { legL, legR, armL: legL2, armR: legR2, muzzle: null, hpBg, hpFill };
+    return g;
+  }
+
+  function spawnMissionEntity(cfg) {
+    const st = gSt();
+    const wg = gWorld();
+    if (!st || !wg) return null;
+    wg.add(cfg.mesh);
+    cfg.mesh.position.set(cfg.x, cfg.y, cfg.z);
+    const ent = Object.assign({
+      alive: true,
+      activeTurn: true,
+      boss: !!cfg.boss,
+      name: cfg.name || cfg.role,
+      height: cfg.height || 2.0,
+      hp: cfg.hp || 100,
+      maxHp: cfg.hp || 100,
+      pos: new THREE.Vector3(cfg.x, cfg.y, cfg.z),
+      vel: new THREE.Vector3(),
+      knockback: new THREE.Vector3(),
+      hitFlash: 0,
+      mesh: cfg.mesh,
+      floor: cfg.floor,
+      role: cfg.role,
+      speed: cfg.speed || 3.8,
+      dmg: cfg.dmg || 14,
+      asleep: !!cfg.asleep,
+      magAmmo: cfg.magAmmo || 15,
+      reserveMags: cfg.reserveMags || 5,
+      burstLeft: 5,
+      burstPause: 0,
+      fireCd: Math.random() * 0.45,
+      reloadCd: 0,
+      grenadeCd: 3.5 + Math.random() * 3.5,
+      meleeCd: 0,
+      muzzleT: 0,
+      strafeDir: Math.random() < 0.5 ? -1 : 1,
+      strafeTimer: 1.2 + Math.random() * 1.5,
+      animPhase: Math.random() * 6,
+      emergeT: cfg.emergeT || 0,
+      _handledDeath: false
+    }, cfg.extra || {});
+    if (ent.asleep) ent.mesh.rotation.x = Math.PI * 0.42;
+    st.monsters.push(ent);
+    M.enemies.push(ent);
+    return ent;
+  }
+
+  // ==================== SELECTOR DE ARSENAL (15 ARMAS ALTO CALIBRE, MAX 2) ====================
+  function buildArsenalWeaponObject(cfg, slotKey) {
+    return {
+      id: cfg.snd || "rifle",
+      kfArsenalId: cfg.id,
+      kfCls: cfg.cls,
+      kfColor: cfg.col,
+      kfCfg: cfg,
+      key: String(slotKey),
+      name: cfg.name,
+      damage: cfg.dmg,
+      cooldown: cfg.cd,
+      range: cfg.range,
+      melee: false,
+      unlocked: true,
+      magAmmo: cfg.mag,
+      magSize: cfg.mag,
+      reserveMags: Math.max(0, cfg.mags - 1),
+      reloadTimer: 0,
+      ammo: cfg.mag * cfg.mags
+    };
+  }
+
+  function applyPickedArsenalToPlayer() {
+    const weps = E().getWeapons ? E().getWeapons() : null;
+    const st = gSt();
+    if (!weps || !st) return;
+    if (!M.pickedIds.length) M.pickedIds = ["ak103"];
+    if (M.pickedIds.length > 2) M.pickedIds = M.pickedIds.slice(0, 2);
+
+    // Mantener estrictamente las 2 armas elegidas en ranuras 1 y 2 (+ arma tienda si posee)
+    let shopWep = weps.find(w => w && w.shopWeaponId) || null;
+    weps.length = 0;
+    M.pickedIds.forEach((id, idx) => {
+      const cfg = ARSENAL_15.find(a => a.id === id);
+      if (cfg) weps.push(buildArsenalWeaponObject(cfg, idx + 1));
+    });
+    if (shopWep) {
+      shopWep.key = String(weps.length + 1);
+      weps.push(shopWep);
+    }
+    if (st.player) {
+      if (st.player.activeWeaponIdx >= weps.length) st.player.activeWeaponIdx = 0;
+    }
+    if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+  }
+
+  function refillCurrentArsenalMags() {
+    const weps = E().getWeapons ? E().getWeapons() : null;
+    if (!weps) return;
+    weps.forEach(w => {
+      if (w && w.kfCfg) {
+        w.magAmmo = w.kfCfg.mag;
+        w.reserveMags = Math.max(0, w.kfCfg.mags - 1);
+        w.reloadTimer = 0;
+        w.ammo = w.kfCfg.mag * w.kfCfg.mags;
+      }
+    });
+    if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+    gToast("📦 Cartuchos de tus armas de alto calibre recargados al máximo.", 2000);
+  }
+
+  function renderArsenalModal() {
+    const grid = document.getElementById("kf-ars-grid");
+    const cnt = document.getElementById("kf-ars-counter");
+    if (!grid) return;
+    if (cnt) cnt.textContent = M.pickedIds.length + " / 2";
+    grid.innerHTML = "";
+
+    ARSENAL_15.forEach(a => {
+      const pickedIdx = M.pickedIds.indexOf(a.id);
+      const isPicked = pickedIdx !== -1;
+      const card = document.createElement("div");
+      card.className = "kf-ars-card" + (isPicked ? " is-picked" : "");
+      const dmgPct = Math.min(100, Math.round((a.dmg * (a.pellets || 1) / 220) * 100));
+      const rofPct = Math.min(100, Math.round((0.06 / a.cd) * 100));
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold text-white">${a.name}</div>
+            <div class="text-[10px] font-bold" style="color:${a.col}">${a.cal} · ${a.mag}×${a.mags} cart.</div>
+          </div>
+          ${getArsenalSVG(a.cls, a.col)}
+        </div>
+        <div class="space-y-1 text-[10px] text-slate-300">
+          <div class="flex justify-between"><span>Potencia</span><b class="text-white">${a.dmg}${a.pellets > 1 ? "×" + a.pellets : ""}${a.blast ? " HE" : ""}</b></div>
+          <div class="kf-ars-bar"><div style="width:${dmgPct}%;background:${a.col}"></div></div>
+          <div class="flex justify-between"><span>Cadencia</span><b class="text-sky-300">${Math.round(1 / a.cd)}/s</b></div>
+          <div class="kf-ars-bar"><div style="width:${rofPct}%;background:#38bdf8"></div></div>
+        </div>
+        <div class="text-[10px] font-extrabold text-right ${isPicked ? "text-amber-300" : "text-slate-400"}">
+          ${isPicked ? "✓ GUARDADA (RANURA " + (pickedIdx + 1) + ")" : "Clic para guardar"}
+        </div>`;
+
+      card.addEventListener("click", () => {
+        if (isPicked) {
+          if (M.pickedIds.length <= 1) {
+            gToast("Debes conservar al menos 1 arma seleccionada.", 1600);
+            return;
+          }
+          M.pickedIds.splice(pickedIdx, 1);
+        } else {
+          if (M.pickedIds.length >= 2) {
+            gToast("⚠️ Solo puedes guardar 2 armas en total. Quita una para elegir otra.", 2200);
+            return;
+          }
+          M.pickedIds.push(a.id);
+        }
+        if (E().playClick) E().playClick();
+        renderArsenalModal();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function openArsenalModal() {
+    const mod = document.getElementById("modal-kf-arsenal");
+    const st = gSt();
+    if (!mod) return;
+    renderArsenalModal();
+    mod.classList.remove("hidden");
+    if (st) st.modalOpen = true;
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+  }
+
+  function closeArsenalModal() {
+    const mod = document.getElementById("modal-kf-arsenal");
+    const st = gSt();
+    if (mod) mod.classList.add("hidden");
+    applyPickedArsenalToPlayer();
+    if (st) st.modalOpen = false;
+  }
+
+  function spawnTracerLine(from, to, colHex) {
+    const wg = gWorld();
+    if (!wg) return;
+    const geo = new THREE.BufferGeometry().setFromPoints([from, to]);
+    const mat = new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: 0.92 });
+    const line = new THREE.Line(geo, mat);
+    wg.add(line);
+    M.tracers.push({ line, geo, mat, age: 0.08 });
+  }
+
+  function startManualReload() {
+    const st = gSt();
+    const weps = E().getWeapons ? E().getWeapons() : null;
+    if (!M.active || !st || !weps || !st.player) return;
+    const w = weps[st.player.activeWeaponIdx];
+    if (!w || !w.kfCfg || w.reloadTimer > 0) return;
+    if (w.magAmmo >= w.magSize || w.reserveMags <= 0) return;
+    w.reloadTimer = w.kfCls === "lmg" || w.kfCls === "minigun" ? 1.85 : 1.15;
+    w.reserveMags -= 1;
+    w.magAmmo = w.magSize;
+    w.ammo = w.magAmmo + w.reserveMags * w.magSize;
+    gToast("↻ Recargando " + w.name + "...", 1100);
+    if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+  }
+
+  function damagePlayer(amount, stunSec) {
+    const st = gSt();
+    if (!st || !st.player || st.mode !== "PLAYING") return;
+    st.player.hp = Math.max(0, (st.player.hp || 100) - amount);
+    st.player.hurtTimer = 0.28;
+    st.cameraShake = Math.max(st.cameraShake || 0, stunSec ? 0.58 : 0.24);
+    if (stunSec) M.stunTimer = Math.max(M.stunTimer, stunSec);
+    const hpBar = document.getElementById("hud-hp-bar");
+    const hpTxt = document.getElementById("hud-hp-text");
+    if (hpBar) hpBar.style.width = Math.max(0, Math.min(100, st.player.hp)) + "%";
+    if (hpTxt) hpTxt.textContent = Math.ceil(st.player.hp) + " / 100";
+  }
+
+  // ==================== CONSTRUCCION DEL EDIFICIO ESCOLAR DE 6 PISOS ====================
   function addFloorSlabWithHole(wg, y, mat, hole) {
     const thick = 0.36;
     const cy = y - thick * 0.5;
@@ -17994,27 +18643,434 @@
       return;
     }
     const x0 = -HALF_X, x1 = HALF_X, z0 = -HALF_Z, z1 = HALF_Z;
-    const hx0 = Math.max(x0, hole.xMin - 0.1);
-    const hx1 = Math.min(x1, hole.xMax + 0.1);
-    const hz0 = Math.max(z0, Math.min(hole.zStart, hole.zEnd) - 0.2);
-    const hz1 = Math.min(z1, Math.max(hole.zStart, hole.zEnd) + 0.2);
-
-    const addRect = (ax, bx, az, bz) => {
+    const hx0 = Math.max(x0, hole.xMin - 0.1), hx1 = Math.min(x1, hole.xMax + 0.1);
+    const hz0 = Math.max(z0, Math.min(hole.zStart, hole.zEnd) - 0.2), hz1 = Math.min(z1, Math.max(hole.zStart, hole.zEnd) + 0.2);
+    const addR = (ax, bx, az, bz) => {
       const w = bx - ax, d = bz - az;
       if (w <= 0.15 || d <= 0.15) return;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, thick, d), mat);
       m.position.set((ax + bx) * 0.5, cy, (az + bz) * 0.5);
       wg.add(m);
     };
-    addRect(x0, hx0, z0, z1);    // Izquierda del hueco
-    addRect(hx1, x1, z0, z1);    // Derecha del hueco
-    addRect(hx0, hx1, z0, hz0);  // Norte del hueco
-    addRect(hx0, hx1, hz1, z1);  // Sur del hueco
+    addR(x0, hx0, z0, z1); addR(hx1, x1, z0, z1);
+    addR(hx0, hx1, z0, hz0); addR(hx0, hx1, hz1, z1);
+  }
+
+  function addPartitionWall(wg, floor, cx, y, cz, w, d, wallMat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, FH - 0.3, d), wallMat);
+    m.position.set(cx, y + (FH - 0.3) * 0.5, cz);
+    wg.add(m);
+    addCollider(floor, cx, cz, w, d);
+  }
+
+  function buildSchool6Floors() {
+    const wg = gWorld();
+    if (!wg) return;
+
+    const roofMat = new THREE.MeshStandardMaterial({ map: makeSchoolTileTex("#4b5563", "#424c59", "#334155", 14, 10), roughness: 0.92 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: makeSchoolTileTex("#94a3b8", "#8594a6", "#64748b", 16, 12), roughness: 0.72 });
+    const wallSchoolMat = new THREE.MeshStandardMaterial({ map: makeSchoolWallTex(), roughness: 0.76 });
+    const brickMat = new THREE.MeshStandardMaterial({ map: makeBrickParapetTex(14), roughness: 0.88 });
+    const courtMat = new THREE.MeshStandardMaterial({ map: makeCourtWoodTex(), roughness: 0.48 });
+    const railM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.65 });
+    const yellowM = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const metalM = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.36, metalness: 0.82 });
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.72 });
+    const lockerM = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.42, metalness: 0.58 });
+    const chalkM = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.88 });
+    const glassWinM = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 });
+    const bookM = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
+
+    M.ambientLightObj = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.35);
+    M.dirLightObj = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    M.dirLightObj.position.set(14, 48, 12);
+    wg.add(M.ambientLightObj, M.dirLightObj);
+
+    M.flashLightObj = new THREE.SpotLight(0xfffbeb, 0, 32, Math.PI * 0.25, 0.45, 1.05);
+    M.flashTargetObj = new THREE.Object3D();
+    wg.add(M.flashLightObj, M.flashTargetObj);
+    M.flashLightObj.target = M.flashTargetObj;
+
+    // Silueta urbana + luna alrededor del colegio
+    const cityM = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    for (let b = 0; b < 16; b++) {
+      const ang = (b / 16) * Math.PI * 2;
+      const dist = 42 + (b % 3) * 9;
+      const bh = 24 + (b % 5) * 7;
+      const bldg = new THREE.Mesh(new THREE.BoxGeometry(8 + (b % 3) * 3, bh, 8), cityM);
+      bldg.position.set(Math.cos(ang) * dist, bh * 0.5 + 3, Math.sin(ang) * dist);
+      wg.add(bldg);
+    }
+
+    // Construir los 6 pisos del colegio
+    for (let fl = 1; fl <= 6; fl++) {
+      const y = FY[fl];
+      const hole = STAIRS.find(s => s.from === fl) || null;
+      const sMat = fl === 1 ? courtMat : (fl === 6 ? roofMat : floorMat);
+      addFloorSlabWithHole(wg, y, sMat, hole);
+
+      const wallH = fl === 6 ? 1.45 : FH;
+      const wMat = fl === 6 ? brickMat : wallSchoolMat;
+      const wN = new THREE.Mesh(new THREE.BoxGeometry(HALF_X * 2, wallH, 0.55), wMat); wN.position.set(0, y + wallH / 2, -HALF_Z);
+      const wS = wN.clone(); wS.position.z = HALF_Z;
+      const wW = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallH, HALF_Z * 2), wMat); wW.position.set(-HALF_X, y + wallH / 2, 0);
+      const wE = wW.clone(); wE.position.x = HALF_X;
+      wg.add(wN, wS, wW, wE);
+
+      if (fl === 6) {
+        // Remate metalico superior en las paredes de ladrillo del techo
+        const capN = new THREE.Mesh(new THREE.BoxGeometry(HALF_X * 2 + 0.4, 0.14, 0.7), metalM); capN.position.set(0, y + wallH + 0.05, -HALF_Z);
+        const capS = capN.clone(); capS.position.z = HALF_Z;
+        wg.add(capN, capS);
+      } else {
+        // Ventanas escolares en pared norte y sur + luminarias fluorescentes en techo
+        for (let wx = -12; wx <= 12; wx += 6) {
+          const winFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.0, 0.16), railM);
+          winFrame.position.set(wx, y + 3.1, -HALF_Z + 0.34);
+          const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.7), glassWinM);
+          winGlass.position.set(wx, y + 3.1, -HALF_Z + 0.44);
+          wg.add(winFrame, winGlass);
+        }
+        // Tubos fluorescentes en el techo (apagados en Piso 2)
+        for (let fx = -10; fx <= 10; fx += 10) {
+          const tube = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.12, 0.36),
+            new THREE.MeshBasicMaterial({ color: fl === 2 ? 0x1e293b : 0xf8fafc })
+          );
+          tube.position.set(fx, y + FH - 0.42, 0);
+          wg.add(tube);
+        }
+        if (fl !== 2) {
+          const pl1 = new THREE.PointLight(0xfef9c3, 1.05, 26); pl1.position.set(-7, y + FH - 0.9, 0);
+          const pl2 = new THREE.PointLight(0xe0f2fe, 1.05, 26); pl2.position.set(7, y + FH - 0.9, 0);
+          wg.add(pl1, pl2);
+        }
+      }
+    }
+
+    // Escaleras conectando los pisos (sin letreros de texto, solo guia luminosa profesional)
+    STAIRS.forEach(s => {
+      const yTop = FY[s.from], yBot = FY[s.to];
+      const cx = (s.xMin + s.xMax) * 0.5;
+      const steps = 16;
+      for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1);
+        const sy = yTop + (yBot - yTop) * t;
+        const sz = s.zStart + (s.zEnd - s.zStart) * t;
+        const stMesh = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.28, 0.88), s.kind === "normal" ? floorMat : metalM);
+        stMesh.position.set(cx, sy - 0.12, sz);
+        wg.add(stMesh);
+        if (s.kind === "escalator" && i % 2 === 0) {
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(4.42, 0.05, 0.14), yellowM);
+          trim.position.set(cx, sy + 0.03, sz + 0.36);
+          wg.add(trim);
+        }
+      }
+      [-2.25, 2.25].forEach(ox => {
+        const len = Math.hypot(s.zEnd - s.zStart, yTop - yBot);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.98, len), railM);
+        rail.position.set(cx + ox, (yTop + yBot) * 0.5 + 0.55, (s.zStart + s.zEnd) * 0.5);
+        rail.rotation.x = Math.atan2(yTop - yBot, s.zEnd - s.zStart);
+        wg.add(rail);
+      });
+      // Arco guia luminoso compacto sobre la bajada (verde o dorado si es metal)
+      const guideBar = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.14, 0.22),
+        new THREE.MeshBasicMaterial({ color: s.kind === "metal" ? 0xfacc15 : 0x38bdf8 })
+      );
+      guideBar.position.set(cx, yTop + 3.2, s.zStart - 0.3);
+      wg.add(guideBar);
+    });
+
+    // ================= PISO 6: TECHO DE COLEGIO + MESA DE ARSENAL PRO =================
+    const y6 = FY[6];
+    buildRoofArsenalTable(wg, y6, metalM, railM);
+
+    // Caseta de techo escolar cubriendo la entrada a las escaleras + tanque de agua elevado
+    const shedL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 5.2), brickMat); shedL.position.set(11.9, y6 + 1.8, -7.2);
+    const shedRoof = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.35, 5.8), metalM); shedRoof.position.set(14.5, y6 + 3.65, -7.2);
+    wg.add(shedL, shedRoof);
+    addCollider(6, 11.9, -7.2, 0.6, 5.3);
+
+    // Tanque de agua escolar elevado en esquina suroeste
+    const wtBase = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 2.8, 12), metalM); wtBase.position.set(-13.5, y6 + 4.2, 9.8);
+    const wtCap = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.1, 12), railM); wtCap.position.set(-13.5, y6 + 6.1, 9.8);
+    [[-14.6, 8.7], [-12.4, 8.7], [-14.6, 10.9], [-12.4, 10.9]].forEach(([tx, tz]) => {
+      const pLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.8, 0.24), railM);
+      pLeg.position.set(tx, y6 + 1.4, tz);
+      wg.add(pLeg);
+    });
+    wg.add(wtBase, wtCap);
+    addCollider(6, -13.5, 9.8, 2.8, 2.8);
+
+    // Unidades HVAC y respiraderos en el techo
+    const ac1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 1.8), metalM); ac1.position.set(-6.5, y6 + 0.7, 9.5);
+    const ac2 = ac1.clone(); ac2.position.set(3.5, y6 + 0.7, 9.5);
+    wg.add(ac1, ac2);
+    addCollider(6, -6.5, 9.5, 2.7, 1.9);
+    addCollider(6, 3.5, 9.5, 2.7, 1.9);
+
+    // ================= PISO 5: AULAS, PASILLO EN ZIGZAG, SILLAS, BOMBA Y SOLDADOS =================
+    const y5 = FY[5];
+    // Paredes divisorias internas obligando a recorrer un camino tactico mas largo
+    addPartitionWall(wg, 5, 6.8, y5, -4.5, 0.55, 13.5, wallSchoolMat);  // Pared este (deja paso al sur z > 2.5)
+    addPartitionWall(wg, 5, -6.8, y5, 4.5, 0.55, 13.5, wallSchoolMat);  // Pared oeste (deja paso al norte z < -2.5)
+
+    // Pizarrones verdes escolares en las paredes de aula
+    const cb5a = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 4.8), chalkM); cb5a.position.set(6.48, y5 + 2.2, -5.5);
+    const cb5b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 4.8), chalkM); cb5b.position.set(-6.48, y5 + 2.2, 5.5);
+    wg.add(cb5a, cb5b);
+
+    // Lockers metalicos en pasillos + escritorios volcados + sillas como cobertura en batalla
+    addLockerBank(wg, 5, 0, y5, -13.8, 7, 0, lockerM, railM);
+    addLockerBank(wg, 5, 0, y5, 13.8, 7, Math.PI, lockerM, railM);
+
+    [
+      [3.2, 4.8, 0.2, true], [-3.2, -4.8, -0.2, true], [2.8, -6.5, 0, false],
+      [-2.8, 6.8, 0, false], [10.2, 7.2, 1.4, true], [-10.2, -2.0, 0.4, false]
+    ].forEach(([dx, dz, ry, ov]) => {
+      addSchoolDesk(wg, 5, dx, y5, dz, ry, woodM, railM, ov);
+      addSchoolChair(wg, dx + 0.9, y5, dz + 0.7, ry + 0.6, woodM, railM);
+      addSchoolChair(wg, dx - 0.8, y5, dz - 0.7, ry - 0.5, woodM, railM);
+    });
+
+    // Marca tactica central de la bomba + C4 detallado con pantalla y cables
+    const bZone = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.2, 24), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+    bZone.rotation.x = -Math.PI / 2; bZone.position.set(0, y5 + 0.04, 0);
+    wg.add(bZone);
+
+    M.f5DoorMesh = new THREE.Mesh(new THREE.BoxGeometry(5.0, 4.8, 0.48), metalM);
+    M.f5DoorMesh.position.set(-14.5, y5 + 2.4, -10.2);
+    M.f5LockMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 0.72), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    M.f5LockMesh.position.set(-14.5, y5 + 2.2, -9.75);
+    wg.add(M.f5DoorMesh, M.f5LockMesh);
+
+    const bombGrp = new THREE.Group();
+    const bCase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.52), railM);
+    const bPack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.36), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }));
+    bPack.position.y = 0.22;
+    const bLed = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.14), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    bLed.position.set(0, 0.31, 0.08);
+    bombGrp.add(bCase, bPack, bLed);
+    bombGrp.position.set(3.5, y5 + 0.2, -1.5);
+    wg.add(bombGrp);
+    M.bomb.mesh = bombGrp; M.bomb.light = bLed;
+
+    // ================= PISO 4: LABORATORIO ESCOLAR, 2 PUERTAS, 2 CAPSULAS Y VELOCES =================
+    const y4 = FY[4];
+    M.f4Doors = [];
+    [-6.2, 5.2].forEach((dx, idx) => {
+      addPartitionWall(wg, 4, dx, y4, -8.8, 0.52, 11.4, wallSchoolMat);
+      addPartitionWall(wg, 4, dx, y4,  8.8, 0.52, 11.4, wallSchoolMat);
+      const dMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 4.0, 6.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 }));
+      dMesh.position.set(dx, y4 + 2.0, 0);
+      wg.add(dMesh);
+      M.f4Doors.push({ x: dx, z: 0, open: false, mesh: dMesh, label: "Puerta " + (idx + 1) });
+    });
+    // Mesas y sillas de laboratorio como obstaculos extra en el camino
+    addSchoolDesk(wg, 4, -10.5, y4, 5.5, 0.2, woodM, railM, false);
+    addSchoolDesk(wg, 4, 9.5, y4, -6.5, -0.2, woodM, railM, true);
+    addLockerBank(wg, 4, -10.8, y4, -13.6, 5, 0, lockerM, railM);
+
+    [[-0.8, -8.6, "mob2", 0xa855f7], [-0.8, 8.6, "mob3", 0xec4899]].forEach(([cx, cz, mRole, col]) => {
+      const capGrp = new THREE.Group();
+      const baseC = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 0.35, 14), metalM); baseC.position.y = 0.18;
+      const topC = baseC.clone(); topC.position.y = 3.55;
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 3.2, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 }));
+      glass.position.y = 1.85;
+      const innerMob = makeTacticalEnemyMesh({ bodyCol: col, headCol: 0xf8fafc, scale: 1.25, visorCol: col, boss: true });
+      innerMob.position.y = 0.32;
+      capGrp.add(baseC, topC, glass, innerMob);
+      spawnMissionEntity({
+        role: "capsule", name: "Cápsula " + mRole.toUpperCase(),
+        floor: 4, x: cx, y: y4, z: cz,
+        hp: 1, maxHp: 1, height: 3.6, mesh: capGrp,
+        extra: { containsRole: mRole, mobColor: col }
+      });
+    });
+
+    for (let i = 0; i < 5; i++) {
+      spawnMissionEntity({
+        role: "fast_zombie", name: "Zombie Veloz",
+        floor: 4, x: -2.0 + (i % 2) * 1.8, y: y4, z: -4.8 + i * 2.4,
+        hp: 75, speed: 6.6, dmg: 16, asleep: true,
+        mesh: makeTacticalEnemyMesh({ bodyCol: 0x166534, headCol: 0x4ade80, scale: 0.98, visorCol: 0xfef08a })
+      });
+    }
+
+    // ================= PISO 3: BIBLIOTECA LARGA + SALON CON CUADERNOS, CAJAS Y SILLAS =================
+    const y3 = FY[3];
+    const bookColors = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7];
+    for (let s = 0; s < 5; s++) {
+      const sx = 1.8 + s * 2.35;
+      const sz = s % 2 === 0 ? -4.8 : 4.8;
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.9, 9.2), bookM);
+      shelf.position.set(sx, y3 + 1.95, sz);
+      wg.add(shelf);
+      addCollider(3, sx, sz, 1.2, 9.2);
+      for (let b = 0; b < 3; b++) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.30, 8.6), new THREE.MeshStandardMaterial({ color: bookColors[(s + b) % bookColors.length], roughness: 0.7 }));
+        strip.position.set(sx, y3 + 0.95 + b * 1.05, sz);
+        wg.add(strip);
+      }
+    }
+
+    M.f3TripProps = [];
+    const propCols = [0x38bdf8, 0xf59e0b, 0xef4444, 0x92400e, 0x64748b];
+    for (let p = 0; p < 26; p++) {
+      const kind = p % 3;
+      const px = -10.2 + (p % 5) * 2.25 + (Math.sin(p * 3) * 0.40);
+      const pz = -9.6 + Math.floor(p / 5) * 3.8 + (Math.cos(p * 2) * 0.78);
+      let pm, rad;
+      if (kind === 0) {
+        pm = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.50), new THREE.MeshStandardMaterial({ color: propCols[p % propCols.length], roughness: 0.72 }));
+        pm.position.set(px, y3 + 0.08, pz); rad = 0.62;
+        wg.add(pm);
+      } else if (kind === 1) {
+        pm = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.72, 0.86), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 }));
+        pm.position.set(px, y3 + 0.36, pz); rad = 0.78;
+        wg.add(pm);
+      } else {
+        pm = addSchoolChair(wg, px, y3, pz, p * 0.8, woodM, railM);
+        rad = 0.74;
+      }
+      M.f3TripProps.push({ mesh: pm, x: px, z: pz, rad });
+    }
+
+    for (let d = 0; d < 5; d++) {
+      spawnMissionEntity({
+        role: "dog_zombie", name: "Perro Zombie",
+        floor: 3, x: -12.4, y: y3, z: -6.8 + d * 3.4,
+        hp: 80, speed: 6.4, dmg: 20, height: 1.05, asleep: true,
+        mesh: makeDogMesh()
+      });
+    }
+
+    // ================= PISO 2: PASILLO ESCOLAR A OSCURAS (APAGON) + OBSTACULOS =================
+    const y2 = FY[2];
+    addPartitionWall(wg, 2, -4.5, y2, -5.5, 0.52, 11.5, wallSchoolMat);
+    addPartitionWall(wg, 2,  4.5, y2,  5.5, 0.52, 11.5, wallSchoolMat);
+    addLockerBank(wg, 2, 0, y2, -13.8, 8, 0, lockerM, railM);
+    addSchoolDesk(wg, 2, -0.5, y2, 3.5, 0.4, woodM, railM, true);
+    addSchoolDesk(wg, 2, 8.5, y2, -4.5, -0.3, woodM, railM, true);
+    addSchoolChair(wg, -8.5, y2, 6.2, 0.9, woodM, railM);
+    addSchoolChair(wg, 1.5, y2, -4.2, -0.6, woodM, railM);
+
+    // ================= PISO 1: GIMNASIO / CANCHA DE BASQUET CON COBERTURAS =================
+    const y1 = FY[1];
+    const lineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 24), lineM);
+    midLine.rotation.x = -Math.PI / 2; midLine.position.set(0, y1 + 0.04, 0);
+    const midRing = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.18, 28), lineM);
+    midRing.rotation.x = -Math.PI / 2; midRing.position.set(0, y1 + 0.04, 0);
+    wg.add(midLine, midRing);
+    // Gradas escolares en norte y sur de la cancha
+    [-13.2, 13.2].forEach(bz => {
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(22, 0.65, 1.4), woodM); b1.position.set(0, y1 + 0.32, bz);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(22, 1.25, 0.9), woodM); b2.position.set(0, y1 + 0.62, bz + (bz > 0 ? 0.6 : -0.6));
+      wg.add(b1, b2);
+      addCollider(1, 0, bz, 22, 1.8);
+    });
+    // Coberturas tacticas en la cancha para el duelo con los 5 mercenarios
+    addSchoolDesk(wg, 1, 5.5, y1, -4.5, 1.57, woodM, railM, true);
+    addSchoolDesk(wg, 1, -2.5, y1, 4.5, 1.57, woodM, railM, true);
+    addSchoolDesk(wg, 1, -7.2, y1, -3.5, 1.57, woodM, railM, true);
+
+    [-16.2, 16.2].forEach(hx => {
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.2, 0.32), railM); pole.position.set(hx, y1 + 2.1, 0);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 2.4), lineM); board.position.set(hx + (hx < 0 ? 0.45 : -0.45), y1 + 3.65, 0);
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 8, 16), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+      hoop.rotation.x = Math.PI / 2; hoop.position.set(hx + (hx < 0 ? 0.96 : -0.96), y1 + 3.2, 0);
+      wg.add(pole, board, hoop);
+    });
+    const goalRing = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.65, 28), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide }));
+    goalRing.rotation.x = -Math.PI / 2;
+    goalRing.position.set(-14.2, y1 + 0.07, 0);
+    wg.add(goalRing);
+  }
+
+  // ==================== SPAWNS AGRESIVOS POR PISO ====================
+  function startFloor5Battle() {
+    if (M.f5Started) return;
+    M.f5Started = true;
+    const count = 10 + Math.floor(Math.random() * 6); // 10 a 15 soldados asesinos
+    const pts = [
+      [10, 6], [9, 9], [4, 7], [2, -8], [-2, -7], [-4, 6], [-9, -8],
+      [-10, 4], [1, 2], [-3, -2], [3, -4], [-5, -5], [5, 9], [-8, -2], [0, 8]
+    ];
+    for (let i = 0; i < count; i++) {
+      const [sx, sz] = pts[i % pts.length];
+      spawnMissionEntity({
+        role: "soldier", name: "Soldado Asesino",
+        floor: 5, x: sx, y: FY[5], z: sz,
+        hp: 85, speed: 4.3, dmg: 13, magAmmo: 15, reserveMags: 5,
+        mesh: makeTacticalEnemyMesh({ bodyCol: 0x3f6212, limbCol: 0x365314, headCol: 0x1e293b, visorCol: 0xef4444, tactical: true, hasGun: true })
+      });
+    }
+    M.bomb.state = "dropped";
+    M.bomb.x = 3.5; M.bomb.z = -1.5;
+    gToast("🔥 PISO 5: ¡" + count + " soldados atacan con todo y buscan detonar la bomba en el centro!", 3800);
+  }
+
+  function spawnMob1(fromExplosion) {
+    if (M.mob1Spawned) return;
+    M.mob1Spawned = true;
+    spawnMissionEntity({
+      role: "mob1", name: "MOB 1",
+      floor: 5, x: 0, y: FY[5], z: 0,
+      hp: 560, speed: 4.8, dmg: 26, boss: true, height: 2.9,
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x7f1d1d, headCol: 0xf97316, scale: 1.55, visorCol: 0xfef08a, tactical: true, boss: true })
+    });
+    gToast(fromExplosion
+      ? "💥 ¡LA BOMBA EXPLOTÓ! Zona destruida y aturdidos — ¡MOB 1 entra furioso!"
+      : "🛡️ ¡Bomba evitada! El candado sigue cerrado: ¡Vence a MOB 1 para abrir la puerta!", 4000);
+  }
+
+  function spawnFloor4Swarm20() {
+    if (M.f4SwarmSpawned) return;
+    M.f4SwarmSpawned = true;
+    for (let i = 0; i < 20; i++) {
+      const ang = (i / 20) * Math.PI * 2;
+      const r = 3.5 + (i % 4) * 2.2;
+      spawnMissionEntity({
+        role: "chaser_zombie", name: "Zombie Perseguidor",
+        floor: 4, x: Math.cos(ang) * r, y: FY[4] - 1.6, z: Math.sin(ang) * r,
+        hp: 64, speed: 4.1, dmg: 13, emergeT: 1.1,
+        mesh: makeTacticalEnemyMesh({ bodyCol: 0x365314, headCol: 0x84cc16, scale: 0.98, visorCol: 0xef4444 })
+      });
+    }
+    gToast("🧟‍♂️ ¡20 ZOMBIES salieron del suelo y te perseguirán por TODOS los pisos!", 3800);
+  }
+
+  function spawnFloor2Horde(waveNum) {
+    for (let i = 0; i < 10; i++) {
+      spawnMissionEntity({
+        role: "dark_zombie", name: "Zombie de Oscuridad",
+        floor: 2, x: -12 + (i % 5) * 5.2, y: FY[2], z: (i < 5 ? -8.5 : 8.5),
+        hp: 68, speed: 4.2 + waveNum * 0.25, dmg: 14,
+        mesh: makeTacticalEnemyMesh({ bodyCol: 0x1e293b, headCol: 0x4ade80, scale: 1.0, visorCol: 0x22c55e })
+      });
+    }
+    gToast(waveNum === 1
+      ? "🌑 ¡SE FUE LA LUZ! Linterna activa [F]. Horda 1/4 (10 zombies) atacando."
+      : "🌑 ¡Horda continua " + waveNum + "/4 atacando en la oscuridad!", 3000);
+  }
+
+  function spawnNextMercenary() {
+    if (M.f1MercSpawned >= 5) return;
+    M.f1MercSpawned += 1;
+    spawnMissionEntity({
+      role: "mercenary", name: "Mercenario Experto",
+      floor: 1, x: -11.5 + (M.f1MercSpawned % 2) * 4.5, y: FY[1], z: (M.f1MercSpawned % 2 === 0 ? -6.0 : 6.0),
+      hp: 185, speed: 5.1, dmg: 17, magAmmo: 20, reserveMags: 9,
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x0f172a, limbCol: 0x1e293b, headCol: 0x38bdf8, scale: 1.08, visorCol: 0x38bdf8, tactical: true, hasGun: true })
+    });
+    gToast("🎯 Mercenario experto " + M.f1MercSpawned + "/5 en la Cancha de Básquet.", 2500);
   }
 
   function setHud(floorNum, objTxt, alertTxt) {
     const names = {
-      6: "KILL FLAKO · PISO 6 (TECHO DEL COLEGIO)",
+      6: "KILL FLAKO · PISO 6 (TECHO ESCOLAR)",
       5: "KILL FLAKO · PISO 5 (ASALTO Y BOMBA)",
       4: "KILL FLAKO · PISO 4 (CÁPSULAS Y PERSECUCIÓN)",
       3: "KILL FLAKO · PISO 3 (BIBLIOTECA Y SIGILO)",
@@ -18048,458 +19104,31 @@
     const sc = gScene();
     const isDark = M.blackoutActive && M.floor === 2;
     if (M.nightVisionOn) {
-      if (sc) { sc.background = new THREE.Color(0x052e16); sc.fog = new THREE.FogExp2(0x052e16, 0.015); }
-      if (M.ambientLightObj) M.ambientLightObj.intensity = 1.7;
+      if (sc) { sc.background = new THREE.Color(0x052e16); sc.fog = new THREE.FogExp2(0x052e16, 0.014); }
+      if (M.ambientLightObj) M.ambientLightObj.intensity = 1.75;
       if (M.dirLightObj) M.dirLightObj.intensity = 0.95;
     } else if (isDark) {
-      if (sc) { sc.background = new THREE.Color(0x02040a); sc.fog = new THREE.FogExp2(0x02040a, 0.085); }
-      if (M.ambientLightObj) M.ambientLightObj.intensity = 0.10;
+      if (sc) { sc.background = new THREE.Color(0x02040a); sc.fog = new THREE.FogExp2(0x02040a, 0.088); }
+      if (M.ambientLightObj) M.ambientLightObj.intensity = 0.09;
       if (M.dirLightObj) M.dirLightObj.intensity = 0.04;
     } else if (M.floor === 6) {
-      // Atardecer/anochecer azulado con buena visibilidad en el techo del colegio
-      if (sc) { sc.background = new THREE.Color(0x1d3557); sc.fog = new THREE.FogExp2(0x1d3557, 0.009); }
-      if (M.ambientLightObj) M.ambientLightObj.intensity = 1.35;
+      if (sc) { sc.background = new THREE.Color(0x1b3254); sc.fog = new THREE.FogExp2(0x1b3254, 0.008); }
+      if (M.ambientLightObj) M.ambientLightObj.intensity = 1.4;
       if (M.dirLightObj) M.dirLightObj.intensity = 1.15;
     } else {
-      if (sc) { sc.background = new THREE.Color(0x152238); sc.fog = new THREE.FogExp2(0x152238, 0.014); }
+      if (sc) { sc.background = new THREE.Color(0x132036); sc.fog = new THREE.FogExp2(0x132036, 0.013); }
       if (M.ambientLightObj) M.ambientLightObj.intensity = 1.2;
       if (M.dirLightObj) M.dirLightObj.intensity = 0.95;
     }
-    if (M.flashLightObj) M.flashLightObj.intensity = M.flashlightOn ? (isDark ? 5.2 : 1.8) : 0;
+    if (M.flashLightObj) M.flashLightObj.intensity = M.flashlightOn ? (isDark ? 5.4 : 1.8) : 0;
     updateGearBtns();
   }
 
-  function toggleFlashlight() {
-    if (!M.active) return;
-    M.flashlightOn = !M.flashlightOn;
-    applyLightingForFloor();
-  }
-
+  function toggleFlashlight() { if (M.active) { M.flashlightOn = !M.flashlightOn; applyLightingForFloor(); } }
   function toggleNightVision() {
     if (!M.active) return;
-    if (!hasNightVisorOwned()) {
-      gToast("🔒 Visores Nocturnos no comprados. Encuéntralos en la Tienda Oficial por 2,000 🪙.", 2800);
-      return;
-    }
-    M.nightVisionOn = !M.nightVisionOn;
-    applyLightingForFloor();
-  }
-
-  // -------------------- MODELOS 3D DETALLADOS DE ENEMIGOS --------------------
-  function makeHumanoidMesh(bodyCol, headCol, scale, visorCol, hasGun) {
-    const g = new THREE.Group();
-    const bM = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.68 });
-    const hM = new THREE.MeshStandardMaterial({ color: headCol, roughness: 0.62 });
-    const dM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.26), dM); legL.position.set(-0.16, 0.38, 0);
-    const legR = legL.clone(); legR.position.x = 0.16;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.84, 0.38), bM); torso.position.y = 1.16;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), hM); head.position.y = 1.84;
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.68, 0.20), bM); armL.position.set(-0.46, 1.16, 0.12);
-    const armR = armL.clone(); armR.position.x = 0.46;
-    g.add(legL, legR, torso, head, armL, armR);
-    if (visorCol) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.10), new THREE.MeshBasicMaterial({ color: visorCol }));
-      eye.position.set(0, 1.86, 0.23);
-      g.add(eye);
-    }
-    if (hasGun) {
-      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.92), dM);
-      gun.position.set(0.44, 1.12, 0.52);
-      g.add(gun);
-    }
-    g.scale.setScalar(scale || 1);
-    return g;
-  }
-
-  function makeDogMesh() {
-    const g = new THREE.Group();
-    const fur = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.88 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, 0.98), fur); body.position.y = 0.46;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.42), fur); head.position.set(0, 0.60, 0.58);
-    const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.06), new THREE.MeshBasicMaterial({ color: 0xef4444 })); eyes.position.set(0, 0.64, 0.78);
-    g.add(body, head, eyes);
-    return g;
-  }
-
-  function spawnMissionEntity(cfg) {
-    const st = gSt();
-    const wg = gWorld();
-    if (!st || !wg) return null;
-    wg.add(cfg.mesh);
-    cfg.mesh.position.set(cfg.x, cfg.y, cfg.z);
-    const ent = Object.assign({
-      alive: true,
-      activeTurn: true,
-      boss: !!cfg.boss,
-      name: cfg.name || cfg.role,
-      height: cfg.height || 1.9,
-      hp: cfg.hp || 100,
-      maxHp: cfg.hp || 100,
-      pos: new THREE.Vector3(cfg.x, cfg.y, cfg.z),
-      vel: new THREE.Vector3(),
-      knockback: new THREE.Vector3(),
-      hitFlash: 0,
-      mesh: cfg.mesh,
-      floor: cfg.floor,
-      role: cfg.role,
-      speed: cfg.speed || 3.4,
-      dmg: cfg.dmg || 12,
-      asleep: !!cfg.asleep,
-      magAmmo: cfg.magAmmo || 15,
-      reserveMags: cfg.reserveMags || 5,
-      fireCd: Math.random() * 1.0,
-      reloadCd: 0,
-      grenadeCd: 4 + Math.random() * 4,
-      meleeCd: 0,
-      emergeT: cfg.emergeT || 0,
-      _handledDeath: false
-    }, cfg.extra || {});
-    if (ent.asleep) ent.mesh.rotation.x = Math.PI * 0.42;
-    st.monsters.push(ent);
-    M.enemies.push(ent);
-    return ent;
-  }
-
-  function damagePlayer(amount, stunSec) {
-    const st = gSt();
-    if (!st || !st.player || st.mode !== "PLAYING") return;
-    st.player.hp = Math.max(0, (st.player.hp || 100) - amount);
-    st.player.hurtTimer = 0.30;
-    st.cameraShake = Math.max(st.cameraShake || 0, stunSec ? 0.55 : 0.22);
-    if (stunSec) M.stunTimer = Math.max(M.stunTimer, stunSec);
-    const hpBar = document.getElementById("hud-hp-bar");
-    const hpTxt = document.getElementById("hud-hp-text");
-    if (hpBar) hpBar.style.width = Math.max(0, Math.min(100, st.player.hp)) + "%";
-    if (hpTxt) hpTxt.textContent = Math.ceil(st.player.hp) + " / 100";
-  }
-
-  // -------------------- CONSTRUCCION DEL COLEGIO DE 6 PISOS --------------------
-  function buildSchool6Floors() {
-    const wg = gWorld();
-    if (!wg) return;
-
-    const roofMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#475569", "#3f4d61", "#334155", 10, 8), roughness: 0.9 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#334155", "#2b3748", "#1e293b", 10, 8), roughness: 0.82 });
-    const wallMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#1e293b", "#263348", "#0f172a", 8, 2), roughness: 0.8 });
-    const courtMat = new THREE.MeshStandardMaterial({ map: makeTileTex("#c26d27", "#b45f1e", "#92400e", 10, 8), roughness: 0.52 });
-    const railM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.65 });
-    const yellowM = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-    const metalM = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.82 });
-    const woodM = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.72 });
-    const bookM = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
-
-    M.ambientLightObj = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.35);
-    M.dirLightObj = new THREE.DirectionalLight(0xfffbeb, 1.15);
-    M.dirLightObj.position.set(14, 46, 12);
-    wg.add(M.ambientLightObj, M.dirLightObj);
-
-    M.flashLightObj = new THREE.SpotLight(0xfffbeb, 0, 30, Math.PI * 0.25, 0.45, 1.1);
-    M.flashTargetObj = new THREE.Object3D();
-    wg.add(M.flashLightObj, M.flashTargetObj);
-    M.flashLightObj.target = M.flashTargetObj;
-
-    // Silueta urbana en el horizonte alrededor del techo del colegio (Piso 6)
-    const cityM = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-    for (let b = 0; b < 14; b++) {
-      const ang = (b / 14) * Math.PI * 2;
-      const dist = 36 + (b % 3) * 8;
-      const bh = 22 + (b % 5) * 7;
-      const bldg = new THREE.Mesh(new THREE.BoxGeometry(7 + (b % 3) * 3, bh, 7), cityM);
-      bldg.position.set(Math.cos(ang) * dist, bh * 0.5 + 4, Math.sin(ang) * dist);
-      wg.add(bldg);
-    }
-
-    // Construir los 6 pisos con aberturas reales sobre las escaleras
-    for (let fl = 1; fl <= 6; fl++) {
-      const y = FY[fl];
-      const hole = STAIRS.find(s => s.from === fl) || null;
-      const sMat = fl === 1 ? courtMat : (fl === 6 ? roofMat : floorMat);
-      addFloorSlabWithHole(wg, y, sMat, hole);
-
-      const wallH = fl === 6 ? 1.55 : FH;
-      const wN = new THREE.Mesh(new THREE.BoxGeometry(HALF_X * 2, wallH, 0.55), wallMat); wN.position.set(0, y + wallH / 2, -HALF_Z);
-      const wS = wN.clone(); wS.position.z = HALF_Z;
-      const wW = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallH, HALF_Z * 2), wallMat); wW.position.set(-HALF_X, y + wallH / 2, 0);
-      const wE = wW.clone(); wE.position.x = HALF_X;
-      wg.add(wN, wS, wW, wE);
-
-      // Columnas interiores y luces de techo en pisos 1..5
-      if (fl <= 5) {
-        const l1 = new THREE.PointLight(fl === 2 ? 0x1e293b : 0xfef3c7, fl === 2 ? 0.05 : 1.1, 28);
-        l1.position.set(0, y + FH - 0.8, 0);
-        wg.add(l1);
-      }
-    }
-
-    // Escaleras conectando piso N -> piso N-1 + carteles guia
-    M.beacons = [];
-    STAIRS.forEach(s => {
-      const yTop = FY[s.from];
-      const yBot = FY[s.to];
-      const cx = (s.xMin + s.xMax) * 0.5;
-      const steps = 15;
-      for (let i = 0; i < steps; i++) {
-        const t = i / (steps - 1);
-        const sy = yTop + (yBot - yTop) * t;
-        const sz = s.zStart + (s.zEnd - s.zStart) * t;
-        const stMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 0.88), s.kind === "normal" ? floorMat : metalM);
-        stMesh.position.set(cx, sy - 0.12, sz);
-        wg.add(stMesh);
-        if (s.kind === "escalator") {
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(4.22, 0.05, 0.14), yellowM);
-          trim.position.set(cx, sy + 0.03, sz + 0.36);
-          wg.add(trim);
-        }
-      }
-      [-2.15, 2.15].forEach(ox => {
-        const len = Math.hypot(s.zEnd - s.zStart, yTop - yBot);
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, len), railM);
-        rail.position.set(cx + ox, (yTop + yBot) * 0.5 + 0.55, (s.zStart + s.zEnd) * 0.5);
-        rail.rotation.x = Math.atan2(yTop - yBot, s.zEnd - s.zStart);
-        wg.add(rail);
-      });
-      // Letrero luminoso arriba de la entrada de cada escalera
-      const sign = makeSignMesh("▼ BAJAR AL PISO " + s.to, s.kind === "metal" ? "#facc15" : "#38bdf8", 3.8, 0.95);
-      sign.position.set(cx, yTop + 2.4, s.zStart - 0.6);
-      wg.add(sign);
-      M.beacons.push(sign);
-    });
-
-    // --- PISO 6 (TECHO): Mesa larga de municiones ilimitadas + detalle de techo ---
-    const y6 = FY[6];
-    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 1.8), woodM);
-    tableTop.position.set(-1.5, y6 + 0.96, -5.0);
-    const legA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.96, 1.5), railM); legA.position.set(-4.8, y6 + 0.48, -5.0);
-    const legB = legA.clone(); legB.position.x = 1.8;
-    wg.add(tableTop, legA, legB);
-    for (let k = -2; k <= 2; k++) {
-      const boxA = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.40, 0.58), new THREE.MeshStandardMaterial({ color: k % 2 === 0 ? 0x16a34a : 0xd97706, roughness: 0.55 }));
-      boxA.position.set(-1.5 + k * 1.25, y6 + 1.28, -5.0);
-      wg.add(boxA);
-    }
-    const ammoSign = makeSignMesh("📦 MUNICIÓN (2-5 CARTUCHOS) [E]", "#4ade80", 4.6, 1.0);
-    ammoSign.position.set(-1.5, y6 + 2.35, -5.0);
-    wg.add(ammoSign);
-    // Unidades de aire acondicionado decorativas en el techo
-    const ac1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.6, 2.2), metalM); ac1.position.set(-11.5, y6 + 0.8, 8.5);
-    const ac2 = ac1.clone(); ac2.position.set(-7.5, y6 + 0.8, 8.5);
-    wg.add(ac1, ac2);
-
-    // --- PISO 5: Centro tactico de bomba + Puerta con candado ---
-    const y5 = FY[5];
-    const bZone = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.25, 24), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
-    bZone.rotation.x = -Math.PI / 2;
-    bZone.position.set(0, y5 + 0.05, 0);
-    wg.add(bZone);
-
-    M.f5DoorMesh = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.6, 0.48), metalM);
-    M.f5DoorMesh.position.set(-12.9, y5 + 2.3, -8.8);
-    M.f5LockMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 0.72), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-    M.f5LockMesh.position.set(-12.9, y5 + 2.2, -8.35);
-    wg.add(M.f5DoorMesh, M.f5LockMesh);
-
-    const bombGrp = new THREE.Group();
-    const bCore = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.46, 0.50), new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4 }));
-    const bLed = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    bLed.position.y = 0.26;
-    bombGrp.add(bCore, bLed);
-    bombGrp.position.set(5, y5 + 0.26, -2);
-    wg.add(bombGrp);
-    M.bomb.mesh = bombGrp;
-    M.bomb.light = bLed;
-
-    // --- PISO 4: 2 puertas + 2 capsulas fragiles (Mob 2 y Mob 3) + 5 zombies veloces durmiendo ---
-    const y4 = FY[4];
-    M.f4Doors = [];
-    [-5.5, 4.5].forEach((dx, idx) => {
-      const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.48, FH, 9.6), wallMat); wallL.position.set(dx, y4 + FH / 2, -8.2);
-      const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.48, FH, 9.6), wallMat); wallR.position.set(dx, y4 + FH / 2, 8.2);
-      const dMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 5.4), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 }));
-      dMesh.position.set(dx, y4 + 1.9, 0);
-      wg.add(wallL, wallR, dMesh);
-      M.f4Doors.push({ x: dx, z: 0, open: false, mesh: dMesh, label: "Puerta " + (idx + 1) });
-    });
-
-    [[-1.0, -7.8, "mob2", 0xa855f7], [-1.0, 7.8, "mob3", 0xec4899]].forEach(([cx, cz, mRole, col]) => {
-      const capGrp = new THREE.Group();
-      const baseC = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 0.35, 14), metalM); baseC.position.y = 0.18;
-      const topC = baseC.clone(); topC.position.y = 3.55;
-      const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 3.2, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 }));
-      glass.position.y = 1.85;
-      const innerMob = makeHumanoidMesh(col, 0xf8fafc, 1.25, col, false);
-      innerMob.position.y = 0.32;
-      capGrp.add(baseC, topC, glass, innerMob);
-      spawnMissionEntity({
-        role: "capsule", name: "Cápsula " + mRole.toUpperCase(),
-        floor: 4, x: cx, y: y4, z: cz,
-        hp: 1, maxHp: 1, height: 3.6,
-        mesh: capGrp,
-        extra: { containsRole: mRole, mobColor: col }
-      });
-    });
-
-    for (let i = 0; i < 5; i++) {
-      spawnMissionEntity({
-        role: "fast_zombie", name: "Zombie Veloz",
-        floor: 4, x: -2.0 + (i % 2) * 1.5, y: y4, z: -4.4 + i * 2.2,
-        hp: 65, speed: 6.4, dmg: 14, asleep: true,
-        mesh: makeHumanoidMesh(0x166534, 0x4ade80, 0.96, 0xfef08a, false)
-      });
-    }
-
-    // --- PISO 3: Biblioteca larga + Salon lleno de cuadernos, cajas y sillas + 5 perros dormidos ---
-    const y3 = FY[3];
-    const bookColors = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7];
-    for (let s = 0; s < 4; s++) {
-      const sx = 2.4 + s * 2.45;
-      const sz = s % 2 === 0 ? -4.2 : 4.2;
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.8, 8.2), bookM);
-      shelf.position.set(sx, y3 + 1.9, sz);
-      wg.add(shelf);
-      for (let b = 0; b < 3; b++) {
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.28, 7.6), new THREE.MeshStandardMaterial({ color: bookColors[(s + b) % bookColors.length], roughness: 0.7 }));
-        strip.position.set(sx, y3 + 0.9 + b * 1.05, sz);
-        wg.add(strip);
-      }
-    }
-
-    M.f3TripProps = [];
-    const propCols = [0x38bdf8, 0xf59e0b, 0xef4444, 0x92400e, 0x64748b];
-    for (let p = 0; p < 22; p++) {
-      const kind = p % 3;
-      const px = -9.0 + (p % 5) * 1.95 + (Math.sin(p * 3) * 0.42);
-      const pz = -8.6 + Math.floor(p / 5) * 3.8 + (Math.cos(p * 2) * 0.80);
-      let geo, pyOff, rad;
-      if (kind === 0) { geo = new THREE.BoxGeometry(0.68, 0.14, 0.52); pyOff = 0.08; rad = 0.62; }
-      else if (kind === 1) { geo = new THREE.BoxGeometry(0.86, 0.72, 0.86); pyOff = 0.36; rad = 0.78; }
-      else { geo = new THREE.BoxGeometry(0.72, 1.0, 0.72); pyOff = 0.50; rad = 0.74; }
-      const pm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: propCols[p % propCols.length], roughness: 0.72 }));
-      pm.position.set(px, y3 + pyOff, pz);
-      wg.add(pm);
-      M.f3TripProps.push({ mesh: pm, x: px, z: pz, rad });
-    }
-
-    for (let d = 0; d < 5; d++) {
-      spawnMissionEntity({
-        role: "dog_zombie", name: "Perro Zombie",
-        floor: 3, x: -11.0, y: y3, z: -6.0 + d * 3.0,
-        hp: 75, speed: 6.1, dmg: 19, height: 1.05, asleep: true,
-        mesh: makeDogMesh()
-      });
-    }
-
-    // --- PISO 1: Cancha de Basquet completa + Meta de extraccion ---
-    const y1 = FY[1];
-    const lineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 22), lineM);
-    midLine.rotation.x = -Math.PI / 2; midLine.position.set(0, y1 + 0.04, 0);
-    const midRing = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.08, 24), lineM);
-    midRing.rotation.x = -Math.PI / 2; midRing.position.set(0, y1 + 0.04, 0);
-    wg.add(midLine, midRing);
-    [-14.2, 14.2].forEach(hx => {
-      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.1, 0.32), railM); pole.position.set(hx, y1 + 2.05, 0);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.45, 2.3), lineM); board.position.set(hx + (hx < 0 ? 0.42 : -0.42), y1 + 3.55, 0);
-      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.06, 8, 16), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
-      hoop.rotation.x = Math.PI / 2; hoop.position.set(hx + (hx < 0 ? 0.92 : -0.92), y1 + 3.12, 0);
-      wg.add(pole, board, hoop);
-    });
-    const goalRing = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.55, 24), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide }));
-    goalRing.rotation.x = -Math.PI / 2;
-    goalRing.position.set(-12.2, y1 + 0.07, 0);
-    const goalSign = makeSignMesh("🏁 META · CRUZAR CANCHA", "#22c55e", 4.2, 1.0);
-    goalSign.position.set(-12.2, y1 + 2.6, 0);
-    goalSign.rotation.y = Math.PI / 2;
-    wg.add(goalRing, goalSign);
-  }
-
-  // -------------------- SPAWNS POR PISO --------------------
-  function startFloor5Battle() {
-    if (M.f5Started) return;
-    M.f5Started = true;
-    const count = 10 + Math.floor(Math.random() * 6); // 10 a 15 soldados
-    for (let i = 0; i < count; i++) {
-      const ang = (i / count) * Math.PI * 2;
-      spawnMissionEntity({
-        role: "soldier", name: "Soldado Asesino",
-        floor: 5, x: Math.cos(ang) * 7.2 - 1.5, y: FY[5], z: Math.sin(ang) * 7.2,
-        hp: 70, speed: 3.1, dmg: 11, magAmmo: 15, reserveMags: 5,
-        mesh: makeHumanoidMesh(0x3f6212, 0x1e293b, 1.0, 0xef4444, true)
-      });
-    }
-    M.bomb.state = "dropped";
-    M.bomb.x = 4; M.bomb.z = -1;
-    gToast("⚠️ PISO 5: " + count + " soldados intentan activar la bomba en el centro. ¡Detenlos!", 3800);
-  }
-
-  function spawnMob1(fromExplosion) {
-    if (M.mob1Spawned) return;
-    M.mob1Spawned = true;
-    spawnMissionEntity({
-      role: "mob1", name: "MOB 1",
-      floor: 5, x: 0, y: FY[5], z: 0,
-      hp: 460, speed: 3.9, dmg: 24, boss: true, height: 2.8,
-      mesh: makeHumanoidMesh(0x7f1d1d, 0xf97316, 1.5, 0xfef08a, false)
-    });
-    gToast(fromExplosion
-      ? "💥 ¡LA BOMBA EXPLOTÓ! Zona destruida y aturdidos — ¡Salió MOB 1!"
-      : "🛡️ ¡Bomba evitada! El candado sigue cerrado: ¡Derrota a MOB 1 para abrir la puerta!", 4000);
-  }
-
-  function spawnFloor4Swarm20() {
-    if (M.f4SwarmSpawned) return;
-    M.f4SwarmSpawned = true;
-    for (let i = 0; i < 20; i++) {
-      const ang = (i / 20) * Math.PI * 2;
-      const r = 3.5 + (i % 4) * 2.1;
-      spawnMissionEntity({
-        role: "chaser_zombie", name: "Zombie Perseguidor",
-        floor: 4, x: Math.cos(ang) * r, y: FY[4] - 1.6, z: Math.sin(ang) * r,
-        hp: 58, speed: 3.6, dmg: 11, emergeT: 1.2,
-        mesh: makeHumanoidMesh(0x365314, 0x84cc16, 0.96, 0xef4444, false)
-      });
-    }
-    gToast("🧟‍♂️ ¡20 ZOMBIES salieron del suelo y te perseguirán por TODOS los pisos!", 3800);
-  }
-
-  function spawnFloor2Horde(waveNum) {
-    for (let i = 0; i < 10; i++) {
-      spawnMissionEntity({
-        role: "dark_zombie", name: "Zombie de Oscuridad",
-        floor: 2, x: -11 + (i % 5) * 4.5, y: FY[2], z: (i < 5 ? -7.5 : 7.5),
-        hp: 62, speed: 3.7 + waveNum * 0.2, dmg: 12,
-        mesh: makeHumanoidMesh(0x1e293b, 0x4ade80, 0.98, 0x22c55e, false)
-      });
-    }
-    gToast(waveNum === 1
-      ? "🌑 ¡SE FUE LA LUZ! Linterna activa [F]. Horda 1/4 (10 zombies) atacando."
-      : "🌑 ¡Horda continua " + waveNum + "/4 atacando en la oscuridad!", 3000);
-  }
-
-  function spawnNextMercenary() {
-    if (M.f1MercSpawned >= 5) return;
-    M.f1MercSpawned += 1;
-    spawnMissionEntity({
-      role: "mercenary", name: "Mercenario Experto",
-      floor: 1, x: -10.5 + (M.f1MercSpawned % 2) * 3.5, y: FY[1], z: (M.f1MercSpawned % 2 === 0 ? -5.5 : 5.5),
-      hp: 155, speed: 4.5, dmg: 16, magAmmo: 20, reserveMags: 9,
-      mesh: makeHumanoidMesh(0x0f172a, 0x38bdf8, 1.06, 0x38bdf8, true)
-    });
-    gToast("🎯 Mercenario experto " + M.f1MercSpawned + "/5 en la Cancha de Básquet.", 2500);
-  }
-
-  function refillFromFloor6Table() {
-    const weps = E().getWeapons ? E().getWeapons() : null;
-    if (!weps) return;
-    const caps = { pistol: 60, shotgun: 32, rifle: 90, plasma: 16 };
-    weps.forEach(w => {
-      if (!w || w.melee) return;
-      w.unlocked = true;
-      const lim = caps[w.id] || 60;
-      if ((w.ammo || 0) < lim) w.ammo = lim;
-    });
-    if (E().renderWeaponsHUD) E().renderWeaponsHUD();
-    gToast("📦 Munición recargada en la mesa (2–5 cartuchos según arma).", 2000);
+    if (!hasNightVisorOwned()) { gToast("🔒 Visores Nocturnos no comprados (Tienda Oficial: 2,000 🪙).", 2800); return; }
+    M.nightVisionOn = !M.nightVisionOn; applyLightingForFloor();
   }
 
   function getWalkableSurfaceY(x, z, curY) {
@@ -18507,12 +19136,11 @@
       const s = STAIRS[i];
       if (s.lockedBy === "f5" && M.f5DoorLocked) continue;
       if (x >= s.xMin && x <= s.xMax) {
-        const zLo = Math.min(s.zStart, s.zEnd);
-        const zHi = Math.max(s.zStart, s.zEnd);
+        const zLo = Math.min(s.zStart, s.zEnd), zHi = Math.max(s.zStart, s.zEnd);
         if (z >= zLo - 0.8 && z <= zHi + 0.8) {
           const t = Math.max(0, Math.min(1, (z - s.zStart) / (s.zEnd - s.zStart)));
           const stairY = FY[s.from] + (FY[s.to] - FY[s.from]) * t;
-          if (Math.abs(curY - stairY) <= 2.6) return stairY;
+          if (Math.abs(curY - stairY) <= 2.7) return stairY;
         }
       }
     }
@@ -18539,14 +19167,109 @@
     M.enemyShots = [];
     M.enemyBombs.forEach(b => { try { if (wg) wg.remove(b.mesh); } catch (_) {} });
     M.enemyBombs = [];
+    M.tracers.forEach(t => { try { if (wg) wg.remove(t.line); t.geo.dispose(); t.mat.dispose(); } catch (_) {} });
+    M.tracers = [];
     M.enemies = [];
+    M.colliders = [];
     M.f3TripProps = [];
     M.f4Doors = [];
-    M.beacons = [];
   }
 
+  // ==================== API PUBLICA DE KILL FLAKO NIVEL 1 PRO ====================
   window.ThraxKillFlakoLv1 = {
     isActive: () => M.active,
+
+    getArsenalBadge: (w) => {
+      if (!w || !w.kfCfg) return "";
+      if (w.reloadTimer > 0) return "↻";
+      return w.magAmmo + "/" + w.reserveMags;
+    },
+
+    fireArsenalWeapon: (w) => {
+      const st = gSt();
+      const cam = gCam();
+      if (!st || !cam || !w.kfCfg) return false;
+      const cfg = w.kfCfg;
+
+      if (w.reloadTimer > 0) return true;
+      if (w.magAmmo <= 0) {
+        if (w.reserveMags > 0) {
+          startManualReload();
+        } else {
+          gToast("Sin munición en " + w.name + " — cambia de arma [1/2].", 1500);
+        }
+        return true;
+      }
+
+      w.magAmmo -= 1;
+      w.ammo = w.magAmmo + w.reserveMags * w.magSize;
+      st.player.fireTimer = cfg.cd;
+      st.player.recoil = cfg.recoil || 0.14;
+      st.cameraShake = Math.max(st.cameraShake || 0, (cfg.recoil || 0.12) * 0.55);
+      if (E().playWeapon) E().playWeapon(cfg.snd || "rifle");
+
+      const origin = new THREE.Vector3();
+      const fwd = new THREE.Vector3();
+      cam.getWorldPosition(origin);
+      cam.getWorldDirection(fwd);
+      const muzzle = new THREE.Vector3(st.player.pos.x, st.player.pos.y + 1.48, st.player.pos.z).addScaledVector(fwd, 0.85);
+      const colHex = parseInt(cfg.col.replace("#", ""), 16) || 0xfacc15;
+
+      const pellets = cfg.pellets || 1;
+      for (let p = 0; p < pellets; p++) {
+        const dir = fwd.clone();
+        dir.x += (Math.random() - 0.5) * cfg.spread;
+        dir.y += (Math.random() - 0.5) * cfg.spread;
+        dir.z += (Math.random() - 0.5) * cfg.spread;
+        dir.normalize();
+
+        let bestDist = cfg.range;
+        const hits = [];
+        st.monsters.forEach(m => {
+          if (!m || !m.alive || !m.activeTurn) return;
+          const center = new THREE.Vector3(m.pos.x, m.pos.y + (m.height || 2.0) * 0.52, m.pos.z);
+          const toM = center.clone().sub(origin);
+          const proj = toM.dot(dir);
+          if (proj < 0.2 || proj > cfg.range) return;
+          const perpSq = toM.lengthSq() - proj * proj;
+          const rad = m.boss ? 1.55 : 0.98;
+          if (perpSq <= rad * rad) {
+            hits.push({ m, dist: proj });
+          }
+        });
+        hits.sort((a, b) => a.dist - b.dist);
+
+        if (hits.length > 0) {
+          const applyList = cfg.pierce ? hits.slice(0, 3) : [hits[0]];
+          bestDist = applyList[applyList.length - 1].dist;
+          applyList.forEach(h => {
+            const kDir = dir.clone().setY(0).normalize().multiplyScalar(cfg.blast ? 1.8 : 0.65);
+            if (E().damageMonster) E().damageMonster(h.m, cfg.dmg, kDir, { isLocal: true });
+          });
+        }
+
+        const endPt = origin.clone().addScaledVector(dir, bestDist);
+        spawnTracerLine(muzzle, endPt, colHex);
+
+        if (cfg.blast && p === 0) {
+          if (E().spawnExplosion) E().spawnExplosion(endPt.clone(), colHex, cfg.blast * 0.85);
+          st.cameraShake = Math.max(st.cameraShake || 0, 0.36);
+          st.monsters.forEach(m => {
+            if (!m || !m.alive || !m.activeTurn) return;
+            const d = m.pos.distanceTo(endPt);
+            if (d < cfg.blast) {
+              const push = m.pos.clone().sub(endPt).setY(0).normalize().multiplyScalar(2.4);
+              if (E().damageMonster) E().damageMonster(m, Math.round(cfg.dmg * 0.65), push, { isLocal: true, explosive: true });
+            }
+          });
+        }
+      }
+
+      if (w.magAmmo === 0 && w.reserveMags > 0) startManualReload();
+      if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+      return true;
+    },
+
     activate: () => {
       const st = gSt();
       const wg = gWorld();
@@ -18557,7 +19280,7 @@
       M.active = true;
       M.floor = 6;
       M.f5Started = false; M.f5DoorLocked = true;
-      M.bomb = { state: "idle", x: 5, z: -2, carrier: null, installT: 0, detonateT: 15, mesh: null, light: null };
+      M.bomb = { state: "idle", x: 3.5, z: -1.5, carrier: null, installT: 0, detonateT: 15, mesh: null, light: null };
       M.mob1Spawned = false; M.mob1Dead = false; M.stunTimer = 0;
       M.f4Started = false; M.f4FastWoke = false; M.f4FastDeadCount = 0; M.f4SwarmSpawned = false;
       M.f3Started = false; M.f3DogsWoke = false; M.tripCooldown = 0;
@@ -18565,6 +19288,11 @@
       M.f2Wave = 0; M.f2WaveCooldown = 0;
       M.f1Started = false; M.f1MercSpawned = 0; M.f1MercDead = 0; M.f1MercCooldown = 0;
       M.victoryDone = false;
+
+      const weps = E().getWeapons ? E().getWeapons() : null;
+      if (weps && !M.savedBaseWeapons) {
+        M.savedBaseWeapons = weps.map(w => Object.assign({}, w));
+      }
 
       const sc = gScene();
       if (sc && !M.savedBg && sc.background) M.savedBg = sc.background.clone();
@@ -18580,57 +19308,55 @@
       st.pickups = [];
       if (Array.isArray(st.obstacles)) st.obstacles = [];
 
-      // Centinela invisible para controlar el cierre exacto al cruzar la cancha de basquet
       M.sentinel = { alive: true, activeTurn: false, boss: false, height: 1, hp: 999999, pos: new THREE.Vector3(9999, -999, 9999) };
       st.monsters.push(M.sentinel);
 
-      const weps = E().getWeapons ? E().getWeapons() : null;
-      if (weps) {
-        weps.forEach((w, idx) => {
-          if (idx <= 3) { w.unlocked = true; if (!w.melee && (w.ammo || 0) < 20) w.ammo = 30; }
-        });
-      }
       if (window.FlakoShopCombat && window.FlakoShopCombat.prepareMatchWeapon) {
         window.FlakoShopCombat.prepareMatchWeapon();
       }
-
+      applyPickedArsenalToPlayer();
       buildSchool6Floors();
 
-      // Despliegue en el Piso 6 mirando de frente a la mesa de municion y la escalera fija
       if (st.player) {
         st.player.hp = 100;
-        st.player.pos.set(-8.5, FY[6], 2.5);
+        st.player.pos.set(-1.5, FY[6], 2.2);
         st.player.vel.set(0, 0, 0);
-        st.player.yaw = -1.15;
-        st.player.pitch = -0.04;
+        st.player.yaw = 0; // Mirando directo a la Mesa de Arsenal del techo
+        st.player.pitch = -0.05;
         st.player.onGround = true;
       }
 
       document.body.classList.add("thrax-kf-lv1-active");
-      if (E().renderWeaponsHUD) E().renderWeaponsHUD();
       const zt = document.getElementById("hud-zone-title");
-      if (zt) zt.textContent = "KILL FLAKO · NIVEL 1 (6 PISOS)";
+      if (zt) zt.textContent = "KILL FLAKO · NIVEL 1";
       const hud = document.getElementById("thrax-lv1-hud"); if (hud) hud.classList.remove("hidden");
       const gb = document.getElementById("thrax-lv1-gear-btns"); if (gb) gb.classList.remove("hidden");
 
       applyLightingForFloor();
-      setHud(6, "Toma munición en la mesa (2–5 cartuchos) y baja la escalera fija al Piso 5.", null);
-      gToast("🏫 KILL FLAKO · NIVEL 1: Estás en el Techo (Piso 6). Recarga en la mesa y baja al Piso 5.", 3400);
+      setHud(6, "Acércate a la Mesa de Arsenal [E] (elige 2 de 15 armas) y baja la escalera.", null);
+      gToast("🏫 KILL FLAKO · NIVEL 1: Elige hasta 2 armas de alto calibre en el Arsenal del techo.", 3500);
     },
 
     cleanup: () => {
       if (!M.active) return;
       M.active = false;
-      M.blackoutActive = false;
-      M.nightVisionOn = false;
-      M.flashlightOn = false;
+      M.blackoutActive = false; M.nightVisionOn = false; M.flashlightOn = false;
       clearMissionVisuals();
       document.body.classList.remove("thrax-kf-lv1-active");
+
+      const weps = E().getWeapons ? E().getWeapons() : null;
+      if (weps && M.savedBaseWeapons) {
+        weps.length = 0;
+        M.savedBaseWeapons.forEach(w => weps.push(Object.assign({}, w)));
+        M.savedBaseWeapons = null;
+      }
+
       const sc = gScene();
       if (sc) {
         if (M.savedBg) sc.background = M.savedBg.clone();
         if (M.savedFog) sc.fog = M.savedFog;
       }
+      const mod = document.getElementById("modal-kf-arsenal"); if (mod) mod.classList.add("hidden");
       const hud = document.getElementById("thrax-lv1-hud"); if (hud) hud.classList.add("hidden");
       const gb = document.getElementById("thrax-lv1-gear-btns"); if (gb) gb.classList.add("hidden");
       const nv = document.getElementById("thrax-lv1-nv-overlay"); if (nv) nv.classList.add("hidden");
@@ -18645,8 +19371,10 @@
       p.pos.x = Math.max(-HALF_X + 0.85, Math.min(HALF_X - 0.85, p.pos.x));
       p.pos.z = Math.max(-HALF_Z + 0.85, Math.min(HALF_Z - 0.85, p.pos.z));
 
-      if (M.f5DoorLocked && Math.abs(p.pos.y - FY[5]) < 2.2 && p.pos.x < -10.3 && p.pos.z < -7.5) {
-        p.pos.z = -7.5;
+      resolveCollisionsXZ(p.pos, M.floor, 0.52);
+
+      if (M.f5DoorLocked && Math.abs(p.pos.y - FY[5]) < 2.2 && p.pos.x < -11.8 && p.pos.z < -8.8) {
+        p.pos.z = -8.8;
       }
 
       if (Math.abs(p.pos.y - FY[4]) < 2.2) {
@@ -18659,21 +19387,14 @@
 
       if (M.stunTimer > 0) {
         M.stunTimer = Math.max(0, M.stunTimer - dt);
-        p.vel.x *= 0.4; p.vel.z *= 0.4;
+        p.vel.x *= 0.35; p.vel.z *= 0.35;
       }
       const stFx = document.getElementById("thrax-lv1-stun-fx");
       if (stFx) stFx.style.opacity = M.stunTimer > 0 ? String(Math.min(0.85, M.stunTimer * 0.35)) : "0";
 
-      // Anclaje suave de altura en pisos y escaleras (evita caidas o rebotes)
       const surfY = getWalkableSurfaceY(p.pos.x, p.pos.z, p.pos.y);
-      if (p.vel.y <= 1.2 && Math.abs(p.pos.y - surfY) <= 1.35) {
-        p.pos.y = surfY;
-        p.vel.y = 0;
-        p.onGround = true;
-      } else if (p.pos.y < surfY) {
-        p.pos.y = surfY;
-        p.vel.y = 0;
-        p.onGround = true;
+      if ((p.vel.y <= 1.2 && Math.abs(p.pos.y - surfY) <= 1.35) || p.pos.y < surfY) {
+        p.pos.y = surfY; p.vel.y = 0; p.onGround = true;
       } else {
         p.vel.y -= 20 * dt;
         p.pos.y += p.vel.y * dt;
@@ -18693,18 +19414,14 @@
         }
         if (M.floor === 3 && !M.f3Started) {
           M.f3Started = true;
-          gToast("🤫 PISO 3: Cruza la biblioteca y evita tropezar con cuadernos, cajas o sillas.", 3800);
+          gToast("🤫 PISO 3: Cruza la biblioteca y esquiva cuadernos, cajas y sillas sin tropezar.", 3800);
         }
         if (M.floor === 2 && !M.f2Started) {
-          M.f2Started = true;
-          M.blackoutActive = true;
-          M.flashlightOn = true;
-          M.f2Wave = 1;
+          M.f2Started = true; M.blackoutActive = true; M.flashlightOn = true; M.f2Wave = 1;
           spawnFloor2Horde(1);
         }
         if (M.floor === 1 && !M.f1Started) {
-          M.f1Started = true;
-          M.blackoutActive = false;
+          M.f1Started = true; M.blackoutActive = false;
           spawnNextMercenary();
         }
         applyLightingForFloor();
@@ -18718,18 +19435,41 @@
       if (!M.active || !st || !st.player || !wg) return;
       const p = st.player;
 
+      // Temporizador de recarga de las 2 armas de alto calibre
+      const weps = E().getWeapons ? E().getWeapons() : null;
+      if (weps) {
+        weps.forEach(w => {
+          if (w && w.reloadTimer > 0) {
+            w.reloadTimer = Math.max(0, w.reloadTimer - dt);
+            if (w.reloadTimer === 0 && E().renderWeaponsHUD) E().renderWeaponsHUD();
+          }
+        });
+      }
+
+      // Actualizar trazadoras de disparos
+      for (let i = M.tracers.length - 1; i >= 0; i--) {
+        const tr = M.tracers[i];
+        tr.age -= dt;
+        tr.mat.opacity = Math.max(0, tr.age * 11);
+        if (tr.age <= 0) {
+          try { wg.remove(tr.line); tr.geo.dispose(); tr.mat.dispose(); } catch (_) {}
+          M.tracers.splice(i, 1);
+        }
+      }
+
       if (M.flashLightObj && cam) {
         const fwd = new THREE.Vector3();
         cam.getWorldDirection(fwd);
         M.flashLightObj.position.set(p.pos.x, p.pos.y + 1.55, p.pos.z);
-        M.flashTargetObj.position.copy(M.flashLightObj.position).addScaledVector(fwd, 13);
+        M.flashTargetObj.position.copy(M.flashLightObj.position).addScaledVector(fwd, 14);
       }
 
+      // Interacciones contextuales [E]
       let promptTxt = null, promptFn = null;
-      if (M.floor === 6 && Math.hypot(p.pos.x - (-1.5), p.pos.z - (-5.0)) < 4.5) {
-        promptTxt = "Recoger munición (2–5 cartuchos)";
-        promptFn = refillFromFloor6Table;
-      } else if (M.floor === 5 && (M.bomb.state === "installing" || M.bomb.state === "armed") && Math.hypot(p.pos.x - M.bomb.x, p.pos.z - M.bomb.z) < 3.2) {
+      if (M.floor === 6 && Math.hypot(p.pos.x - (-1.5), p.pos.z - (-6.2)) < 5.2) {
+        promptTxt = "Abrir Arsenal (15 Armas · Máx 2)";
+        promptFn = openArsenalModal;
+      } else if (M.floor === 5 && (M.bomb.state === "installing" || M.bomb.state === "armed") && Math.hypot(p.pos.x - M.bomb.x, p.pos.z - M.bomb.z) < 3.4) {
         promptTxt = "Desactivar Bomba [E]";
         promptFn = () => {
           M.bomb.state = "defused";
@@ -18738,7 +19478,7 @@
         };
       } else if (M.floor === 4) {
         M.f4Doors.forEach(d => {
-          if (!d.open && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < 2.9) {
+          if (!d.open && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < 3.0) {
             promptTxt = "Abrir " + d.label;
             promptFn = () => { d.open = true; d.mesh.visible = false; };
           }
@@ -18746,6 +19486,7 @@
       }
       if (E().setInteractPrompt) E().setInteractPrompt(promptTxt, promptFn);
 
+      // --- BOMBA DEL PISO 5 (relevo + 3s instalacion + 15s explosion) ---
       let alertTxt = null;
       if (M.f5Started && !M.mob1Dead) {
         const aliveSoldiers = M.enemies.filter(e => e.alive && e.role === "soldier");
@@ -18753,8 +19494,7 @@
           if (aliveSoldiers.length > 0) {
             let best = aliveSoldiers[0], bd = 999;
             aliveSoldiers.forEach(s => { const d = Math.hypot(s.pos.x - M.bomb.x, s.pos.z - M.bomb.z); if (d < bd) { bd = d; best = s; } });
-            M.bomb.carrier = best;
-            M.bomb.state = "carried";
+            M.bomb.carrier = best; M.bomb.state = "carried";
           } else if (!M.mob1Spawned) {
             M.bomb.state = "defused";
             if (M.bomb.mesh) M.bomb.mesh.visible = false;
@@ -18765,7 +19505,7 @@
           if (!c || !c.alive) { M.bomb.carrier = null; M.bomb.state = "dropped"; }
           else {
             M.bomb.x = c.pos.x; M.bomb.z = c.pos.z;
-            if (Math.hypot(c.pos.x, c.pos.z) < 1.7) {
+            if (Math.hypot(c.pos.x, c.pos.z) < 1.8) {
               M.bomb.state = "installing"; M.bomb.installT = 3.0; M.bomb.x = 0; M.bomb.z = 0;
             }
           }
@@ -18777,64 +19517,63 @@
             alertTxt = "💣 Soldado instalando bomba: " + Math.max(0, M.bomb.installT).toFixed(1) + "s (¡Mátalo!)";
             if (M.bomb.installT <= 0) {
               M.bomb.state = "armed"; M.bomb.detonateT = 15.0; M.bomb.carrier = null;
-              gToast("🚨 ¡BOMBA ACTIVADA! 15 s para explotar (desactívala con [E] en el centro).", 3200);
+              gToast("🚨 ¡BOMBA ACTIVADA! 15 s para explotar — desactívala con [E] en el centro.", 3200);
             }
           }
         } else if (M.bomb.state === "armed") {
           M.bomb.detonateT -= dt;
-          alertTxt = "☢️ BOMBA ACTIVA: " + Math.max(0, M.bomb.detonateT).toFixed(1) + "s — Acércate [E] para desactivar";
+          alertTxt = "☢️ BOMBA ACTIVA: " + Math.max(0, M.bomb.detonateT).toFixed(1) + "s — Acércate [E] para evitar explosión";
           if (M.bomb.detonateT <= 0) {
             M.bomb.state = "exploded";
             if (M.bomb.mesh) M.bomb.mesh.visible = false;
-            if (E().spawnExplosion) E().spawnExplosion(new THREE.Vector3(0, FY[5] + 1, 0), 0xf97316, 8.5);
-            const crater = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.2, 0.25, 14), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+            if (E().spawnExplosion) E().spawnExplosion(new THREE.Vector3(0, FY[5] + 1, 0), 0xf97316, 9.5);
+            const crater = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.4, 0.25, 16), new THREE.MeshBasicMaterial({ color: 0x090d16 }));
             crater.position.set(0, FY[5] + 0.08, 0);
             wg.add(crater);
-            if (M.floor === 5 && Math.hypot(p.pos.x, p.pos.z) < 11.5) damagePlayer(26, 3.5);
+            if (M.floor === 5 && Math.hypot(p.pos.x, p.pos.z) < 12.5) damagePlayer(28, 3.5);
             spawnMob1(true);
           }
         }
         if (M.bomb.mesh && M.bomb.mesh.visible) {
-          M.bomb.mesh.position.set(M.bomb.x, FY[5] + (M.bomb.state === "carried" ? 1.15 : 0.26), M.bomb.z);
-          if (M.bomb.light) M.bomb.light.visible = Math.floor(elapsed * 8) % 2 === 0;
+          M.bomb.mesh.position.set(M.bomb.x, FY[5] + (M.bomb.state === "carried" ? 1.15 : 0.20), M.bomb.z);
+          if (M.bomb.light) M.bomb.light.visible = Math.floor(elapsed * 10) % 2 === 0;
         }
       }
 
+      // --- PISO 3: TROPIEZO AUTOMATICO ---
       if (M.tripCooldown > 0) M.tripCooldown -= dt;
       if (M.floor === 3 && !M.f3DogsWoke) {
         for (let i = 0; i < M.f3TripProps.length; i++) {
           const pr = M.f3TripProps[i];
           if (Math.hypot(p.pos.x - pr.x, p.pos.z - pr.z) < pr.rad + 0.34 && M.tripCooldown <= 0) {
             M.tripCooldown = 1.4;
-            pr.mesh.rotation.z = 0.65;
-            st.cameraShake = Math.max(st.cameraShake || 0, 0.36);
+            pr.mesh.rotation.z = 0.72;
+            st.cameraShake = Math.max(st.cameraShake || 0, 0.38);
             M.f3DogsWoke = true;
             M.enemies.forEach(e => { if (e.role === "dog_zombie") { e.asleep = false; e.mesh.rotation.x = 0; } });
-            gToast("💥 ¡TROPEZASTE con un objeto! Los 5 perros zombies despertaron.", 3400);
+            gToast("💥 ¡TROPEZASTE! El ruido despertó a los 5 perros zombies.", 3400);
             break;
           }
         }
       }
 
+      // --- PISO 2: 3 HORDAS CONTINUAS ---
       if (M.f2Started && M.f2Wave >= 1 && M.f2Wave < 4) {
         const aliveDark = M.enemies.filter(e => e.alive && e.role === "dark_zombie").length;
         if (aliveDark <= 3) {
           M.f2WaveCooldown += dt;
-          if (M.f2WaveCooldown >= 2.2) {
-            M.f2WaveCooldown = 0;
-            M.f2Wave += 1;
-            spawnFloor2Horde(M.f2Wave);
-          }
+          if (M.f2WaveCooldown >= 2.0) { M.f2WaveCooldown = 0; M.f2Wave += 1; spawnFloor2Horde(M.f2Wave); }
         }
       }
 
+      // --- PISO 1: 5 MERCENARIOS + META CANCHA DE BASQUET ---
       if (M.f1Started && !M.victoryDone) {
         const aliveMerc = M.enemies.filter(e => e.alive && e.role === "mercenary").length;
         if (aliveMerc === 0 && M.f1MercSpawned < 5) {
           M.f1MercCooldown += dt;
-          if (M.f1MercCooldown >= 1.2) { M.f1MercCooldown = 0; spawnNextMercenary(); }
+          if (M.f1MercCooldown >= 1.1) { M.f1MercCooldown = 0; spawnNextMercenary(); }
         }
-        if (M.floor === 1 && p.pos.x <= -10.8 && Math.abs(p.pos.z) <= 4.8 && M.f1MercDead >= 5) {
+        if (M.floor === 1 && p.pos.x <= -12.0 && Math.abs(p.pos.z) <= 5.2 && M.f1MercDead >= 5) {
           M.victoryDone = true;
           if (M.sentinel) M.sentinel.alive = false;
           try {
@@ -18849,6 +19588,7 @@
         }
       }
 
+      // --- IA DE COMBATE BRUTAL Y ANIMACION DE TODOS LOS ENEMIGOS ---
       for (let i = M.enemies.length - 1; i >= 0; i--) {
         const e = M.enemies[i];
         if (!e.alive) {
@@ -18859,15 +19599,14 @@
               spawnMissionEntity({
                 role: e.containsRole, name: e.containsRole.toUpperCase(),
                 floor: 4, x: e.pos.x, y: FY[4], z: e.pos.z,
-                hp: 340, speed: 4.1, dmg: 22, boss: true, height: 2.5,
-                mesh: makeHumanoidMesh(e.mobColor, 0xf8fafc, 1.38, e.mobColor, false)
+                hp: 380, speed: 4.6, dmg: 24, boss: true, height: 2.6,
+                mesh: makeTacticalEnemyMesh({ bodyCol: e.mobColor, headCol: 0xf8fafc, scale: 1.42, visorCol: e.mobColor, tactical: true, boss: true })
               });
               M.f4FastWoke = true;
               M.enemies.forEach(z => { if (z.role === "fast_zombie") { z.asleep = false; z.mesh.rotation.x = 0; } });
               gToast("🧪 ¡Cápsula rota! Se liberó " + e.containsRole.toUpperCase() + " y despertaron los veloces.", 3200);
             } else if (e.role === "mob1") {
-              M.mob1Dead = true;
-              M.f5DoorLocked = false;
+              M.mob1Dead = true; M.f5DoorLocked = false;
               if (M.f5DoorMesh) M.f5DoorMesh.visible = false;
               if (M.f5LockMesh) M.f5LockMesh.visible = false;
               gToast("🔓 ¡MOB 1 vencido! Candado abierto: baja por la escalera de metal al Piso 4.", 3600);
@@ -18881,6 +19620,19 @@
           continue;
         }
 
+        const parts = e.mesh.userData && e.mesh.userData.parts;
+        if (parts && parts.muzzle && e.muzzleT > 0) {
+          e.muzzleT -= dt;
+          parts.muzzle.visible = e.muzzleT > 0;
+        }
+        // Barra de vida 3D orientada a la camara al recibir dano
+        if (parts && parts.hpBg && parts.hpFill && cam && e.hp < e.maxHp) {
+          parts.hpBg.visible = true; parts.hpFill.visible = true;
+          const pct = Math.max(0.02, e.hp / e.maxHp);
+          parts.hpFill.scale.x = pct;
+          parts.hpBg.lookAt(cam.position); parts.hpFill.lookAt(cam.position);
+        }
+
         if (e.emergeT > 0) {
           e.emergeT = Math.max(0, e.emergeT - dt);
           e.pos.y = FY[4] - e.emergeT * 1.3;
@@ -18890,7 +19642,7 @@
         if (e.role === "capsule") continue;
 
         if (e.role === "fast_zombie" && e.asleep) {
-          if (M.floor === 4 && (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 4.5 || p.fireTimer > 0)) {
+          if (M.floor === 4 && (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 4.8 || p.fireTimer > 0)) {
             M.f4FastWoke = true;
             M.enemies.forEach(z => { if (z.role === "fast_zombie") { z.asleep = false; z.mesh.rotation.x = 0; } });
             gToast("⚡ ¡Los 5 zombies veloces despertaron!", 2500);
@@ -18898,7 +19650,7 @@
           continue;
         }
         if (e.role === "dog_zombie" && e.asleep) {
-          if (M.floor === 3 && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 3.4) {
+          if (M.floor === 3 && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 3.6) {
             M.f3DogsWoke = true;
             M.enemies.forEach(z => { if (z.role === "dog_zombie") { z.asleep = false; z.mesh.rotation.x = 0; } });
             gToast("🐕 ¡Los 5 perros zombies te descubrieron!", 2500);
@@ -18907,94 +19659,152 @@
         }
 
         const canFollowFloors = (e.role === "chaser_zombie");
-        if (!canFollowFloors && Math.abs(e.pos.y - p.pos.y) > 3.2) continue;
+        if (!canFollowFloors && Math.abs(e.pos.y - p.pos.y) > 3.6) continue;
 
-        let tx = p.pos.x, tz = p.pos.z;
-        if (e.role === "soldier" && M.bomb.carrier === e) { tx = 0; tz = 0; }
+        const isBombRunner = (e.role === "soldier" && M.bomb.carrier === e && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) > 5.5);
+        const tx = isBombRunner ? 0 : p.pos.x;
+        const tz = isBombRunner ? 0 : p.pos.z;
 
         const dx = tx - e.pos.x, dz = tz - e.pos.z;
         const dist = Math.hypot(dx, dz) || 0.001;
-        e.mesh.rotation.y = Math.atan2(dx, dz);
+        const pDx = p.pos.x - e.pos.x, pDz = p.pos.z - e.pos.z;
+        const distP = Math.hypot(pDx, pDz) || 0.001;
+
+        e.mesh.rotation.y = Math.atan2(isBombRunner ? dx : pDx, isBombRunner ? dz : pDz);
 
         if (canFollowFloors && Math.abs(e.pos.y - p.pos.y) > 0.4) {
-          e.pos.y += Math.sign(p.pos.y - e.pos.y) * Math.min(Math.abs(p.pos.y - e.pos.y), 2.8 * dt);
+          e.pos.y += Math.sign(p.pos.y - e.pos.y) * Math.min(Math.abs(p.pos.y - e.pos.y), 3.1 * dt);
         }
 
+        let moved = false;
         if (e.role === "soldier" || e.role === "mercenary") {
-          const keepDist = (M.bomb.carrier === e) ? 0.5 : (e.role === "mercenary" ? 6.5 : 5.5);
+          e.strafeTimer -= dt;
+          if (e.strafeTimer <= 0) { e.strafeTimer = 1.0 + Math.random() * 1.4; e.strafeDir *= -1; }
+          const keepDist = isBombRunner ? 0.5 : (e.role === "mercenary" ? 6.2 : 4.8);
+          const nx = dx / dist, nz = dz / dist;
           if (dist > keepDist) {
-            e.pos.x += (dx / dist) * e.speed * dt;
-            e.pos.z += (dz / dist) * e.speed * dt;
+            e.pos.x += (nx * e.speed + (-nz) * e.strafeDir * 1.4) * dt;
+            e.pos.z += (nz * e.speed + (nx) * e.strafeDir * 1.4) * dt;
+            moved = true;
+          } else {
+            // Flanqueo lateral agresivo mientras dispara
+            e.pos.x += (-nz) * e.strafeDir * 2.2 * dt;
+            e.pos.z += (nx) * e.strafeDir * 2.2 * dt;
+            moved = true;
           }
-          if (M.bomb.carrier !== e && dist < 24) {
-            if (e.reloadCd > 0) e.reloadCd -= dt;
-            else {
+
+          // Culatazo brutal cuerpo a cuerpo si el jugador se pega al soldado/mercenario
+          if (distP < 2.25) {
+            e.meleeCd -= dt;
+            if (e.meleeCd <= 0) {
+              e.meleeCd = 0.72;
+              damagePlayer(e.role === "mercenary" ? 20 : 16, 0.35);
+            }
+          }
+
+          // Fuego brutal en rafagas de metralleta (15 balas seguidas x 5 cartuchos) + granadas
+          if (!isBombRunner && distP < 28) {
+            if (e.reloadCd > 0) {
+              e.reloadCd -= dt;
+            } else if (e.burstPause > 0) {
+              e.burstPause -= dt;
+            } else {
               e.fireCd -= dt;
               if (e.fireCd <= 0 && e.magAmmo > 0) {
                 e.magAmmo -= 1;
-                e.fireCd = e.role === "mercenary" ? 0.22 : 0.28;
-                const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshBasicMaterial({ color: e.role === "mercenary" ? 0x38bdf8 : 0xfacc15 }));
-                bMesh.position.set(e.pos.x, e.pos.y + 1.35, e.pos.z);
+                e.burstLeft -= 1;
+                e.fireCd = e.role === "mercenary" ? 0.11 : 0.14;
+                if (e.burstLeft <= 0) { e.burstLeft = 5; e.burstPause = 0.58; }
+                e.muzzleT = 0.06;
+                if (parts && parts.muzzle) parts.muzzle.visible = true;
+
+                const sCol = e.role === "mercenary" ? 0x38bdf8 : 0xfacc15;
+                const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshBasicMaterial({ color: sCol }));
+                const muzzlePos = new THREE.Vector3(e.pos.x, e.pos.y + 1.38, e.pos.z);
+                bMesh.position.copy(muzzlePos);
                 wg.add(bMesh);
-                const dir = new THREE.Vector3(p.pos.x - e.pos.x, (p.pos.y + 1.1) - (e.pos.y + 1.35), p.pos.z - e.pos.z).normalize();
-                M.enemyShots.push({ mesh: bMesh, vel: dir.multiplyScalar(e.role === "mercenary" ? 28 : 22), dmg: e.dmg, age: 0 });
-                if (e.magAmmo === 0 && e.reserveMags > 0) { e.reserveMags -= 1; e.magAmmo = 15; e.reloadCd = 2.0; }
+                const dir = new THREE.Vector3(
+                  p.pos.x - e.pos.x + (Math.random() - 0.5) * 0.45,
+                  (p.pos.y + 1.05) - (e.pos.y + 1.38),
+                  p.pos.z - e.pos.z + (Math.random() - 0.5) * 0.45
+                ).normalize();
+                M.enemyShots.push({ mesh: bMesh, vel: dir.multiplyScalar(e.role === "mercenary" ? 32 : 27), dmg: e.dmg, age: 0 });
+                if (e.magAmmo === 0 && e.reserveMags > 0) { e.reserveMags -= 1; e.magAmmo = 15; e.reloadCd = 1.65; }
               }
             }
-            if (e.role === "soldier") {
+            if (e.role === "soldier" || e.role === "mercenary") {
               e.grenadeCd -= dt;
-              if (e.grenadeCd <= 0 && dist < 15) {
-                e.grenadeCd = 7 + Math.random() * 5;
-                const gMesh = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-                gMesh.position.set(e.pos.x, e.pos.y + 1.5, e.pos.z);
+              if (e.grenadeCd <= 0 && distP < 18 && distP > 4.0) {
+                e.grenadeCd = 5.5 + Math.random() * 4.5;
+                const gMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+                gMesh.position.set(e.pos.x, e.pos.y + 1.6, e.pos.z);
                 wg.add(gMesh);
-                M.enemyBombs.push({ mesh: gMesh, vel: new THREE.Vector3((p.pos.x - e.pos.x) * 0.9, 5.2, (p.pos.z - e.pos.z) * 0.9), fuse: 1.5, floorY: e.pos.y });
+                M.enemyBombs.push({ mesh: gMesh, vel: new THREE.Vector3((p.pos.x - e.pos.x) * 0.92, 5.4, (p.pos.z - e.pos.z) * 0.92), fuse: 1.45, floorY: e.pos.y });
               }
             }
           }
         } else {
-          if (dist > 1.35) {
+          // Persecucion agresiva y embestida cuerpo a cuerpo (Mob 1/2/3, zombies, perros)
+          if (dist > 1.45) {
             e.pos.x += (dx / dist) * e.speed * dt;
             e.pos.z += (dz / dist) * e.speed * dt;
+            moved = true;
           } else {
             e.meleeCd -= dt;
             if (e.meleeCd <= 0) {
-              e.meleeCd = (e.role === "fast_zombie" || e.role === "dog_zombie") ? 0.72 : 1.05;
-              damagePlayer(e.dmg, 0);
+              e.meleeCd = (e.role === "fast_zombie" || e.role === "dog_zombie") ? 0.62 : 0.85;
+              damagePlayer(e.dmg, e.boss ? 0.35 : 0);
             }
           }
         }
 
+        // Aplicar empuje por balas + colision contra paredes/mobiliario escolar
+        if (e.knockback && e.knockback.lengthSq() > 0.001) {
+          e.pos.addScaledVector(e.knockback, dt * 4);
+          e.knockback.multiplyScalar(Math.max(0, 1 - dt * 8));
+        }
         e.pos.x = Math.max(-HALF_X + 0.9, Math.min(HALF_X - 0.9, e.pos.x));
         e.pos.z = Math.max(-HALF_Z + 0.9, Math.min(HALF_Z - 0.9, e.pos.z));
+        if (!canFollowFloors) resolveCollisionsXZ(e.pos, e.floor, 0.55);
         e.mesh.position.copy(e.pos);
+
+        // Animacion de carrera/combate en piernas y brazos
+        if (parts && moved) {
+          e.animPhase += dt * (e.speed * 2.4);
+          const sw = Math.sin(e.animPhase) * 0.65;
+          if (parts.legL) parts.legL.rotation.x = sw;
+          if (parts.legR) parts.legR.rotation.x = -sw;
+          if (parts.armL && !e.hasGun) parts.armL.rotation.x = -sw * 0.8 - 0.4;
+          if (parts.armR && !e.hasGun) parts.armR.rotation.x = sw * 0.8 - 0.4;
+        }
       }
 
+      // Actualizar disparos y granadas enemigas
       for (let i = M.enemyShots.length - 1; i >= 0; i--) {
         const s = M.enemyShots[i];
         s.age += dt;
         s.mesh.position.addScaledVector(s.vel, dt);
-        const hitP = Math.hypot(s.mesh.position.x - p.pos.x, s.mesh.position.z - p.pos.z) < 0.75 && Math.abs(s.mesh.position.y - (p.pos.y + 1.0)) < 1.1;
+        const hitP = Math.hypot(s.mesh.position.x - p.pos.x, s.mesh.position.z - p.pos.z) < 0.78 && Math.abs(s.mesh.position.y - (p.pos.y + 1.0)) < 1.15;
         if (hitP) damagePlayer(s.dmg, 0);
         if (hitP || s.age > 2.0) { try { wg.remove(s.mesh); } catch (_) {} M.enemyShots.splice(i, 1); }
       }
       for (let i = M.enemyBombs.length - 1; i >= 0; i--) {
         const b = M.enemyBombs[i];
-        b.fuse -= dt; b.vel.y -= 11 * dt;
+        b.fuse -= dt; b.vel.y -= 11.5 * dt;
         b.mesh.position.addScaledVector(b.vel, dt);
-        if (b.mesh.position.y < b.floorY + 0.2) { b.mesh.position.y = b.floorY + 0.2; b.vel.multiplyScalar(0.4); }
+        if (b.mesh.position.y < b.floorY + 0.2) { b.mesh.position.y = b.floorY + 0.2; b.vel.multiplyScalar(0.35); }
         if (b.fuse <= 0) {
-          if (E().spawnExplosion) E().spawnExplosion(b.mesh.position.clone(), 0xf97316, 4.2);
-          if (Math.hypot(b.mesh.position.x - p.pos.x, b.mesh.position.z - p.pos.z) < 3.8 && Math.abs(b.mesh.position.y - p.pos.y) < 2.2) damagePlayer(20, 0.8);
+          if (E().spawnExplosion) E().spawnExplosion(b.mesh.position.clone(), 0xf97316, 4.6);
+          if (Math.hypot(b.mesh.position.x - p.pos.x, b.mesh.position.z - p.pos.z) < 4.2 && Math.abs(b.mesh.position.y - p.pos.y) < 2.2) damagePlayer(22, 0.9);
           try { wg.remove(b.mesh); } catch (_) {} M.enemyBombs.splice(i, 1);
         }
       }
 
       const objMap = {
-        6: "Recoge munición en la mesa (2–5 cartuchos) y baja la escalera fija al Piso 5.",
-        5: M.f5DoorLocked ? "Detén la bomba o vence a MOB 1 para abrir el candado." : "Candado abierto: baja por la escalera de metal al Piso 4.",
-        4: M.f4SwarmSpawned ? "Elimina a los 20 zombies perseguidores y baja al Piso 3." : "Cruza las 2 puertas (2 cápsulas frágiles + 5 zombies veloces).",
-        3: M.f3DogsWoke ? "¡Sobrevive a los 5 perros zombies y baja al Piso 2!" : "Cruza la biblioteca y esquiva objetos sin tropezar.",
+        6: "Equipa 2 de 15 armas de alto calibre en la Mesa de Arsenal [E] y baja al Piso 5.",
+        5: M.f5DoorLocked ? "Sobrevive al asalto, detén la bomba y vence a MOB 1 para soltar el candado." : "Candado abierto: baja por la escalera de metal al Piso 4.",
+        4: M.f4SwarmSpawned ? "Elimina a los 20 zombies perseguidores y baja al Piso 3." : "Cruza las 2 puertas con cuidado (2 cápsulas frágiles + 5 veloces).",
+        3: M.f3DogsWoke ? "¡Sobrevive a los 5 perros zombies y baja al Piso 2!" : "Cruza la biblioteca y esquiva cuadernos, cajas y sillas sin tropezar.",
         2: "Apagón total: resiste las 4 hordas (" + M.f2Wave + "/4) y baja al Piso 1.",
         1: "Vence a los 5 mercenarios (" + M.f1MercDead + "/5) y cruza la cancha de básquet."
       };
@@ -19002,30 +19812,20 @@
     }
   };
 
-  // Alias seguro y etiquetado del escenario Colegio como Nivel 1 dentro del modal de KILL FLAKO
   window.ThraxMissionLv1 = window.ThraxKillFlakoLv1;
 
-  function labelKillFlakoScenarioCard() {
-    const mod = document.getElementById("modal-scenarios");
-    if (!mod) return;
-    mod.querySelectorAll("h3, div, p, span").forEach(el => {
-      if (el.children.length > 0) return;
-      const t = (el.textContent || "").trim();
-      if (/^Colegio de Terror$/i.test(t)) {
-        el.textContent = "Nivel 1 · Colegio (6 Pisos)";
-      }
-    });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", labelKillFlakoScenarioCard);
-  else labelKillFlakoScenarioCard();
-
+  document.getElementById("btn-kf-ars-confirm").addEventListener("click", closeArsenalModal);
+  document.getElementById("btn-kf-ars-refill").addEventListener("click", () => { refillCurrentArsenalMags(); });
   document.getElementById("btn-lv1-flash").addEventListener("click", (e) => { e.stopPropagation(); toggleFlashlight(); });
   document.getElementById("btn-lv1-nv").addEventListener("click", (e) => { e.stopPropagation(); toggleNightVision(); });
+  document.getElementById("btn-lv1-reload").addEventListener("click", (e) => { e.stopPropagation(); startManualReload(); });
+
   window.addEventListener("keydown", (e) => {
     const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || !M.active) return;
     if (e.code === "KeyF") toggleFlashlight();
     else if (e.code === "KeyN") toggleNightVision();
+    else if (e.code === "KeyR") startManualReload();
   });
 })();
 </script>
