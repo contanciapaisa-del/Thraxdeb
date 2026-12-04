@@ -5762,7 +5762,7 @@
         spawnSevenMonsters();
       /* FLAKO_MOBS_MAPS_HOOKS_START */ if (typeof expandMapAndAddProps === "function") expandMapAndAddProps();
       /* FLAKO_SQUAD_INIT_START */ if (window.FlakoShopCombat && window.FlakoShopCombat.prepareMatchWeapon) window.FlakoShopCombat.prepareMatchWeapon();
-      if (window.FlakoSquad && window.FlakoSquad.onMatchStarted) window.FlakoSquad.onMatchStarted(scenarioKey, __mpOpts || {});
+      if (scenarioKey !== "terror" && window.FlakoSquad && window.FlakoSquad.onMatchStarted) window.FlakoSquad.onMatchStarted(scenarioKey, __mpOpts || {});
       /* THRAX_KF_LV1_START_HOOK_START */ if (scenarioKey === "terror" && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.activate) window.ThraxKillFlakoLv1.activate(); /* THRAX_KF_LV1_START_HOOK_END */ /* FLAKO_SQUAD_INIT_END */ /* FLAKO_MOBS_MAPS_HOOKS_END */
 
         refreshEquippedWeaponVisuals();
@@ -8558,7 +8558,7 @@
           /* THRAX_LV1_TICK_END */
           updateProjectilesAndEffects(dt);
           if (typeof animateMobsAndPushObjects === "function" && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
-          if (window.FlakoSquad && window.FlakoSquad.tick) window.FlakoSquad.tick(dt, elapsed);
+          if (window.FlakoSquad && window.FlakoSquad.tick && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) window.FlakoSquad.tick(dt, elapsed);
           if (window.FlakoShopCombat && window.FlakoShopCombat.tick) window.FlakoShopCombat.tick(dt, elapsed);
           if (state.mode === "PLAYING" && state.player && state.player.hp <= 0 && !(window.ThraxSurvivalSys && window.ThraxSurvivalSys.interceptDeath && window.ThraxSurvivalSys.interceptDeath())) {
             if (!(window.FlakoSquad && window.FlakoSquad.onLocalPlayerDown && window.FlakoSquad.onLocalPlayerDown())) {
@@ -18228,6 +18228,9 @@
     f1MercCooldown: 0,
     f3BossSpawned: false, f2BossSpawned: false, f1BossSpawned: false, f1BossDead: false,
     medkitPickups: [],
+    playerBleedT: 0, playerBleedAcc: 0, playerSlowed: false,
+    pheromoneT: 0, f3StealthAwarded: false, f2Wave2CombatT: 0,
+    f2WaveTotal: 10, f2WaveDead: 0, sessionCoins: 0,
     enemyShots: [],
     enemyBombs: [],
     enemies: [],
@@ -18705,38 +18708,125 @@
     a.tagTex.needsUpdate = true;
   }
 
+  function makeCharacterFaceTex(kind, eyeCol) {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const x = c.getContext("2d");
+    if (kind === "skull_mask") {
+      x.fillStyle = "#111827"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#e2e8f0"; x.fillRect(14, 34, 36, 22);
+      x.fillStyle = "#0f172a";
+      for (let i = 0; i < 5; i++) x.fillRect(18 + i * 6, 40, 3, 14);
+      x.fillStyle = eyeCol || "#a855f7"; x.fillRect(12, 18, 16, 10); x.fillRect(36, 18, 16, 10);
+      x.fillStyle = "#ffffff"; x.fillRect(15, 20, 4, 3); x.fillRect(39, 20, 4, 3);
+    } else if (kind === "specops") {
+      x.fillStyle = "#18181b"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#27272a"; x.fillRect(8, 38, 48, 22);
+      x.fillStyle = "#090d16"; x.fillRect(6, 14, 52, 18);
+      x.fillStyle = eyeCol || "#f97316"; x.fillRect(10, 18, 18, 10); x.fillRect(36, 18, 18, 10);
+      x.fillStyle = "#ffffff"; x.fillRect(13, 20, 5, 3); x.fillRect(39, 20, 5, 3);
+      x.fillStyle = "#3f3f46"; x.fillRect(24, 44, 16, 8);
+    } else if (kind === "zombie") {
+      x.fillStyle = "#4d7c0f"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#365314"; x.fillRect(0, 0, 64, 14);
+      x.fillStyle = "#111827"; x.fillRect(11, 18, 15, 11); x.fillRect(38, 18, 15, 11);
+      x.fillStyle = eyeCol || "#ef4444"; x.fillRect(15, 21, 7, 6); x.fillRect(42, 21, 7, 6);
+      x.fillStyle = "#7f1d1d"; x.fillRect(16, 42, 32, 11);
+      x.fillStyle = "#fef3c7"; x.fillRect(20, 42, 5, 4); x.fillRect(30, 42, 5, 4); x.fillRect(39, 42, 5, 4);
+    } else {
+      // Rostro humano detallado para companeros sobrevivientes
+      x.fillStyle = "#f2c6a0"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#e0a97f"; x.fillRect(0, 50, 64, 14);
+      // Cejas
+      x.fillStyle = "#1e293b"; x.fillRect(11, 15, 15, 4); x.fillRect(38, 15, 15, 4);
+      // Ojos con blanco, iris y brillo
+      x.fillStyle = "#ffffff"; x.fillRect(12, 21, 13, 10); x.fillRect(39, 21, 13, 10);
+      x.fillStyle = eyeCol || "#0284c7"; x.fillRect(16, 22, 7, 8); x.fillRect(43, 22, 7, 8);
+      x.fillStyle = "#0f172a"; x.fillRect(18, 24, 3, 4); x.fillRect(45, 24, 3, 4);
+      x.fillStyle = "#ffffff"; x.fillRect(15, 22, 2, 2); x.fillRect(42, 22, 2, 2);
+      // Nariz y boca firme
+      x.fillStyle = "#d4986a"; x.fillRect(30, 33, 4, 7);
+      x.fillStyle = "#9a3412"; x.fillRect(23, 46, 18, 4);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    return t;
+  }
+
+  function awardMissionCoins(amount, reason) {
+    if (!amount || amount <= 0) return;
+    M.sessionCoins = (M.sessionCoins || 0) + amount;
+    try {
+      const b = JSON.parse(localStorage.getItem(BANK_KEY) || "{}");
+      b.coins = Math.floor((b.coins || 0) + amount);
+      localStorage.setItem(BANK_KEY, JSON.stringify(b));
+    } catch (_) {}
+    if (reason) gToast("🪙 +" + amount + " monedas (" + reason + ") · Acumulado: " + M.sessionCoins + " 🪙", 2000);
+    updateGearBtns();
+  }
+
   function makeSurvivorAllyMesh(cfg) {
     const g = new THREE.Group();
-    const sM = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.62 });
-    const pM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 });
-    const skinM = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
-    const hM = new THREE.MeshStandardMaterial({ color: cfg.hair, roughness: 0.72 });
-    const gunM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.36, metalness: 0.85 });
-    const accM = new THREE.MeshStandardMaterial({ color: cfg.tracer, roughness: 0.4, metalness: 0.6 });
+    const sM = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.60 });
+    const pM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.74 });
+    const bootM = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.65 });
+    const skinM = new THREE.MeshStandardMaterial({ color: 0xf2c6a0, roughness: 0.62 });
+    const faceM = new THREE.MeshStandardMaterial({ map: makeCharacterFaceTex("human", cfg.accentCss), roughness: 0.55 });
+    const hM = new THREE.MeshStandardMaterial({ color: cfg.hair, roughness: 0.70 });
+    const vestM = new THREE.MeshStandardMaterial({ color: 0x273449, roughness: 0.52, metalness: 0.35 });
+    const pouchM = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.68 });
+    const gunM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.34, metalness: 0.86 });
+    const accM = new THREE.MeshStandardMaterial({ color: cfg.tracer, roughness: 0.38, metalness: 0.6 });
 
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.76, 0.24), pM); legL.position.set(-0.15, 0.38, 0);
-    const legR = legL.clone(); legR.position.x = 0.15;
+    const makeLeg = (sx) => {
+      const lg = new THREE.Group();
+      lg.position.set(sx, 0.78, 0);
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 0.25), pM); thigh.position.y = -0.22;
+      const knee = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.28), bootM); knee.position.set(0, -0.44, 0.02);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.30, 0.30), bootM); boot.position.set(0, -0.63, 0.03);
+      lg.add(thigh, knee, boot);
+      return lg;
+    };
+    const legL = makeLeg(-0.16), legR = makeLeg(0.16);
 
     const upper = new THREE.Group();
-    upper.position.y = 0.76;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.80, 0.34), sM); torso.position.y = 0.40;
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 0.40), pM); vest.position.y = 0.44;
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.50, 0.22), pM); pack.position.set(0, 0.44, -0.26);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinM); head.position.y = 1.06;
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), hM); hair.position.y = 1.22;
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.64, 0.18), sM); armL.position.set(-0.42, 0.42, 0.14);
-    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.64, 0.18), sM); armR.position.set(0.42, 0.42, 0.16);
+    upper.position.y = 0.78;
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.76, 0.34), sM); torso.position.y = 0.38;
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.11, 0.38), bootM); belt.position.y = 0.05;
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.52, 0.40), vestM); vest.position.y = 0.44;
+    for (let k = -1; k <= 1; k++) {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.20, 0.09), pouchM);
+      pouch.position.set(k * 0.19, 0.34, 0.23); vest.add(pouch);
+    }
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.52, 0.24), bootM); pack.position.set(0, 0.44, -0.27);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.14, 8), skinM); neck.position.y = 0.82;
+    const headMats = [skinM, skinM, hM, skinM, faceM, hM];
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), headMats); head.position.y = 1.07;
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), hM); hairTop.position.y = 1.28;
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.14), hM); hairBack.position.set(0, 1.08, -0.20);
 
-    const gunLen = cfg.wCls === "lmg" ? 0.96 : (cfg.wCls === "shotgun" ? 0.78 : 0.86);
+    const makeArm = (sx) => {
+      const ag = new THREE.Group();
+      ag.position.set(sx, 0.68, 0.02);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 0.24), vestM); sh.position.y = -0.06;
+      const slv = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.18), sM); slv.position.y = -0.32;
+      const glv = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.19), bootM); glv.position.y = -0.56;
+      ag.add(sh, slv, glv);
+      return ag;
+    };
+    const armL = makeArm(-0.42), armR = makeArm(0.42);
+
+    const gunLen = cfg.wCls === "lmg" ? 0.98 : (cfg.wCls === "shotgun" ? 0.80 : 0.88);
     const gun = new THREE.Group();
     const rec = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, gunLen), gunM);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, gunLen * 0.45), accM); stripe.position.set(0, 0.05, 0.08);
+    const optic = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.24), pouchM); optic.position.set(0, 0.11, -0.05);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, gunLen * 0.45), accM); stripe.position.set(0, 0.04, 0.10);
     const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), new THREE.MeshBasicMaterial({ color: cfg.tracer }));
     muzzle.position.set(0, 0.02, gunLen * 0.56); muzzle.visible = false;
-    gun.add(rec, stripe, muzzle);
-    gun.position.set(0.40, 0.38, 0.48);
+    gun.add(rec, optic, stripe, muzzle);
+    gun.position.set(0.40, 0.42, 0.52);
 
-    upper.add(torso, vest, pack, head, hair, armL, armR, gun);
+    upper.add(torso, belt, vest, pack, neck, head, hairTop, hairBack, armL, armR, gun);
 
     const tagC = document.createElement("canvas");
     tagC.width = 256; tagC.height = 76;
@@ -18747,6 +18837,7 @@
     tagSpr.position.set(0, 2.58, 0);
 
     g.add(legL, legR, upper, tagSpr);
+    g.traverse(o => { o.frustumCulled = false; });
     g.userData.parts = { legL, legR, upper, armL, armR, gun, muzzle, tagCtx, tagTex };
     return g;
   }
@@ -18868,45 +18959,114 @@
   // ==================== 8. MODELOS DE VILLANOS Y SPAWNS ====================
   function makeTacticalEnemyMesh(cfg) {
     const g = new THREE.Group();
-    const armorM = new THREE.MeshStandardMaterial({ color: cfg.bodyCol, roughness: 0.62, metalness: cfg.metal || 0.18 });
-    const limbM = new THREE.MeshStandardMaterial({ color: cfg.limbCol || cfg.bodyCol, roughness: 0.72 });
-    const headM = new THREE.MeshStandardMaterial({ color: cfg.headCol, roughness: 0.58 });
-    const darkM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
-    const vestM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.62, metalness: 0.38 });
+    const opV = (cfg.opVariant != null) ? (cfg.opVariant % 4) : -1;
+    const opPal = [
+      { suit: 0x3b3a2e, sleeve: 0x4b4738, vest: 0x7c6a46, visor: "#94a3b8", face: "specops", nvg: 2, strobe: 0 },
+      { suit: 0x1e293b, sleeve: 0x0369a1, vest: 0x364133, visor: "#4ade80", face: "specops", nvg: 1, strobe: 0 },
+      { suit: 0x18181b, sleeve: 0x27272a, vest: 0x3f4736, visor: "#f97316", face: "specops", nvg: 4, strobe: 0 },
+      { suit: 0x27272a, sleeve: 0x5c5331, vest: 0x1f2937, visor: "#a855f7", face: "skull_mask", nvg: 1, strobe: 0x818cf8 }
+    ];
+    const pal = opV >= 0 ? opPal[opV] : null;
+    const bodyCol = pal ? pal.suit : cfg.bodyCol;
+    const limbCol = pal ? pal.sleeve : (cfg.limbCol || cfg.bodyCol);
+    const vestCol = pal ? pal.vest : 0x1e293b;
 
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.78, 0.28), darkM); legL.position.set(-0.17, 0.39, 0);
-    const legR = legL.clone(); legR.position.x = 0.17;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.84, 0.40), armorM); torso.position.y = 1.18;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), headM); head.position.y = 1.86;
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.70, 0.22), limbM); armL.position.set(-0.48, 1.18, 0.10);
-    const armR = armL.clone(); armR.position.x = 0.48;
+    const armorM = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.62, metalness: cfg.metal || 0.22 });
+    const limbM = new THREE.MeshStandardMaterial({ color: limbCol, roughness: 0.68 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72, metalness: 0.35 });
+    const vestM = new THREE.MeshStandardMaterial({ color: vestCol, roughness: 0.58, metalness: 0.35 });
+    const pouchM = new THREE.MeshStandardMaterial({ color: opV === 0 ? 0xa38b5d : (opV === 2 ? 0xdc2626 : 0x334155), roughness: 0.68 });
+
+    const faceKind = pal ? pal.face : (cfg.tactical ? "specops" : "zombie");
+    const eyeHexCss = pal ? pal.visor : (cfg.visorCol ? ("#" + cfg.visorCol.toString(16).padStart(6, "0")) : "#ef4444");
+    const headBaseM = new THREE.MeshStandardMaterial({ color: pal ? 0x18181b : cfg.headCol, roughness: 0.58 });
+    const faceM = new THREE.MeshStandardMaterial({ map: makeCharacterFaceTex(faceKind, eyeHexCss), roughness: 0.52 });
+
+    const makeLeg = (sx) => {
+      const lg = new THREE.Group();
+      lg.position.set(sx, 0.78, 0);
+      const th = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.44, 0.28), darkM); th.position.y = -0.22;
+      const kn = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.15, 0.31), vestM); kn.position.set(0, -0.44, 0.02);
+      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.31, 0.33), darkM); bt.position.set(0, -0.63, 0.03);
+      lg.add(th, kn, bt);
+      return lg;
+    };
+    const legL = makeLeg(-0.17), legR = makeLeg(0.17);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.84, 0.40), armorM); torso.position.y = 1.20;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [headBaseM, headBaseM, headBaseM, headBaseM, faceM, headBaseM]);
+    head.position.y = 1.88;
+
+    const makeArm = (sx) => {
+      const ag = new THREE.Group();
+      ag.position.set(sx, 1.52, 0.04);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 0.27), vestM); sh.position.y = -0.05;
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.44, 0.21), limbM); sl.position.y = -0.32;
+      const gv = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.16, 0.21), darkM); gv.position.y = -0.58;
+      ag.add(sh, sl, gv);
+      return ag;
+    };
+    const armL = makeArm(-0.47), armR = makeArm(0.47);
     g.add(legL, legR, torso, head, armL, armR);
 
-    if (cfg.tactical) {
-      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.64, 0.48), vestM); vest.position.y = 1.22;
-      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.26, 0.52), vestM); helm.position.y = 2.04;
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.24), darkM); pack.position.set(0, 1.24, -0.32);
-      g.add(vest, helm, pack);
+    if (cfg.tactical || pal) {
+      // Chaleco portaplacas con bolsillos tacticos + mochila + casco NVG
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.62, 0.48), vestM); vest.position.y = 1.24;
+      for (let k = -1; k <= 1; k++) {
+        const po = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.24, 0.11), pouchM);
+        po.position.set(k * 0.22, 1.12, 0.27); g.add(po);
+      }
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.12, 0.48), darkM); belt.position.y = 0.84;
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.26), opV === 0 ? pouchM : darkM); pack.position.set(0, 1.26, -0.34);
+      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 0.54), darkM); helm.position.y = 2.08;
+      g.add(vest, belt, pack, helm);
+
+      // Gafas NVG en casco (quad-NVG para operador 3, dual/mono para otros)
+      const nvgCount = pal ? pal.nvg : 2;
+      for (let n = 0; n < nvgCount; n++) {
+        const ox = nvgCount === 1 ? 0.10 : (-0.18 + (n / Math.max(1, nvgCount - 1)) * 0.36);
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.18, 6), darkM);
+        tube.rotation.x = Math.PI / 2; tube.position.set(ox, 2.15, 0.28);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.042, 6), new THREE.MeshBasicMaterial({ color: parseInt(eyeHexCss.replace("#", ""), 16) || 0x4ade80 }));
+        lens.position.set(ox, 2.15, 0.38);
+        g.add(tube, lens);
+      }
+      if (pal && pal.strobe) {
+        const stOrb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: pal.strobe }));
+        stOrb.position.set(0.36, 1.66, 0.08); g.add(stOrb);
+      }
     }
-    if (cfg.visorCol) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.10), new THREE.MeshBasicMaterial({ color: cfg.visorCol }));
-      eye.position.set(0, 1.88, 0.24); g.add(eye);
-    }
-    let muzzle = null;
+
+    let muzzle = null, gun = null;
     if (cfg.hasGun) {
-      const gun = new THREE.Group();
-      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.96), darkM);
-      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.14), vestM); mag.position.set(0, -0.18, 0.08);
+      gun = new THREE.Group();
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.20, 1.05), darkM);
+      const optic = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.28), vestM); optic.position.set(0, 0.14, -0.05);
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.28, 0.15), pouchM); mag.position.set(0, -0.20, 0.08);
       muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-      muzzle.position.set(0, 0.02, 0.58); muzzle.visible = false;
-      gun.add(rec, mag, muzzle); gun.position.set(0.44, 1.18, 0.54); g.add(gun);
+      muzzle.position.set(0, 0.02, 0.62); muzzle.visible = false;
+      gun.add(rec, optic, mag, muzzle);
+      gun.position.set(0.42, 1.24, 0.56);
+      g.add(gun);
     }
-    const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.12), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide })); hpBg.position.set(0, 2.45, 0);
-    const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.08), new THREE.MeshBasicMaterial({ color: cfg.boss ? 0xf97316 : 0xef4444, side: THREE.DoubleSide })); hpFill.position.set(0, 2.45, 0.01);
+
+    const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.13), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide })); hpBg.position.set(0, 2.52, 0);
+    const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.09), new THREE.MeshBasicMaterial({ color: cfg.boss ? 0xf97316 : 0xef4444, side: THREE.DoubleSide })); hpFill.position.set(0, 2.52, 0.01);
     hpBg.visible = false; hpFill.visible = false;
-    g.add(hpBg, hpFill);
+    // Indicador de recarga ↻ sobre soldados y mercenarios
+    const relC = document.createElement("canvas"); relC.width = 128; relC.height = 48;
+    const rx = relC.getContext("2d");
+    rx.fillStyle = "rgba(15,23,42,0.88)"; rx.fillRect(6, 6, 116, 36);
+    rx.strokeStyle = "#facc15"; rx.lineWidth = 3; rx.strokeRect(6, 6, 116, 36);
+    rx.fillStyle = "#fef08a"; rx.font = "900 20px sans-serif"; rx.textAlign = "center";
+    rx.fillText("↻ RECARGA", 64, 31);
+    const relSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(relC), transparent: true }));
+    relSpr.scale.set(1.15, 0.42, 1); relSpr.position.set(0, 2.86, 0); relSpr.visible = false;
+
+    g.add(hpBg, hpFill, relSpr);
     g.scale.setScalar(cfg.scale || 1);
-    g.userData.parts = { legL, legR, armL, armR, muzzle, hpBg, hpFill };
+    g.traverse(o => { o.frustumCulled = false; });
+    g.userData.parts = { legL, legR, armL, armR, gun, muzzle, hpBg, hpFill, relSpr };
     return g;
   }
 
@@ -19294,7 +19454,7 @@
       spawnMissionEntity({ role: "capsule", name: "Cápsula " + mRole.toUpperCase(), floor: 4, x: cx, y: y4, z: cz, hp: 1, maxHp: 1, height: 3.6, mesh: capGrp, extra: { containsRole: mRole, mobColor: col } });
     });
     for (let i = 0; i < 5; i++) {
-      spawnMissionEntity({ role: "fast_zombie", name: "Zombie Veloz", floor: 4, x: -2.0 + (i % 2) * 1.8, y: y4, z: -4.8 + i * 2.4, hp: 75, speed: 6.6, dmg: 16, asleep: true, mesh: makeTacticalEnemyMesh({ bodyCol: 0x166534, headCol: 0x4ade80, scale: 0.98, visorCol: 0xfef08a }) });
+      spawnMissionEntity({ role: "fast_zombie", name: "Zombie Veloz", floor: 4, x: -2.0 + (i % 2) * 1.8, y: y4, z: -4.8 + i * 2.4, hp: 65, speed: 7.8, dmg: 14, asleep: true, rewardCoins: 50, mesh: makeTacticalEnemyMesh({ bodyCol: 0x166534, headCol: 0x4ade80, scale: 0.98, visorCol: 0xfef08a }) });
     }
 
     // PISO 3: Biblioteca larga + Salon con cuadernos, cajas y sillas + 5 perros
@@ -19323,7 +19483,7 @@
       M.f3TripProps.push({ mesh: pm, x: px, z: pz, rad });
     }
     for (let d = 0; d < 5; d++) {
-      spawnMissionEntity({ role: "dog_zombie", name: "Perro Zombie", floor: 3, x: -11.4, y: y3, z: -6.8 + d * 3.4, hp: 80, speed: 6.4, dmg: 20, height: 1.05, asleep: true, mesh: makeDogMesh() });
+      spawnMissionEntity({ role: "dog_zombie", name: "Perro Zombie", floor: 3, x: -11.4, y: y3, z: -6.8 + d * 3.4, hp: 75, speed: 8.2, dmg: 22, height: 0.95, asleep: true, extra: { hitRadius: 0.68, rewardCoins: 70 }, mesh: makeDogMesh() });
     }
 
     // PISO 2: Apagon total + obstaculos + arma tirada
@@ -19364,11 +19524,11 @@
     spawnMedkitPickup(6, 3.8, -6.0); spawnMedkitPickup(4, -9.8, -6.5); spawnMedkitPickup(2, -9.2, 6.2); spawnMedkitPickup(1, 7.5, -6.5);
   }
 
-  // ==================== 11. SPAWNS DE OLEADAS ====================
+  // ==================== 11. SPAWNS CALIBRADOS DE OLEADAS ====================
   function startFloor5Battle() {
     if (M.f5Started) return;
     M.f5Started = true;
-    const count = 10 + Math.floor(Math.random() * 6);
+    const count = 10 + Math.floor(Math.random() * 6); // 10 a 15 soldados bots asesinos
     const pts = [
       [9.5, 6], [8.5, 9], [4, 7], [2, -8], [-2, -7], [-4, 6], [-9, -8],
       [-9.5, 4], [1, 2], [-3, -2], [3, -4], [-5, -5], [5, 9], [-8, -2], [0, 8]
@@ -19377,50 +19537,81 @@
       const [sx, sz] = pts[i % pts.length];
       spawnMissionEntity({
         role: "soldier", name: "Soldado Asesino", floor: 5, x: sx, y: FY[5], z: sz,
-        hp: 85, speed: 4.4, dmg: 12, magAmmo: 15, reserveMags: 5,
-        mesh: makeTacticalEnemyMesh({ bodyCol: 0x3f6212, limbCol: 0x365314, headCol: 0x1e293b, visorCol: 0xef4444, tactical: true, hasGun: true })
+        hp: 110, speed: 4.5, dmg: 6, magAmmo: 15, reserveMags: 5,
+        mesh: makeTacticalEnemyMesh({ opVariant: i % 4, tactical: true, hasGun: true }),
+        extra: { hasVest: true, rewardCoins: 60, burstLeft: 15, magSize: 15 }
       });
     }
     M.bomb.state = "dropped"; M.bomb.x = 3.5; M.bomb.z = -1.5;
-    gToast("🔥 PISO 5: ¡" + count + " soldados atacan a tu escuadrón y buscan plantar la bomba!", 3600);
+    gToast("🔥 PISO 5: ¡" + count + " soldados tácticos (110 HP) intentan activar la bomba central!", 3600);
   }
 
   function spawnMob1(fromExplosion) {
     if (M.mob1Spawned) return;
     M.mob1Spawned = true;
     spawnMissionEntity({
-      role: "mob1", name: "MOB 1", floor: 5, x: 0, y: FY[5], z: 0,
+      role: "mob1", name: "MOB 1 · COLOSO BLINDADO", floor: 5, x: 0, y: FY[5], z: 0,
       hp: 560, speed: 4.9, dmg: 26, boss: true, height: 2.9,
-      mesh: makeTacticalEnemyMesh({ bodyCol: 0x7f1d1d, headCol: 0xf97316, scale: 1.55, visorCol: 0xfef08a, tactical: true, boss: true })
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x7f1d1d, headCol: 0xf97316, scale: 1.55, visorCol: 0xfef08a, tactical: true, boss: true }),
+      extra: { rewardCoins: 450 }
     });
     gToast(fromExplosion
-      ? "💥 ¡LA BOMBA EXPLOTÓ! Zona destruida — ¡Apareció MOB 1!"
+      ? "💥 ¡LA BOMBA EXPLOTÓ! (60 HP + 3s aturdido) — ¡Apareció MOB 1!"
       : "🛡️ ¡Bomba evitada! El Portón de Seguridad sigue sellado: ¡Derrota a MOB 1!", 3800);
   }
 
   function spawnFloor4Swarm20() {
     if (M.f4SwarmSpawned) return;
     M.f4SwarmSpawned = true;
-    for (let i = 0; i < 20; i++) {
-      const ang = (i / 20) * Math.PI * 2, r = 3.5 + (i % 4) * 2.2;
-      spawnMissionEntity({
-        role: "chaser_zombie", name: "Zombie Perseguidor", floor: 4, x: Math.cos(ang) * r, y: FY[4] - 1.6, z: Math.sin(ang) * r,
-        hp: 64, speed: 4.2, dmg: 13, emergeT: 1.0,
-        mesh: makeTacticalEnemyMesh({ bodyCol: 0x365314, headCol: 0x84cc16, scale: 0.98, visorCol: 0xef4444 })
-      });
+    // 20 zombis normales emergen del suelo en 4 grupos de 5 alrededor del Piso 4
+    const groupCenters = [[-8.5, -7.5], [8.5, -7.5], [-8.5, 7.5], [8.5, 7.5]];
+    for (let gIdx = 0; gIdx < 4; gIdx++) {
+      const [gx, gz] = groupCenters[gIdx];
+      for (let j = 0; j < 5; j++) {
+        const ang = (j / 5) * Math.PI * 2;
+        spawnMissionEntity({
+          role: "chaser_zombie", name: "Zombie Perseguidor", floor: 4,
+          x: gx + Math.cos(ang) * 2.1, y: FY[4] - 1.6, z: gz + Math.sin(ang) * 2.1,
+          hp: 90, speed: 4.8, dmg: 10, emergeT: 0.9 + gIdx * 0.25,
+          mesh: makeTacticalEnemyMesh({ bodyCol: 0x365314, headCol: 0x84cc16, scale: 0.98, visorCol: 0xef4444 }),
+          extra: { rewardCoins: 25, baseSpeed: 4.8 }
+        });
+      }
     }
-    gToast("🧟‍♂️ ¡20 ZOMBIES brotaron del suelo y los seguirán por TODOS los pisos!", 3600);
+    gToast("🧟‍♂️ ¡20 ZOMBIES (90 HP) emergieron en 4 grupos y perseguirán por TODOS los pisos!", 3800);
   }
 
   function spawnFloor2Horde(waveNum) {
-    for (let i = 0; i < 10; i++) {
+    // 52 zombis en total: Oleada 1=10, Oleada 2=12, Oleada 3=14 (4 res.), Oleada 4=16 (6 res. flanqueo)
+    const totals = [0, 10, 12, 14, 16];
+    const resists = [0, 0, 0, 4, 6];
+    const qty = totals[waveNum] || 10;
+    const resCount = resists[waveNum] || 0;
+    M.f2WaveTotal = qty;
+    M.f2WaveDead = 0;
+
+    for (let i = 0; i < qty; i++) {
+      const isResistant = i >= (qty - resCount);
+      const flankSide = (waveNum === 4 && isResistant);
+      const sx = flankSide ? (i % 2 === 0 ? -14.5 : 14.5) : (-12 + (i % 5) * 5.6);
+      const sz = flankSide ? (-8 + (i % 4) * 5.2) : (i % 2 === 0 ? -9.5 : 9.5);
       spawnMissionEntity({
-        role: "dark_zombie", name: "Zombie de Oscuridad", floor: 2, x: -12 + (i % 5) * 5.2, y: FY[2], z: (i < 5 ? -8.5 : 8.5),
-        hp: 68, speed: 4.3 + waveNum * 0.25, dmg: 14,
-        mesh: makeTacticalEnemyMesh({ bodyCol: 0x1e293b, headCol: 0x4ade80, scale: 1.0, visorCol: 0x22c55e })
+        role: "dark_zombie", name: isResistant ? "Zombie Oscuridad Blindado" : "Zombie de Oscuridad",
+        floor: 2, x: sx, y: FY[2], z: sz,
+        hp: isResistant ? 95 : 70, speed: 5.2, dmg: 12,
+        mesh: makeTacticalEnemyMesh({
+          bodyCol: isResistant ? 0x090d16 : 0x1e293b,
+          headCol: isResistant ? 0x16a34a : 0x4ade80,
+          scale: isResistant ? 1.12 : 0.98,
+          visorCol: isResistant ? 0xfacc15 : 0x22c55e,
+          tactical: isResistant
+        }),
+        extra: { rewardCoins: 20, baseSpeed: 5.2, isResistant }
       });
     }
-    gToast(waveNum === 1 ? "🌑 ¡SE FUE LA LUZ! Horda 1/4 atacando." : "🌑 ¡Horda continua " + waveNum + "/4!", 2800);
+    gToast(waveNum === 1
+      ? "🌑 ¡APAGÓN TOTAL! Horda inicial (10 zombis). Apunta tu linterna [F] para frenarlos."
+      : "🌑 ¡Oleada continua " + waveNum + "/4 (" + qty + " zombis" + (resCount ? ", " + resCount + " resistentes" : "") + ")!", 3000);
   }
 
   function spawnNextMercenary() {
@@ -19429,10 +19620,11 @@
     spawnMissionEntity({
       role: "mercenary", name: "Mercenario Experto", floor: 1,
       x: -10.5 + (M.f1MercSpawned % 2) * 4.5, y: FY[1], z: (M.f1MercSpawned % 2 === 0 ? -5.8 : 5.8),
-      hp: 190, speed: 5.3, dmg: 17, magAmmo: 20, reserveMags: 10,
-      mesh: makeTacticalEnemyMesh({ bodyCol: 0x0f172a, limbCol: 0x1e293b, headCol: 0x38bdf8, scale: 1.08, visorCol: 0x38bdf8, tactical: true, hasGun: true })
+      hp: 190, speed: 5.2, dmg: 9, magAmmo: 18, reserveMags: 8,
+      mesh: makeTacticalEnemyMesh({ opVariant: (M.f1MercSpawned - 1) % 4, scale: 1.06, tactical: true, hasGun: true }),
+      extra: { hasVest: true, rewardCoins: 90, burstLeft: 10, magSize: 18 }
     });
-    gToast("🎯 Mercenario experto " + M.f1MercSpawned + "/5 — ¡Fuego y granadas en la cancha!", 2400);
+    gToast("🎯 Mercenario experto " + M.f1MercSpawned + "/5 desplegado en la Cancha de Básquet.", 2400);
   }
 
   function spawnMedkitPickup(floor, x, z) {
@@ -19567,7 +19759,8 @@
     if (bF) bF.classList.toggle("is-on", M.flashlightOn);
     if (bN) {
       bN.classList.toggle("is-on", M.nightVisionOn);
-      bN.textContent = hasNightVisorOwned() ? "🥽 NV [N]" : "🔒 NV 2000🪙";
+      let bankC = 0; try { bankC = Math.floor(JSON.parse(localStorage.getItem(BANK_KEY) || "{}").coins || 0); } catch (_) {}
+      bN.textContent = hasNightVisorOwned() ? "🥽 NV [N]" : (bankC >= 2000 ? "🛒 Comprar NV 2000🪙" : ("🔒 NV (" + bankC + "/2000🪙)"));
     }
     const nvOv = document.getElementById("thrax-lv1-nv-overlay");
     if (nvOv) nvOv.classList.toggle("hidden", !(M.active && M.nightVisionOn));
@@ -19600,7 +19793,22 @@
   function toggleFlashlight() { if (M.active) { M.flashlightOn = !M.flashlightOn; applyLightingForFloor(); } }
   function toggleNightVision() {
     if (!M.active) return;
-    if (!hasNightVisorOwned()) { gToast("🔒 Visores Nocturnos en Tienda Oficial (2,000 🪙).", 2600); return; }
+    if (!hasNightVisorOwned()) {
+      try {
+        const b = JSON.parse(localStorage.getItem(BANK_KEY) || "{}");
+        if ((b.coins || 0) >= 2000) {
+          b.coins = Math.floor(b.coins - 2000);
+          b.hasNightVisor = true;
+          if (!Array.isArray(b.ownedWeapons)) b.ownedWeapons = [];
+          if (!b.ownedWeapons.includes("night_visor")) b.ownedWeapons.push("night_visor");
+          localStorage.setItem(BANK_KEY, JSON.stringify(b));
+          gToast("🥽 ¡Visores Nocturnos adquiridos por 2,000 🪙! Activados.", 2800);
+        } else {
+          gToast("🔒 Visores Nocturnos: necesitas 2,000 🪙 (tienes " + Math.floor(b.coins || 0) + " 🪙).", 2600);
+          return;
+        }
+      } catch (_) { return; }
+    }
     M.nightVisionOn = !M.nightVisionOn; applyLightingForFloor();
   }
 
@@ -19708,8 +19916,11 @@
           const proj = toM.dot(dir);
           if (proj < 0.2 || proj > cfg.range) return;
           const perpSq = toM.lengthSq() - proj * proj;
-          const rad = m.boss ? 1.55 : 0.98;
-          if (perpSq <= rad * rad) hits.push({ m, dist: proj });
+          const rad = m.hitRadius || (m.boss ? 1.55 : 0.96);
+          if (perpSq <= rad * rad) {
+            const hitY = origin.y + dir.y * proj;
+            hits.push({ m, dist: proj, hitY });
+          }
         });
         hits.sort((a, b) => a.dist - b.dist);
 
@@ -19718,7 +19929,14 @@
           bestDist = applyList[applyList.length - 1].dist;
           applyList.forEach(h => {
             const kDir = dir.clone().setY(0).normalize().multiplyScalar(cfg.blast ? 1.8 : 0.65);
-            if (E().damageMonster) E().damageMonster(h.m, cfg.dmg, kDir, { isLocal: true });
+            let finalDmg = cfg.dmg;
+            const headLine = h.m.pos.y + (h.m.height || 2.0) * 0.74;
+            if (h.hitY >= headLine) {
+              finalDmg = Math.round(cfg.dmg * 2.0);
+            } else if (h.m.hasVest) {
+              finalDmg = Math.round(cfg.dmg * 0.8);
+            }
+            if (E().damageMonster) E().damageMonster(h.m, finalDmg, kDir, { isLocal: true });
           });
         }
 
@@ -19760,6 +19978,7 @@
       M.f2Wave = 0; M.f2WaveCooldown = 0;
       M.f1Started = false; M.f1MercSpawned = 0; M.f1MercDead = 0; M.f1MercCooldown = 0;
       M.f3BossSpawned = false; M.f2BossSpawned = false; M.f1BossSpawned = false; M.f1BossDead = false;
+      M.playerBleedT = 0; M.playerBleedAcc = 0; M.playerSlowed = false; M.pheromoneT = 0; M.f3StealthAwarded = false; M.f2Wave2CombatT = 0; M.f2WaveTotal = 10; M.f2WaveDead = 0; M.sessionCoins = 0;
       if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.resetForMatch) window.ThraxSurvivalSys.resetForMatch();
       M.f3BossSpawned = false; M.f2BossSpawned = false; M.f1BossSpawned = false; M.f1BossDead = false;
       if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.resetForMatch) window.ThraxSurvivalSys.resetForMatch();
@@ -19844,6 +20063,7 @@
       }
 
       if (M.stunTimer > 0) { M.stunTimer = Math.max(0, M.stunTimer - dt); p.vel.x *= 0.35; p.vel.z *= 0.35; }
+      if (M.playerSlowed) { p.vel.x *= 0.75; p.vel.z *= 0.75; }
       const stFx = document.getElementById("thrax-lv1-stun-fx");
       if (stFx) stFx.style.opacity = M.stunTimer > 0 ? String(Math.min(0.85, M.stunTimer * 0.35)) : "0";
 
@@ -19864,7 +20084,13 @@
         if (M.floor === 5) startFloor5Battle();
         if (M.floor === 4 && !M.f4Started) { M.f4Started = true; gToast("⚠️ PISO 4: 2 cápsulas frágiles + 5 zombies veloces dormidos.", 3200); }
         if (M.floor === 3 && !M.f3Started) { M.f3Started = true; gToast("🤫 PISO 3: Cruza la biblioteca y esquiva cuadernos, cajas y sillas.", 3400); }
-        if (M.floor === 2 && !M.f2Started) { M.f2Started = true; M.blackoutActive = true; M.flashlightOn = true; M.f2Wave = 1; spawnFloor2Horde(1); }
+        if (M.floor === 2 && !M.f2Started) {
+          if (M.f3Started && !M.f3DogsWoke && !M.f3StealthAwarded) {
+            M.f3StealthAwarded = true;
+            awardMissionCoins(350, "Bono de Sigilo Piso 3");
+          }
+          M.f2Started = true; M.blackoutActive = true; M.flashlightOn = true; M.f2Wave = 1; M.f2Wave2CombatT = 0; spawnFloor2Horde(1);
+        }
         if (M.floor === 1 && !M.f1Started) { M.f1Started = true; M.blackoutActive = false; spawnNextMercenary(); }
         applyLightingForFloor();
       }
@@ -20020,7 +20246,7 @@
         let moveX = 0, moveZ = 0, moveSpeed = a.speed;
         let onStairMove = false;
 
-        if (a.floor !== M.floor) {
+        if (st.mode !== "SPECTATING" && a.floor !== M.floor) {
           a.offFloorTimer += dt;
           const stair = a.floor > M.floor
             ? STAIRS.find(s => s.from === a.floor && !(s.lockedBy === "f5" && M.f5DoorLocked))
@@ -20052,7 +20278,33 @@
           }
         } else {
           a.offFloorTimer = 0;
-          const distP = Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
+          const playerDeadSpec = (st.mode === "SPECTATING");
+          // Si el jugador murio, los bots siguen autonomos: desactivan bomba, abren puertas y bajan pisos
+          if (playerDeadSpec) {
+            if (a.floor === 5 && M.bomb.state === "armed" && Math.hypot(a.pos.x - M.bomb.x, a.pos.z - M.bomb.z) < 2.6) {
+              M.bomb.state = "defused"; if (M.bomb.mesh) M.bomb.mesh.visible = false; spawnMob1(false);
+              gToast("🤖 " + a.name + " desactivó la bomba central.", 2400);
+            }
+            if (a.floor === 4) {
+              M.f4Doors.forEach(d => { if (!d.open && Math.hypot(a.pos.x - d.x, a.pos.z - d.z) < 3.0) { d.open = true; d.mesh.visible = false; } });
+            }
+            const floorHostiles = M.enemies.filter(e => e.alive && e.role !== "capsule" && e.floor === a.floor).length;
+            if (!targetE && floorHostiles === 0 && a.floor > 1) {
+              const downS = STAIRS.find(s => s.from === a.floor && !(s.lockedBy === "f5" && M.f5DoorLocked));
+              if (downS) {
+                const cx = (downS.xMin + downS.xMax) * 0.5;
+                const inShaft = (a.pos.x >= downS.xMin - 0.2 && a.pos.x <= downS.xMax + 0.2 && a.pos.z >= Math.min(downS.zStart, downS.zEnd) - 1.2);
+                const wpZ = inShaft ? downS.zEnd + 1.4 : downS.zStart - 1.0;
+                const dx = cx - a.pos.x, dz = wpZ - a.pos.z, d = Math.hypot(dx, dz) || 0.001;
+                [moveX, moveZ] = inShaft ? [dx / d, dz / d] : steerAroundObstacles(a, dx / d, dz / d, a.floor, dt);
+                moveSpeed = a.speed * 1.1; onStairMove = true;
+                if (a.floor === 5 && !M.f5Started) startFloor5Battle();
+                if (a.floor === 2 && !M.f2Started) { M.f2Started = true; M.f2Wave = 1; spawnFloor2Horde(1); }
+                if (a.floor === 1 && !M.f1Started) { M.f1Started = true; spawnNextMercenary(); }
+              }
+            }
+          }
+          const distP = playerDeadSpec ? 6.0 : Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
 
           const playerNeedsRescue = !!(window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned());
           if (playerNeedsRescue && aIdx === 0 || (playerNeedsRescue && distP < 12)) {
@@ -20270,7 +20522,7 @@
             if (E().spawnExplosion) E().spawnExplosion(new THREE.Vector3(0, FY[5] + 1, 0), 0xf97316, 9.5);
             const crater = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.4, 0.25, 16), new THREE.MeshBasicMaterial({ color: 0x090d16 }));
             crater.position.set(0, FY[5] + 0.08, 0); wg.add(crater);
-            if (M.floor === 5 && Math.hypot(p.pos.x, p.pos.z) < 12.5) damagePlayer(28, 3.5);
+            if (M.floor === 5 && Math.hypot(p.pos.x, p.pos.z) < 12.5) damagePlayer(60, 3.0);
             spawnMob1(true);
           }
         }
@@ -20300,11 +20552,32 @@
 
       // --- PISO 2: 3 HORDAS CONTINUAS ---
       if (M.f2Started && M.f2Wave >= 1 && M.f2Wave < 4) {
-        if (M.enemies.filter(e => e.alive && e.role === "dark_zombie").length <= 3) {
+        const pctCleared = M.f2WaveDead / Math.max(1, M.f2WaveTotal);
+        if (M.f2Wave === 1 && M.f2WaveDead >= 1) M.f2Wave2CombatT += dt;
+        const triggerNext = (M.f2Wave === 1 && M.f2Wave2CombatT >= 4.0) || (pctCleared >= 0.70);
+        if (triggerNext) {
           M.f2WaveCooldown += dt;
-          if (M.f2WaveCooldown >= 1.8) { M.f2WaveCooldown = 0; M.f2Wave += 1; spawnFloor2Horde(M.f2Wave); if (M.f2Wave >= 3) spawnFloor2Boss(); }
+          if (M.f2WaveCooldown >= 1.2) {
+            M.f2WaveCooldown = 0; M.f2Wave += 1;
+            spawnFloor2Horde(M.f2Wave);
+            if (M.f2Wave >= 4) spawnFloor2Boss();
+          }
         }
       }
+      // Sangrado de perros zombies (5 HP/s durante 3 segundos) y pulso de feromonas de Mob 3 (8s)
+      if (M.playerBleedT > 0) {
+        M.playerBleedT = Math.max(0, M.playerBleedT - dt);
+        M.playerBleedAcc += dt;
+        if (M.playerBleedAcc >= 1.0) { M.playerBleedAcc -= 1.0; damagePlayer(5, 0); }
+      }
+      if (M.pheromoneT > 0) M.pheromoneT = Math.max(0, M.pheromoneT - dt);
+      // Ralentizacion del 25% si 3 o mas zombis perseguidores rodean al jugador
+      let surroundCnt = 0;
+      for (let si = 0; si < M.enemies.length; si++) {
+        const ze = M.enemies[si];
+        if (ze.alive && ze.role === "chaser_zombie" && Math.abs(ze.pos.y - p.pos.y) < 2.2 && Math.hypot(ze.pos.x - p.pos.x, ze.pos.z - p.pos.z) < 2.8) surroundCnt++;
+      }
+      M.playerSlowed = (surroundCnt >= 3);
 
       // --- PISO 1: 5 MERCENARIOS EXPERTOS + CANCHA DE BASQUET ---
       if (M.f1Started && !M.victoryDone) {
@@ -20330,7 +20603,7 @@
       }
 
       // Lista de sobrevivientes vivos (Jugador + Bots) para que TODOS los villanos ataquen a cualquiera
-      const livingSurvivors = [{ isPlayer: true, pos: p.pos }];
+      const livingSurvivors = (st.mode === "PLAYING") ? [{ isPlayer: true, pos: p.pos }] : [];
       M.allies.forEach(a => { if (a.alive) livingSurvivors.push({ isPlayer: false, ally: a, pos: a.pos }); });
 
       // --- IA BRUTAL DE TODOS LOS VILLANOS ---
@@ -20341,8 +20614,16 @@
           if (!e._handledDeath) {
             e._handledDeath = true;
             try { wg.remove(e.mesh); } catch (_) {}
-            if ((e.role === "soldier" || e.role === "mercenary") && Math.random() < 0.45) {
-              spawnDroppedWeapon(dropPool[Math.floor(Math.random() * dropPool.length)], e.floor, e.pos.x, e.pos.z);
+            if (e.rewardCoins) awardMissionCoins(e.rewardCoins, e.name);
+            if (e.role === "dark_zombie") M.f2WaveDead += 1;
+            if (e.role === "soldier" || e.role === "mercenary") {
+              // Sueltan cartuchos de municion al caer + posibilidad de arma tirada
+              const wepsNow = E().getWeapons ? E().getWeapons() : null;
+              if (wepsNow) {
+                wepsNow.forEach(w => { if (w && w.kfCfg && w.reserveMags < w.kfCfg.mags) { w.reserveMags += 1; w.ammo = w.magAmmo + w.reserveMags * w.magSize; } });
+                if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+              }
+              if (Math.random() < 0.45) spawnDroppedWeapon(dropPool[Math.floor(Math.random() * dropPool.length)], e.floor, e.pos.x, e.pos.z);
             }
             if (e.role === "capsule") {
               spawnMissionEntity({
@@ -20352,7 +20633,12 @@
               });
               M.f4FastWoke = true;
               M.enemies.forEach(z => { if (z.role === "fast_zombie") { z.asleep = false; z.mesh.rotation.x = 0; } });
-              gToast("🧪 ¡Cápsula rota! " + e.containsRole.toUpperCase() + " y los 5 veloces atacan.", 3000);
+              if (e.containsRole === "mob3") {
+                M.pheromoneT = 8.0;
+                gToast("🧪 ¡MOB 3 liberado! Pulso de Feromonas: zombis aceleran a 6.0 m/s (8s).", 3600);
+              } else {
+                gToast("🧪 ¡Cápsula rota! " + e.containsRole.toUpperCase() + " y los 5 veloces atacan.", 3000);
+              }
             } else if (e.role === "mob1") {
               M.mob1Dead = true; M.f5DoorLocked = false;
               M.vaultGate.leds.forEach(m => m.color.setHex(0x22c55e));
@@ -20388,7 +20674,7 @@
         if (e.role === "capsule") continue;
 
         if (e.role === "fast_zombie" && e.asleep) {
-          if (M.floor === 4 && (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 5.0 || p.fireTimer > 0)) {
+          if (M.floor === 4 && (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 4.0 || p.fireTimer > 0)) {
             M.f4FastWoke = true; M.enemies.forEach(z => { if (z.role === "fast_zombie") { z.asleep = false; z.mesh.rotation.x = 0; } });
           }
           continue;
@@ -20404,6 +20690,7 @@
         if (!canFollowFloors && Math.abs(e.pos.y - p.pos.y) > 3.6) continue;
 
         // Elegir al sobreviviente vivo mas cercano (jugador o companero bot)
+        if (livingSurvivors.length === 0) continue;
         let tgt = livingSurvivors[0], distT = 999;
         for (let si = 0; si < livingSurvivors.length; si++) {
           const s = livingSurvivors[si];
@@ -20426,11 +20713,14 @@
         if (e.role === "soldier" || e.role === "mercenary" || e.role === "mob6_boss") {
           e.strafeTimer -= dt;
           if (e.strafeTimer <= 0) { e.strafeTimer = 0.9 + Math.random() * 1.2; e.strafeDir *= -1; }
-          const keepDist = isBombRunner ? 0.5 : (e.role === "mercenary" ? 6.0 : 4.8);
+          const effSpeed = (e === M.bomb.carrier) ? 3.6 : e.speed;
+          const keepDist = isBombRunner ? 0.5 : (e.role === "mercenary" ? 6.5 : 5.2);
           const nx = dx / dist, nz = dz / dist;
+          if (parts && parts.relSpr) parts.relSpr.visible = (e.reloadCd > 0);
+          if (parts && parts.gun) parts.gun.rotation.x = (e.reloadCd > 0) ? 0.65 : 0;
           if (dist > keepDist) {
-            e.pos.x += (nx * e.speed + (-nz) * e.strafeDir * 1.5) * dt;
-            e.pos.z += (nz * e.speed + (nx) * e.strafeDir * 1.5) * dt;
+            e.pos.x += (nx * effSpeed + (-nz) * e.strafeDir * 1.3) * dt;
+            e.pos.z += (nz * effSpeed + (nx) * e.strafeDir * 1.3) * dt;
             moved = true;
           } else {
             e.pos.x += (-nz) * e.strafeDir * 2.5 * dt;
@@ -20455,7 +20745,9 @@
             e.pos.z += az * e.speed * 1.15 * dt;
             moved = true;
           }
-          if (eHasLOS && distT < 32) {
+          const faceYaw = Math.atan2(tDx, tDz);
+          const aimDiff = Math.abs(Math.atan2(Math.sin(faceYaw - e.mesh.rotation.y), Math.cos(faceYaw - e.mesh.rotation.y)));
+          if (eHasLOS && aimDiff < 0.35 && distT < 30 && !isBombRunner) {
             if (e.reloadCd > 0) e.reloadCd -= dt;
             else if (e.burstPause > 0) e.burstPause -= dt;
             else {
@@ -20480,7 +20772,7 @@
                   tgt.pos.z - e.pos.z + (Math.random() - 0.5) * 0.42
                 ).normalize();
                 M.enemyShots.push({ mesh: bMesh, vel: dir.multiplyScalar(e.role === "mercenary" || e.role === "mob6_boss" ? 34 : 28), dmg: e.dmg, floor: e.floor, age: 0 });
-                if (e.magAmmo === 0 && e.reserveMags > 0) { e.reserveMags -= 1; e.magAmmo = 15; e.reloadCd = 1.5; }
+                if (e.magAmmo === 0 && e.reserveMags > 0) { e.reserveMags -= 1; e.magAmmo = e.magSize || 15; e.reloadCd = 2.2; }
               }
             }
             // Granadas agresivas (aun mas rapidas en los mercenarios del Piso 1)
@@ -20493,14 +20785,45 @@
             }
           }
         } else {
+          let spd = e.speed;
+          if (e.role === "chaser_zombie" && M.pheromoneT > 0) spd = 6.0;
+          let inFlashBeam = false;
+          if (e.role === "dark_zombie" && M.flashlightOn && cam) {
+            const cFwd = new THREE.Vector3(); cam.getWorldDirection(cFwd); cFwd.y = 0; cFwd.normalize();
+            const toE = new THREE.Vector3(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z);
+            const dPE = toE.length();
+            if (dPE > 0.1 && dPE < 18 && toE.normalize().dot(cFwd) > 0.82) {
+              inFlashBeam = true; spd = 4.4;
+              e.mesh.scale.y = (e.isResistant ? 1.12 : 0.98) * 0.88;
+            } else {
+              e.mesh.scale.y = e.isResistant ? 1.12 : 0.98;
+            }
+          }
           if (dist > 1.45) {
-            e.pos.x += (dx / dist) * e.speed * dt; e.pos.z += (dz / dist) * e.speed * dt; moved = true;
+            const nx = dx / dist, nz = dz / dist;
+            let zig = 0;
+            if (e.role === "fast_zombie") zig = Math.sin(elapsed * 8.5 + e.animPhase) * 0.65;
+            else if (e.role === "dog_zombie") zig = e.strafeDir * 0.35;
+            const mvx = nx - nz * zig, mvz = nz + nx * zig;
+            const mvl = Math.hypot(mvx, mvz) || 1;
+            const [sx, sz] = canFollowFloors ? [mvx / mvl, mvz / mvl] : steerAroundObstacles(e, mvx / mvl, mvz / mvl, e.floor, dt);
+            e.pos.x += sx * spd * dt; e.pos.z += sz * spd * dt; moved = true;
           } else {
             e.meleeCd -= dt;
             if (e.meleeCd <= 0) {
-              e.meleeCd = (e.role === "fast_zombie" || e.role === "dog_zombie") ? 0.60 : 0.82;
-              if (tgt.isPlayer) damagePlayer(e.dmg, e.boss ? 0.35 : 0);
-              else damageSurvivorAlly(tgt.ally, e.dmg);
+              e.meleeCd = e.role === "fast_zombie" ? 0.60 : (e.role === "chaser_zombie" ? 1.10 : (e.role === "dog_zombie" ? 0.72 : 0.90));
+              let hitDmg = e.dmg;
+              if (e.role === "dark_zombie" && tgt.isPlayer && cam && !inFlashBeam) {
+                const cFwd = new THREE.Vector3(); cam.getWorldDirection(cFwd); cFwd.y = 0; cFwd.normalize();
+                const fromBack = new THREE.Vector3(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize().dot(cFwd);
+                if (fromBack < -0.15) hitDmg = 16; // Ataque por la espalda fuera de luz
+              }
+              if (tgt.isPlayer) {
+                damagePlayer(hitDmg, e.boss ? 0.35 : 0);
+                if (e.role === "dog_zombie" || e.role === "mob4_boss") { M.playerBleedT = 3.0; M.playerBleedAcc = 0; }
+              } else {
+                damageSurvivorAlly(tgt.ally, hitDmg);
+              }
             }
           }
         }
@@ -20534,7 +20857,7 @@
         s.age += dt; s.mesh.position.addScaledVector(s.vel, dt);
         let hit = false;
         if (Math.hypot(s.mesh.position.x - p.pos.x, s.mesh.position.z - p.pos.z) < 0.78 && Math.abs(s.mesh.position.y - (p.pos.y + 1.0)) < 1.15) {
-          damagePlayer(s.dmg, 0); hit = true;
+          damagePlayer(s.dmg, 0); if (st.player) st.player.recoil = Math.max(st.player.recoil || 0, 0.16); hit = true;
         } else {
           for (let ai = 0; ai < M.allies.length; ai++) {
             const a = M.allies[ai];
@@ -20553,7 +20876,10 @@
         if (b.mesh.position.y < b.floorY + 0.2) { b.mesh.position.y = b.floorY + 0.2; b.vel.multiplyScalar(0.35); }
         if (b.fuse <= 0) {
           if (E().spawnExplosion) E().spawnExplosion(b.mesh.position.clone(), 0xf97316, 4.8);
-          if (Math.hypot(b.mesh.position.x - p.pos.x, b.mesh.position.z - p.pos.z) < 4.4 && Math.abs(b.mesh.position.y - p.pos.y) < 2.2) damagePlayer(22, 0.9);
+          const gd = Math.hypot(b.mesh.position.x - p.pos.x, b.mesh.position.z - p.pos.z);
+          if (gd < 4.8 && Math.abs(b.mesh.position.y - p.pos.y) < 2.2 && hasLineOfSightOnFloor(b.mesh.position.x, b.mesh.position.z, p.pos.x, p.pos.z, M.floor)) {
+            damagePlayer(Math.round(45 * (1 - gd / 5.4)), 0.9);
+          }
           M.allies.forEach(a => {
             if (a.alive && Math.hypot(b.mesh.position.x - a.pos.x, b.mesh.position.z - a.pos.z) < 4.4 && Math.abs(b.mesh.position.y - a.pos.y) < 2.2) damageSurvivorAlly(a, 24);
           });
