@@ -6649,6 +6649,7 @@
         if (window.FlakoShopCombat.fireShopWeapon(w)) return;
       }
       /* FLAKO_SHOP_FIRE_END */
+      /* THRAX_SURV_FIRE_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.interceptFire && window.ThraxSurvivalSys.interceptFire()) return; /* THRAX_SURV_FIRE_END */
       /* THRAX_KF_ARSENAL_FIRE_START */
       if (w.kfArsenalId && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.fireArsenalWeapon) {
         if (window.ThraxKillFlakoLv1.fireArsenalWeapon(w)) return;
@@ -8537,6 +8538,7 @@
               } else if ((state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SPECTATING" || state.mode === "SHOP") && !state.modalOpen) {
         if (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP") {
           updatePlayer(dt);
+        /* THRAX_SURV_POSTUP_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.postUpdatePlayer) window.ThraxSurvivalSys.postUpdatePlayer(dt); /* THRAX_SURV_POSTUP_END */
         /* THRAX_LV1_CONSTR_START */ if (state.mode === "PLAYING" && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive()) window.ThraxKillFlakoLv1.constrainPlayer(dt); /* THRAX_LV1_CONSTR_END */
         }
         if (state.mode === "LOBBY") {
@@ -8558,7 +8560,7 @@
           if (typeof animateMobsAndPushObjects === "function" && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
           if (window.FlakoSquad && window.FlakoSquad.tick) window.FlakoSquad.tick(dt, elapsed);
           if (window.FlakoShopCombat && window.FlakoShopCombat.tick) window.FlakoShopCombat.tick(dt, elapsed);
-          if (state.mode === "PLAYING" && state.player && state.player.hp <= 0) {
+          if (state.mode === "PLAYING" && state.player && state.player.hp <= 0 && !(window.ThraxSurvivalSys && window.ThraxSurvivalSys.interceptDeath && window.ThraxSurvivalSys.interceptDeath())) {
             if (!(window.FlakoSquad && window.FlakoSquad.onLocalPlayerDown && window.FlakoSquad.onLocalPlayerDown())) {
               triggerEndGame(false);
             }
@@ -8601,7 +8603,9 @@
       }
       /* FLAKO_FRONTVIEW_CAM_END */
       /* THRAXDEB_LEAN_HOOK_START */ if (window.ThraxLean && window.ThraxLean.preRender) window.ThraxLean.preRender(); /* THRAXDEB_LEAN_HOOK_END */
+        /* THRAX_SURV_RENDER_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.preRender) window.ThraxSurvivalSys.preRender(); /* THRAX_SURV_RENDER_END */
         renderer.render(scene, camera);
+        /* THRAX_SURV_RENDER_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.postRender) window.ThraxSurvivalSys.postRender(); /* THRAX_SURV_RENDER_END */
         /* THRAXDEB_LEAN_HOOK_START */ if (window.ThraxLean && window.ThraxLean.postRender) window.ThraxLean.postRender(); /* THRAXDEB_LEAN_HOOK_END */
       }
 
@@ -16745,9 +16749,10 @@
       return;
     }
     const localDead = !st.player || (st.player.hp != null && st.player.hp <= 0);
-    const livingOthers = (window.FlakoSquad && window.FlakoSquad.getLivingTargets)
-      ? window.FlakoSquad.getLivingTargets().length
-      : 0;
+    if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned()) { wipeTimerMs = 0; return; }
+    const squadAlive = (window.FlakoSquad && window.FlakoSquad.getLivingTargets) ? window.FlakoSquad.getLivingTargets().length : 0;
+    const survAlive = (window.ThraxSurvivalSys && window.ThraxSurvivalSys.getLivingSpectateTargets) ? window.ThraxSurvivalSys.getLivingSpectateTargets().length : 0;
+    const livingOthers = Math.max(squadAlive, survAlive);
     if (localDead && livingOthers === 0) {
       wipeTimerMs += 300;
       if (wipeTimerMs >= 1500) {
@@ -18221,6 +18226,8 @@
     f1MercSpawned: 0,
     f1MercDead: 0,
     f1MercCooldown: 0,
+    f3BossSpawned: false, f2BossSpawned: false, f1BossSpawned: false, f1BossDead: false,
+    medkitPickups: [],
     enemyShots: [],
     enemyBombs: [],
     enemies: [],
@@ -18925,6 +18932,10 @@
     const st = gSt();
     const wg = gWorld();
     if (!st || !wg) return null;
+    cfg.mesh.traverse(o => { o.frustumCulled = false; });
+    cfg.mesh.visible = true;
+    cfg.mesh.traverse(o => { o.frustumCulled = false; });
+    cfg.mesh.visible = true;
     wg.add(cfg.mesh);
     cfg.mesh.position.set(cfg.x, cfg.y, cfg.z);
     const ent = Object.assign({
@@ -18989,7 +19000,8 @@
     });
     playCaliberSound("reload");
     if (E().renderWeaponsHUD) E().renderWeaponsHUD();
-    gToast("📦 Cartuchos recargados al máximo.", 1800);
+    if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.refillMedkit) window.ThraxSurvivalSys.refillMedkit(true);
+    gToast("📦 Cartuchos y Paquete de Curación recargados al máximo.", 2000);
   }
 
   function renderArsenalModal() {
@@ -19100,6 +19112,10 @@
   function damagePlayer(amount, stunSec) {
     const st = gSt();
     if (!st || !st.player || st.mode !== "PLAYING") return;
+    if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned()) {
+      window.ThraxSurvivalSys.damageBleedout(amount * 0.55);
+      return;
+    }
     st.player.hp = Math.max(0, (st.player.hp || 100) - amount);
     st.player.hurtTimer = 0.28;
     st.cameraShake = Math.max(st.cameraShake || 0, stunSec ? 0.58 : 0.24);
@@ -19344,6 +19360,8 @@
     });
     const goalRing = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.65, 28), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide }));
     goalRing.rotation.x = -Math.PI / 2; goalRing.position.set(-14.2, y1 + 0.07, 0); wg.add(goalRing);
+    spawnMedkitPickup(6, 3.8, -6.0); spawnMedkitPickup(4, -9.8, -6.5); spawnMedkitPickup(2, -9.2, 6.2); spawnMedkitPickup(1, 7.5, -6.5);
+    spawnMedkitPickup(6, 3.8, -6.0); spawnMedkitPickup(4, -9.8, -6.5); spawnMedkitPickup(2, -9.2, 6.2); spawnMedkitPickup(1, 7.5, -6.5);
   }
 
   // ==================== 11. SPAWNS DE OLEADAS ====================
@@ -19415,6 +19433,114 @@
       mesh: makeTacticalEnemyMesh({ bodyCol: 0x0f172a, limbCol: 0x1e293b, headCol: 0x38bdf8, scale: 1.08, visorCol: 0x38bdf8, tactical: true, hasGun: true })
     });
     gToast("🎯 Mercenario experto " + M.f1MercSpawned + "/5 — ¡Fuego y granadas en la cancha!", 2400);
+  }
+
+  function spawnMedkitPickup(floor, x, z) {
+    const wg = gWorld();
+    if (!wg) return;
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.50), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.11), new THREE.MeshBasicMaterial({ color: 0xef4444 })); crossH.position.y = 0.18;
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.32), new THREE.MeshBasicMaterial({ color: 0xef4444 })); crossV.position.y = 0.18;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.56, 18), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.18;
+    g.add(box, crossH, crossV, ring);
+    g.position.set(x, FY[floor] + 0.24, z);
+    wg.add(g);
+    M.medkitPickups.push({ floor, x, z, mesh: g, taken: false });
+  }
+
+  function spawnFloor3Boss() {
+    if (M.f3BossSpawned) return;
+    M.f3BossSpawned = true;
+    const m = makeDogMesh();
+    m.scale.setScalar(1.85);
+    spawnMissionEntity({
+      role: "mob4_boss", name: "MOB 4 · ALFA CANINO MUTANTE",
+      floor: 3, x: -12.0, y: FY[3], z: 0,
+      hp: 460, speed: 6.3, dmg: 25, boss: true, height: 1.9,
+      mesh: m
+    });
+    gToast("🐺 ¡JEFE DEL PISO 3: MOB 4 ALFA CANINO MUTANTE entró a cazar!", 3600);
+  }
+
+  function spawnFloor2Boss() {
+    if (M.f2BossSpawned) return;
+    M.f2BossSpawned = true;
+    spawnMissionEntity({
+      role: "mob5_boss", name: "MOB 5 · SEÑOR DEL APAGÓN",
+      floor: 2, x: -10.0, y: FY[2], z: 0,
+      hp: 560, speed: 5.5, dmg: 25, boss: true, height: 2.8,
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x090d16, limbCol: 0x14532d, headCol: 0x22c55e, scale: 1.52, visorCol: 0x4ade80, tactical: true, boss: true })
+    });
+    gToast("👁️ ¡JEFE DEL PISO 2: MOB 5 SEÑOR DEL APAGÓN acecha en la oscuridad!", 3600);
+  }
+
+  function spawnFloor1Boss() {
+    if (M.f1BossSpawned) return;
+    M.f1BossSpawned = true;
+    spawnMissionEntity({
+      role: "mob6_boss", name: "MOB 6 · COMANDANTE MERCENARIO",
+      floor: 1, x: -12.5, y: FY[1], z: 0,
+      hp: 680, speed: 5.0, dmg: 19, boss: true, height: 2.6,
+      magAmmo: 30, reserveMags: 15,
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x0f172a, limbCol: 0x7f1d1d, headCol: 0xfacc15, scale: 1.34, visorCol: 0xef4444, tactical: true, hasGun: true, boss: true })
+    });
+    gToast("☠️ ¡JEFE FINAL DEL PISO 1: MOB 6 COMANDANTE MERCENARIO — Fuego total y granadas!", 3800);
+  }
+
+  function spawnMedkitPickup(floor, x, z) {
+    const wg = gWorld();
+    if (!wg) return;
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.50), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.11), new THREE.MeshBasicMaterial({ color: 0xef4444 })); crossH.position.y = 0.18;
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.32), new THREE.MeshBasicMaterial({ color: 0xef4444 })); crossV.position.y = 0.18;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.56, 18), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.18;
+    g.add(box, crossH, crossV, ring);
+    g.position.set(x, FY[floor] + 0.24, z);
+    wg.add(g);
+    M.medkitPickups.push({ floor, x, z, mesh: g, taken: false });
+  }
+
+  function spawnFloor3Boss() {
+    if (M.f3BossSpawned) return;
+    M.f3BossSpawned = true;
+    const m = makeDogMesh();
+    m.scale.setScalar(1.85);
+    spawnMissionEntity({
+      role: "mob4_boss", name: "MOB 4 · ALFA CANINO MUTANTE",
+      floor: 3, x: -12.0, y: FY[3], z: 0,
+      hp: 460, speed: 6.3, dmg: 25, boss: true, height: 1.9,
+      mesh: m
+    });
+    gToast("🐺 ¡JEFE DEL PISO 3: MOB 4 ALFA CANINO MUTANTE entró a cazar!", 3600);
+  }
+
+  function spawnFloor2Boss() {
+    if (M.f2BossSpawned) return;
+    M.f2BossSpawned = true;
+    spawnMissionEntity({
+      role: "mob5_boss", name: "MOB 5 · SEÑOR DEL APAGÓN",
+      floor: 2, x: -10.0, y: FY[2], z: 0,
+      hp: 560, speed: 5.5, dmg: 25, boss: true, height: 2.8,
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x090d16, limbCol: 0x14532d, headCol: 0x22c55e, scale: 1.52, visorCol: 0x4ade80, tactical: true, boss: true })
+    });
+    gToast("👁️ ¡JEFE DEL PISO 2: MOB 5 SEÑOR DEL APAGÓN acecha en la oscuridad!", 3600);
+  }
+
+  function spawnFloor1Boss() {
+    if (M.f1BossSpawned) return;
+    M.f1BossSpawned = true;
+    spawnMissionEntity({
+      role: "mob6_boss", name: "MOB 6 · COMANDANTE MERCENARIO",
+      floor: 1, x: -12.5, y: FY[1], z: 0,
+      hp: 680, speed: 5.0, dmg: 19, boss: true, height: 2.6,
+      magAmmo: 30, reserveMags: 15,
+      mesh: makeTacticalEnemyMesh({ bodyCol: 0x0f172a, limbCol: 0x7f1d1d, headCol: 0xfacc15, scale: 1.34, visorCol: 0xef4444, tactical: true, hasGun: true, boss: true })
+    });
+    gToast("☠️ ¡JEFE FINAL DEL PISO 1: MOB 6 COMANDANTE MERCENARIO — Fuego total y granadas!", 3800);
   }
 
   function setHud(floorNum, alertTxt) {
@@ -19514,6 +19640,8 @@
     M.enemyBombs.forEach(b => { try { if (wg) wg.remove(b.mesh); } catch (_) {} }); M.enemyBombs = [];
     M.tracers.forEach(t => { try { if (wg) wg.remove(t.line); t.geo.dispose(); t.mat.dispose(); } catch (_) {} }); M.tracers = [];
     M.droppedWeapons.forEach(d => { try { if (wg) wg.remove(d.mesh); } catch (_) {} }); M.droppedWeapons = [];
+    (M.medkitPickups || []).forEach(k => { try { if (wg) wg.remove(k.mesh); } catch (_) {} }); M.medkitPickups = [];
+    (M.medkitPickups || []).forEach(k => { try { if (wg) wg.remove(k.mesh); } catch (_) {} }); M.medkitPickups = [];
     M.allies.forEach(a => { try { if (wg) wg.remove(a.mesh); } catch (_) {} }); M.allies = [];
     M.enemies = []; M.colliders = []; M.f3TripProps = []; M.f4Doors = []; M.targetDrop = null;
   }
@@ -19523,6 +19651,19 @@
 
   window.ThraxKillFlakoLv1 = {
     isActive: () => M.active,
+    /* THRAX_LV1_BOSS_API_START */
+    getLivingAllies: () => M.allies.filter(a => a.alive).map(a => ({ id: "kf_" + a.name, name: a.name + " (" + a.roleTag + ")", hp: a.hp, maxHp: a.maxHp, pos: a.pos, floor: a.floor, mesh: a.mesh, ref: a })),
+    getAllAllies: () => M.allies.map(a => ({ id: "kf_" + a.name, name: a.name, alive: a.alive, hp: a.hp, maxHp: a.maxHp, pos: a.pos, floor: a.floor, ref: a })),
+    healAlly: (allyRef) => {
+      if (!allyRef) return false;
+      allyRef.alive = true;
+      allyRef.hp = allyRef.maxHp;
+      allyRef.reviveTimer = 0;
+      if (allyRef.mesh) allyRef.mesh.rotation.x = 0;
+      updateAllyTag(allyRef);
+      return true;
+    },
+    /* THRAX_LV1_BOSS_API_END */
     getArsenalBadge: (w) => (!w || !w.kfCfg) ? "" : (w.reloadTimer > 0 ? "↻" : (w.magAmmo + "/" + w.reserveMags)),
 
     fireArsenalWeapon: (w) => {
@@ -19618,6 +19759,10 @@
       M.f2Started = false; M.blackoutActive = false; M.flashlightOn = false; M.nightVisionOn = false;
       M.f2Wave = 0; M.f2WaveCooldown = 0;
       M.f1Started = false; M.f1MercSpawned = 0; M.f1MercDead = 0; M.f1MercCooldown = 0;
+      M.f3BossSpawned = false; M.f2BossSpawned = false; M.f1BossSpawned = false; M.f1BossDead = false;
+      if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.resetForMatch) window.ThraxSurvivalSys.resetForMatch();
+      M.f3BossSpawned = false; M.f2BossSpawned = false; M.f1BossSpawned = false; M.f1BossDead = false;
+      if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.resetForMatch) window.ThraxSurvivalSys.resetForMatch();
       M.victoryDone = false;
 
       const weps = E().getWeapons ? E().getWeapons() : null;
@@ -19663,6 +19808,8 @@
       if (!M.active) return;
       M.active = false;
       M.blackoutActive = false; M.nightVisionOn = false; M.flashlightOn = false;
+      if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.resetForMatch) window.ThraxSurvivalSys.resetForMatch();
+      if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.resetForMatch) window.ThraxSurvivalSys.resetForMatch();
       clearMissionVisuals();
       document.body.classList.remove("thrax-kf-lv1-active");
       const weps = E().getWeapons ? E().getWeapons() : null;
@@ -19907,7 +20054,27 @@
           a.offFloorTimer = 0;
           const distP = Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
 
-          if (targetE && distP < 18) {
+          const playerNeedsRescue = !!(window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned());
+          if (playerNeedsRescue && aIdx === 0 || (playerNeedsRescue && distP < 12)) {
+            if (distP > 1.9) {
+              const rdx = (p.pos.x - a.pos.x) / (distP || 1);
+              const rdz = (p.pos.z - a.pos.z) / (distP || 1);
+              [moveX, moveZ] = steerAroundObstacles(a, rdx, rdz, a.floor, dt);
+              moveSpeed = a.speed * 1.22;
+            } else {
+              window.ThraxSurvivalSys.tickAllyRevive(dt, a.name);
+            }
+          } else const playerNeedsRescue = !!(window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned());
+          if (playerNeedsRescue && aIdx === 0 || (playerNeedsRescue && distP < 12)) {
+            if (distP > 1.9) {
+              const rdx = (p.pos.x - a.pos.x) / (distP || 1);
+              const rdz = (p.pos.z - a.pos.z) / (distP || 1);
+              [moveX, moveZ] = steerAroundObstacles(a, rdx, rdz, a.floor, dt);
+              moveSpeed = a.speed * 1.22;
+            } else {
+              window.ThraxSurvivalSys.tickAllyRevive(dt, a.name);
+            }
+          } else if (targetE && distP < 18) {
             const edx = targetE.pos.x - a.pos.x, edz = targetE.pos.z - a.pos.z;
             const ed = Math.hypot(edx, edz) || 0.001;
             const nx = edx / ed, nz = edz / ed;
@@ -20123,6 +20290,8 @@
             st.cameraShake = Math.max(st.cameraShake || 0, 0.38);
             M.f3DogsWoke = true;
             M.enemies.forEach(e => { if (e.role === "dog_zombie") { e.asleep = false; e.mesh.rotation.x = 0; } });
+            spawnFloor3Boss();
+            spawnFloor3Boss();
             gToast("💥 ¡TROPEZASTE! Despertaron los 5 perros zombies.", 3200);
             break;
           }
@@ -20133,7 +20302,7 @@
       if (M.f2Started && M.f2Wave >= 1 && M.f2Wave < 4) {
         if (M.enemies.filter(e => e.alive && e.role === "dark_zombie").length <= 3) {
           M.f2WaveCooldown += dt;
-          if (M.f2WaveCooldown >= 1.8) { M.f2WaveCooldown = 0; M.f2Wave += 1; spawnFloor2Horde(M.f2Wave); }
+          if (M.f2WaveCooldown >= 1.8) { M.f2WaveCooldown = 0; M.f2Wave += 1; spawnFloor2Horde(M.f2Wave); if (M.f2Wave >= 3) spawnFloor2Boss(); }
         }
       }
 
@@ -20144,7 +20313,8 @@
           M.f1MercCooldown += dt;
           if (M.f1MercCooldown >= 0.85) { M.f1MercCooldown = 0; spawnNextMercenary(); }
         }
-        if (M.floor === 1 && p.pos.x <= -12.0 && Math.abs(p.pos.z) <= 5.2 && M.f1MercDead >= 5) {
+        if (M.f1MercDead >= 4 && !M.f1BossSpawned) spawnFloor1Boss();
+        if (M.floor === 1 && p.pos.x <= -12.0 && Math.abs(p.pos.z) <= 5.2 && M.f1MercDead >= 5 && (!M.f1BossSpawned || M.f1BossDead)) {
           M.victoryDone = true;
           if (M.sentinel) M.sentinel.alive = false;
           try {
@@ -20192,6 +20362,12 @@
               if (M.f4FastDeadCount >= 5) spawnFloor4Swarm20();
             } else if (e.role === "mercenary") {
               M.f1MercDead += 1;
+            } else if (e.role === "mob6_boss") {
+              M.f1BossDead = true;
+              gToast("🏆 ¡COMANDANTE MERCENARIO DERROTADO! Cruza el aro verde de la cancha para ganar.", 3800);
+            } else if (e.role === "mob6_boss") {
+              M.f1BossDead = true;
+              gToast("🏆 ¡COMANDANTE MERCENARIO DERROTADO! Cruza el aro verde de la cancha para ganar.", 3800);
             }
           }
           continue;
@@ -20247,7 +20423,7 @@
         }
 
         let moved = false;
-        if (e.role === "soldier" || e.role === "mercenary") {
+        if (e.role === "soldier" || e.role === "mercenary" || e.role === "mob6_boss") {
           e.strafeTimer -= dt;
           if (e.strafeTimer <= 0) { e.strafeTimer = 0.9 + Math.random() * 1.2; e.strafeDir *= -1; }
           const keepDist = isBombRunner ? 0.5 : (e.role === "mercenary" ? 6.0 : 4.8);
@@ -20271,8 +20447,15 @@
             }
           }
 
-          // Full disparos en rafagas + granadas apenas ven a cualquier sobreviviente
-          if (distT < 32) {
+          // Verificar linea de vision real para que no disparen atravesando paredes y flanqueen agresivamente
+          const eHasLOS = hasLineOfSightOnFloor(e.pos.x, e.pos.z, tgt.pos.x, tgt.pos.z, e.floor);
+          if (!eHasLOS) {
+            const [ax, az] = steerAroundObstacles(e, nx, nz, e.floor, dt);
+            e.pos.x += ax * e.speed * 1.15 * dt;
+            e.pos.z += az * e.speed * 1.15 * dt;
+            moved = true;
+          }
+          if (eHasLOS && distT < 32) {
             if (e.reloadCd > 0) e.reloadCd -= dt;
             else if (e.burstPause > 0) e.burstPause -= dt;
             else {
@@ -20296,7 +20479,7 @@
                   (tgt.pos.y + 1.05) - (e.pos.y + 1.38),
                   tgt.pos.z - e.pos.z + (Math.random() - 0.5) * 0.42
                 ).normalize();
-                M.enemyShots.push({ mesh: bMesh, vel: dir.multiplyScalar(e.role === "mercenary" ? 34 : 28), dmg: e.dmg, age: 0 });
+                M.enemyShots.push({ mesh: bMesh, vel: dir.multiplyScalar(e.role === "mercenary" || e.role === "mob6_boss" ? 34 : 28), dmg: e.dmg, floor: e.floor, age: 0 });
                 if (e.magAmmo === 0 && e.reserveMags > 0) { e.reserveMags -= 1; e.magAmmo = 15; e.reloadCd = 1.5; }
               }
             }
@@ -20328,7 +20511,11 @@
         }
         e.pos.x = Math.max(-HALF_X + 0.9, Math.min(HALF_X - 0.9, e.pos.x));
         e.pos.z = Math.max(-HALF_Z + 0.9, Math.min(HALF_Z - 0.9, e.pos.z));
-        if (!canFollowFloors) resolveCollisionsXZ(e.pos, e.floor, 0.55);
+        if (!canFollowFloors) {
+          resolveCollisionsXZ(e.pos, e.floor, 0.55);
+          e.pos.y = FY[e.floor];
+        }
+        e.mesh.visible = true;
         e.mesh.position.copy(e.pos);
 
         if (parts && moved) {
@@ -20356,7 +20543,8 @@
             }
           }
         }
-        if (hit || s.age > 2.0) { try { wg.remove(s.mesh); } catch (_) {} M.enemyShots.splice(i, 1); }
+        const hitWall = (s.floor != null) && isPointBlockedOnFloor(s.mesh.position.x, s.mesh.position.z, s.floor, 0.08);
+        if (hit || hitWall || s.age > 2.0) { try { wg.remove(s.mesh); } catch (_) {} M.enemyShots.splice(i, 1); }
       }
 
       for (let i = M.enemyBombs.length - 1; i >= 0; i--) {
@@ -20373,6 +20561,66 @@
         }
       }
 
+      // Recogida automatica de botiquines 3D en el mapa si el jugador gasto el suyo
+      if (M.medkitPickups && M.medkitPickups.length) {
+        M.medkitPickups.forEach(mk => {
+          if (mk.taken) return;
+          mk.mesh.rotation.y += dt * 1.5;
+          if (mk.floor === M.floor && Math.hypot(p.pos.x - mk.x, p.pos.z - mk.z) < 1.8) {
+            if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.refillMedkit && window.ThraxSurvivalSys.refillMedkit(false)) {
+              mk.taken = true;
+              mk.mesh.visible = false;
+              gToast("🩹 Recogiste un Paquete de Curación (tecla [H]).", 2200);
+            }
+          }
+        });
+      }
+      // Despertar a MOB 4 en Piso 3 si el jugador llega al fondo del salon
+      if (M.floor === 3 && !M.f3BossSpawned && p.pos.x < -8.5) spawnFloor3Boss();
+      // Actualizar barra de Jefe del Piso actual
+      const bossBar = document.getElementById("thrax-lv1-boss-bar");
+      if (bossBar) {
+        const activeBoss = M.enemies.find(e => e.alive && e.boss && e.floor === M.floor);
+        if (activeBoss) {
+          bossBar.classList.remove("hidden");
+          const bn = document.getElementById("lv1-boss-name");
+          const bf = document.getElementById("lv1-boss-fill");
+          if (bn) bn.textContent = "☠️ " + activeBoss.name + " (" + Math.ceil(activeBoss.hp) + "/" + activeBoss.maxHp + ")";
+          if (bf) bf.style.width = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100)) + "%";
+        } else {
+          bossBar.classList.add("hidden");
+        }
+      }
+      // Recogida automatica de botiquines 3D en el mapa si el jugador gasto el suyo
+      if (M.medkitPickups && M.medkitPickups.length) {
+        M.medkitPickups.forEach(mk => {
+          if (mk.taken) return;
+          mk.mesh.rotation.y += dt * 1.5;
+          if (mk.floor === M.floor && Math.hypot(p.pos.x - mk.x, p.pos.z - mk.z) < 1.8) {
+            if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.refillMedkit && window.ThraxSurvivalSys.refillMedkit(false)) {
+              mk.taken = true;
+              mk.mesh.visible = false;
+              gToast("🩹 Recogiste un Paquete de Curación (tecla [H]).", 2200);
+            }
+          }
+        });
+      }
+      // Despertar a MOB 4 en Piso 3 si el jugador llega al fondo del salon
+      if (M.floor === 3 && !M.f3BossSpawned && p.pos.x < -8.5) spawnFloor3Boss();
+      // Actualizar barra de Jefe del Piso actual
+      const bossBar = document.getElementById("thrax-lv1-boss-bar");
+      if (bossBar) {
+        const activeBoss = M.enemies.find(e => e.alive && e.boss && e.floor === M.floor);
+        if (activeBoss) {
+          bossBar.classList.remove("hidden");
+          const bn = document.getElementById("lv1-boss-name");
+          const bf = document.getElementById("lv1-boss-fill");
+          if (bn) bn.textContent = "☠️ " + activeBoss.name + " (" + Math.ceil(activeBoss.hp) + "/" + activeBoss.maxHp + ")";
+          if (bf) bf.style.width = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100)) + "%";
+        } else {
+          bossBar.classList.add("hidden");
+        }
+      }
       setHud(M.floor, alertTxt);
     }
   };
@@ -20408,5 +20656,949 @@
 })();
 </script>
 <!-- THRAX_LV1_MOD_END -->
+<!-- THRAX_SURVIVAL_MOD_START -->
+<style id="thrax-survival-css">
+  /* Barra de Jefe Especial de cada piso */
+  #thrax-lv1-boss-bar {
+    position: fixed;
+    top: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 61;
+    width: min(360px, 82vw);
+    padding: 5px 12px 7px;
+    border-radius: 12px;
+    background: rgba(24, 6, 12, 0.88);
+    border: 1.5px solid rgba(239, 68, 68, 0.85);
+    box-shadow: 0 4px 20px rgba(239, 68, 68, 0.35);
+    pointer-events: none;
+    user-select: none;
+  }
+  #thrax-lv1-boss-bar.hidden { display: none !important; }
+  #lv1-boss-name {
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #fecaca;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .lv1-boss-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.9);
+    overflow: hidden;
+  }
+  #lv1-boss-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+    transition: width 0.12s ease;
+  }
+
+  /* Estado Herido / Padecimiento (Barra de Desangrado + Pistola) */
+  #thrax-downed-hud {
+    position: fixed;
+    bottom: 112px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 72;
+    width: min(360px, 86vw);
+    padding: 9px 14px;
+    border-radius: 14px;
+    background: rgba(28, 7, 11, 0.92);
+    border: 2px solid rgba(239, 68, 68, 0.92);
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.45);
+    text-align: center;
+    pointer-events: none;
+    user-select: none;
+  }
+  #thrax-downed-hud.hidden { display: none !important; }
+  .thrax-bleed-track {
+    width: 100%;
+    height: 10px;
+    margin-top: 5px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.95);
+    overflow: hidden;
+  }
+  #thrax-bleed-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #991b1b, #ef4444, #fb923c);
+    transition: width 0.08s linear;
+  }
+  #thrax-downed-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 43;
+    pointer-events: none;
+    box-shadow: inset 0 0 110px rgba(220, 38, 38, 0.65);
+    background: radial-gradient(circle, transparent 52%, rgba(127, 29, 29, 0.35) 100%);
+  }
+  #thrax-downed-vignette.hidden { display: none !important; }
+
+  /* HUD de Paquete de Curacion en mano + Barra de 5 segundos */
+  #thrax-medkit-hud {
+    position: fixed;
+    bottom: 112px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    width: min(370px, 88vw);
+    padding: 8px 13px;
+    border-radius: 14px;
+    background: rgba(6, 24, 18, 0.92);
+    border: 1.5px solid rgba(52, 211, 153, 0.85);
+    box-shadow: 0 6px 24px rgba(16, 185, 129, 0.28);
+    text-align: center;
+    color: #ecfdf5;
+    user-select: none;
+  }
+  #thrax-medkit-hud.hidden { display: none !important; }
+  .thrax-heal-track {
+    width: 100%;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.9);
+    overflow: hidden;
+  }
+  #thrax-heal-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #4ade80, #a7f3d0);
+  }
+
+  /* Boton tactil de Botiquin [H] */
+  .thrax-act-btn.medkit-h {
+    border-color: rgba(52, 211, 153, 0.88);
+    color: #a7f3d0;
+    background: rgba(6, 78, 59, 0.68);
+  }
+  .thrax-act-btn.medkit-h.is-held {
+    background: rgba(16, 185, 129, 0.88);
+    color: #022c22;
+    box-shadow: 0 0 14px rgba(52, 211, 153, 0.75);
+  }
+  .thrax-act-btn.medkit-h.is-empty {
+    opacity: 0.45;
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.55);
+  }
+
+  /* Selector de Espectador al morir (escoger a quien espectar) */
+  #thrax-spec-selector {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 82;
+    width: min(540px, 94vw);
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(7, 12, 26, 0.94);
+    border: 1.5px solid rgba(56, 189, 248, 0.82);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.75);
+    color: #f8fafc;
+    user-select: none;
+  }
+  #thrax-spec-selector.hidden { display: none !important; }
+  .thrax-spec-chip {
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: rgba(30, 41, 59, 0.88);
+    border: 1.5px solid rgba(100, 116, 139, 0.65);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .thrax-spec-chip.is-active {
+    background: rgba(14, 165, 233, 0.35);
+    border-color: #38bdf8;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+  }
+</style>
+
+<!-- Barra de Jefe del Piso -->
+<div id="thrax-lv1-boss-bar" class="hidden">
+  <div id="lv1-boss-name">☠️ MOB ESPECIAL</div>
+  <div class="lv1-boss-track"><div id="lv1-boss-fill"></div></div>
+</div>
+
+<!-- HUD de Estado Herido / Padecimiento -->
+<div id="thrax-downed-vignette" class="hidden"></div>
+<div id="thrax-downed-hud" class="hidden">
+  <div id="thrax-downed-title" class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">🩸 HERIDO EN EL SUELO · SOLO PISTOLA [R]</div>
+  <div id="thrax-downed-sub" class="text-[11px] text-rose-100 mt-0.5">Quédate quieto para desangrarte lento — tus compañeros vienen a levantarte</div>
+  <div class="thrax-bleed-track"><div id="thrax-bleed-fill"></div></div>
+  <div id="thrax-revive-status" class="text-[11px] font-extrabold text-emerald-300 mt-1 hidden"></div>
+</div>
+
+<!-- HUD de Paquete de Curacion en mano (5 segundos, 1 uso) -->
+<div id="thrax-medkit-hud" class="hidden">
+  <div id="thrax-medkit-title" class="text-xs font-extrabold text-emerald-300">🩹 PAQUETE DE CURACIÓN EN MANO (1 USO · 5s)</div>
+  <div id="thrax-medkit-sub" class="text-[11px] text-emerald-100 mt-0.5">Clic Derecho: Curarme · Clic Izquierdo mirando compañero: Curarlo · [H] Guardar</div>
+  <div id="thrax-heal-bar-wrap" class="hidden">
+    <div class="thrax-heal-track"><div id="thrax-heal-fill"></div></div>
+    <div id="thrax-heal-sec" class="text-[11px] font-extrabold text-emerald-200 mt-1">Curando... 0.0 / 5.0s (armas bloqueadas)</div>
+  </div>
+  <div id="thrax-medkit-actions" class="flex items-center justify-center gap-2 mt-2">
+    <button id="btn-thrax-heal-self" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">🩹 Curarme (5s)</button>
+    <button id="btn-thrax-heal-ally" type="button" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">🤝 Curar Compañero</button>
+    <button id="btn-thrax-heal-cancel" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-bold cursor-pointer">Guardar</button>
+  </div>
+</div>
+
+<!-- Selector de Espectador al morir -->
+<div id="thrax-spec-selector" class="hidden">
+  <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+    <div class="text-xs font-extrabold text-sky-300">👁️ ESPECTANDO A: <span id="thrax-spec-cur-name" class="text-white">—</span></div>
+    <div class="flex items-center gap-1.5">
+      <button id="btn-thrax-spec-prev" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold cursor-pointer">◀</button>
+      <button id="btn-thrax-spec-next" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold cursor-pointer">▶</button>
+      <button id="btn-thrax-spec-exit" type="button" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-extrabold cursor-pointer">Resultados</button>
+    </div>
+  </div>
+  <div id="thrax-spec-list" class="flex items-center gap-1.5 flex-wrap"></div>
+</div>
+
+<script>
+(function initThraxGlobalSurvivalMedkitAndSpectator() {
+  const E = () => window.__flakoEngine || {};
+  const gSt = () => (E().getState ? E().getState() : (typeof state !== "undefined" ? state : null));
+  const gCam = () => (E().getCamera ? E().getCamera() : (typeof camera !== "undefined" ? camera : null));
+  const gRig = () => (E().getPlayerRig ? E().getPlayerRig() : (typeof playerRig !== "undefined" ? playerRig : null));
+  const gWorld = () => (E().getWorldGroup ? E().getWorldGroup() : (typeof worldGroup !== "undefined" ? worldGroup : null));
+  const gToast = (m, ms) => { if (E().showToast) E().showToast(m, ms); };
+
+  const S = {
+    downed: false,
+    bleedHp: 100,
+    reviveProg: 0,
+    reviverName: "",
+    revivedThisTick: false,
+    pistolMag: 12,
+    pistolReload: 0,
+    pistolCd: 0,
+    medkitCharges: 1,
+    holdingMedkit: false,
+    healActive: false,
+    healTimer: 0,
+    healTarget: null, // "self" o { kind, ref, name, pos }
+    specActive: false,
+    specIdx: 0,
+    specTargetId: null,
+    lastPos: new THREE.Vector3(),
+    hasLastPos: false,
+    savedCamPos: new THREE.Vector3(),
+    savedCamQuat: new THREE.Quaternion(),
+    savedRigPos: new THREE.Vector3(),
+    savedRigQuat: new THREE.Quaternion(),
+    appliedDownedVisual: false,
+    appliedSpecVisual: false,
+    lastTs: performance.now(),
+    tracers: []
+  };
+
+  // Inyectar boton tactil del Paquete de Curacion [H] junto al boton global de Recarga [R]
+  function mountMedkitButton() {
+    const wrap = document.getElementById("thrax-global-combat-btns");
+    if (!wrap || document.getElementById("btn-thrax-medkit-h")) return;
+    const btn = document.createElement("button");
+    btn.id = "btn-thrax-medkit-h";
+    btn.type = "button";
+    btn.className = "thrax-act-btn medkit-h";
+    btn.title = "Paquete de Curación [H] (1 uso · 5s)";
+    btn.textContent = "🩹 [H]";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMedkitInHand();
+    });
+    wrap.insertBefore(btn, wrap.firstChild);
+  }
+  mountMedkitButton();
+
+  function spawnSurvTracer(from, to, colHex) {
+    const wg = gWorld();
+    if (!wg) return;
+    const geo = new THREE.BufferGeometry().setFromPoints([from, to]);
+    const mat = new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: 0.92 });
+    const line = new THREE.Line(geo, mat);
+    wg.add(line);
+    S.tracers.push({ line, geo, mat, age: 0.08 });
+  }
+
+  function updateHpBarDOM(hpVal) {
+    const bar = document.getElementById("hud-hp-bar");
+    const txt = document.getElementById("hud-hp-text");
+    const v = Math.max(0, Math.min(100, Math.ceil(hpVal)));
+    if (bar) bar.style.width = v + "%";
+    if (txt) txt.textContent = v + " / 100";
+  }
+
+  function getLivingSpectateTargets() {
+    const out = [];
+    if (window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive && window.ThraxKillFlakoLv1.isActive() && window.ThraxKillFlakoLv1.getLivingAllies) {
+      window.ThraxKillFlakoLv1.getLivingAllies().forEach(a => out.push({ kind: "kf", id: a.id, name: a.name, hp: a.hp, maxHp: a.maxHp, pos: a.pos, mesh: a.mesh, ref: a.ref }));
+    }
+    if (window.FlakoSquad && window.FlakoSquad.getLivingTargets) {
+      try {
+        const sq = window.FlakoSquad.getLivingTargets() || [];
+        sq.forEach((t, idx) => {
+          const pPos = t.pos || (t.mesh && t.mesh.position);
+          if (!pPos) return;
+          out.push({ kind: "squad", id: "sq_" + (t.id || t.apodo || idx), name: t.apodo || t.name || ("Aliado " + (idx + 1)), hp: t.hp || 100, maxHp: t.maxHp || 100, pos: pPos, mesh: t.mesh, ref: t });
+        });
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  function findAllyInFrontToHeal() {
+    const st = gSt();
+    const cam = gCam();
+    if (!st || !st.player || !cam) return null;
+    const fwd = new THREE.Vector3();
+    cam.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 0.001) fwd.set(0, 0, -1); else fwd.normalize();
+
+    const candidates = [];
+    if (window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive && window.ThraxKillFlakoLv1.isActive() && window.ThraxKillFlakoLv1.getAllAllies) {
+      window.ThraxKillFlakoLv1.getAllAllies().forEach(a => {
+        if (!a.alive || a.hp < a.maxHp) candidates.push({ kind: "kf", name: a.name, pos: a.pos, ref: a.ref, alive: a.alive });
+      });
+    }
+    if (window.FlakoSquad && window.FlakoSquad.getLivingTargets) {
+      try {
+        (window.FlakoSquad.getLivingTargets() || []).forEach(t => {
+          const pPos = t.pos || (t.mesh && t.mesh.position);
+          if (pPos) candidates.push({ kind: "squad", name: t.apodo || t.name || "Compañero", pos: pPos, ref: t, alive: true });
+        });
+      } catch (_) {}
+    }
+
+    let best = null, bestScore = 999;
+    candidates.forEach(c => {
+      if (Math.abs(c.pos.y - st.player.pos.y) > 2.6) return;
+      const dx = c.pos.x - st.player.pos.x, dz = c.pos.z - st.player.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 5.0 || dist < 0.1) return;
+      const dot = (dx / dist) * fwd.x + (dz / dist) * fwd.z;
+      if (dot < 0.42) return; // Debe estar apuntando directamente de frente al companero
+      const score = dist - dot * 2.0 - (c.alive ? 0 : 2.5);
+      if (score < bestScore) { bestScore = score; best = c; }
+    });
+    return best;
+  }
+
+  function cancelHealChannel(keepMedkitInHand) {
+    S.healActive = false;
+    S.healTimer = 0;
+    S.healTarget = null;
+    if (!keepMedkitInHand) S.holdingMedkit = false;
+    syncSurvivalUI();
+  }
+
+  function toggleMedkitInHand() {
+    const st = gSt();
+    if (!st || st.mode !== "PLAYING" || st.modalOpen) return;
+    if (S.downed) {
+      gToast("🩸 Herido en el suelo solo puedes usar la Pistola de Emergencia.", 1800);
+      return;
+    }
+    if (S.holdingMedkit) {
+      cancelHealChannel(false);
+      gToast("🩹 Paquete de Curación guardado.", 1200);
+      return;
+    }
+    if (S.medkitCharges <= 0) {
+      gToast("🩹 Sin paquetes de curación (recoge otro en la Mesa de Arsenal o en el mapa).", 2200);
+      return;
+    }
+    S.holdingMedkit = true;
+    S.healActive = false;
+    S.healTimer = 0;
+    S.healTarget = null;
+    syncSurvivalUI();
+  }
+
+  function beginSelfHeal() {
+    const st = gSt();
+    if (!st || st.mode !== "PLAYING" || S.downed || !S.holdingMedkit || S.healActive || S.medkitCharges <= 0) return;
+    if (st.player && st.player.hp >= 100) {
+      gToast("💚 Tu vida ya está al 100%.", 1500);
+      return;
+    }
+    S.healActive = true;
+    S.healTimer = 0;
+    S.healTarget = "self";
+    gToast("🩹 Curándote... 5 segundos (no puedes usar armas).", 2000);
+    syncSurvivalUI();
+  }
+
+  function beginAllyHeal() {
+    const st = gSt();
+    if (!st || st.mode !== "PLAYING" || S.downed || !S.holdingMedkit || S.healActive || S.medkitCharges <= 0) return;
+    const ally = findAllyInFrontToHeal();
+    if (!ally) {
+      gToast("🤝 Apunta de frente y acércate a un compañero herido para curarlo (Clic Derecho te cura a ti).", 2400);
+      return;
+    }
+    S.healActive = true;
+    S.healTimer = 0;
+    S.healTarget = ally;
+    gToast("🩹 Curando a " + ally.name + "... 5 segundos (no puedes usar armas).", 2200);
+    syncSurvivalUI();
+  }
+
+  function finishHealChannel() {
+    const st = gSt();
+    if (!st || !st.player) return;
+    if (S.healTarget === "self") {
+      st.player.hp = 100;
+      updateHpBarDOM(100);
+      gToast("💚 ¡Curación completa! Salud restaurada al 100% (paquete consumido).", 2400);
+    } else if (S.healTarget && S.healTarget.kind === "kf") {
+      if (window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.healAlly) {
+        window.ThraxKillFlakoLv1.healAlly(S.healTarget.ref);
+      }
+      gToast("💚 ¡Curaste al 100% a " + S.healTarget.name + "! (paquete consumido).", 2400);
+    } else if (S.healTarget && S.healTarget.kind === "squad") {
+      if (S.healTarget.ref) S.healTarget.ref.hp = S.healTarget.ref.maxHp || 100;
+      gToast("💚 ¡Curaste a " + S.healTarget.name + "! (paquete consumido).", 2400);
+    }
+    S.medkitCharges = Math.max(0, S.medkitCharges - 1);
+    cancelHealChannel(false);
+  }
+
+  // Disparo de la Pistola de Emergencia en estado de padecimiento (herido en el suelo)
+  function fireDownedEmergencyPistol() {
+    const st = gSt();
+    const cam = gCam();
+    if (!st || !st.player || !cam) return;
+    if (S.pistolReload > 0 || S.pistolCd > 0) return;
+    if (S.pistolMag <= 0) {
+      S.pistolReload = 1.05;
+      gToast("↻ Recargando Pistola de Emergencia...", 1000);
+      return;
+    }
+    S.pistolMag -= 1;
+    S.pistolCd = 0.24;
+    st.player.fireTimer = 0.24;
+    st.player.recoil = 0.16;
+    if (E().playWeapon) E().playWeapon("pistol");
+
+    const origin = new THREE.Vector3(), fwd = new THREE.Vector3();
+    cam.getWorldPosition(origin);
+    cam.getWorldDirection(fwd);
+    fwd.x += (Math.random() - 0.5) * 0.025;
+    fwd.y += (Math.random() - 0.5) * 0.025;
+    fwd.z += (Math.random() - 0.5) * 0.025;
+    fwd.normalize();
+
+    let bestDist = 42, bestM = null;
+    (st.monsters || []).forEach(m => {
+      if (!m || !m.alive || !m.activeTurn) return;
+      const center = new THREE.Vector3(m.pos.x, m.pos.y + (m.height || 2.0) * 0.52, m.pos.z);
+      const toM = center.clone().sub(origin);
+      const proj = toM.dot(fwd);
+      if (proj < 0.2 || proj > bestDist) return;
+      const perpSq = toM.lengthSq() - proj * proj;
+      const rad = m.boss ? 1.55 : 1.0;
+      if (perpSq <= rad * rad) { bestDist = proj; bestM = m; }
+    });
+
+    if (bestM && E().damageMonster) {
+      const push = fwd.clone().setY(0).normalize().multiplyScalar(0.5);
+      E().damageMonster(bestM, 34, push, { isLocal: true });
+    }
+    const muzzle = new THREE.Vector3(st.player.pos.x, st.player.pos.y + 0.55, st.player.pos.z).addScaledVector(fwd, 0.7);
+    const endPt = origin.clone().addScaledVector(fwd, bestDist);
+    spawnSurvTracer(muzzle, endPt, 0xfef08a);
+    if (S.pistolMag === 0) S.pistolReload = 1.05;
+  }
+
+  function enterDownedState() {
+    const st = gSt();
+    if (!st || !st.player) return false;
+    cancelHealChannel(false);
+    S.downed = true;
+    S.bleedHp = 100;
+    S.reviveProg = 0;
+    S.reviverName = "";
+    S.pistolMag = 12;
+    S.pistolReload = 0;
+    S.pistolCd = 0;
+    S.lastPos.copy(st.player.pos);
+    S.hasLastPos = true;
+    st.player.hp = 1;
+    updateHpBarDOM(1);
+    gToast("🩸 ¡CAÍSTE HERIDO! Arrástrate y defiéndete con tu Pistola — tus compañeros vienen a levantarte.", 3400);
+    syncSurvivalUI();
+    return true;
+  }
+
+  function reviveLocalPlayer(byName) {
+    const st = gSt();
+    if (!st || !st.player) return;
+    S.downed = false;
+    S.bleedHp = 100;
+    S.reviveProg = 0;
+    S.reviverName = "";
+    st.player.hp = 65;
+    updateHpBarDOM(65);
+    gToast("💚 ¡" + (byName || "Un compañero") + " te levantó! De vuelta a la batalla (65 HP).", 2800);
+    syncSurvivalUI();
+  }
+
+  function renderSpectatorBar(targets) {
+    const box = document.getElementById("thrax-spec-selector");
+    const listEl = document.getElementById("thrax-spec-list");
+    const curNameEl = document.getElementById("thrax-spec-cur-name");
+    if (!box || !listEl) return;
+
+    if (!S.specActive || !targets.length) {
+      box.classList.add("hidden");
+      return;
+    }
+    box.classList.remove("hidden");
+    const cur = targets[S.specIdx % targets.length];
+    if (curNameEl && cur) curNameEl.textContent = cur.name + " (" + Math.ceil(cur.hp) + " HP)";
+
+    const sig = targets.map(t => t.id + ":" + Math.round(t.hp / 10)).join("|") + "#" + S.specIdx;
+    if (listEl.dataset.sig === sig) return;
+    listEl.dataset.sig = sig;
+    listEl.innerHTML = "";
+    targets.forEach((t, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "thrax-spec-chip" + (idx === (S.specIdx % targets.length) ? " is-active" : "");
+      b.textContent = t.name + " · " + Math.ceil(t.hp) + " HP";
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        S.specIdx = idx;
+        S.specTargetId = t.id;
+        renderSpectatorBar(getLivingSpectateTargets());
+      });
+      listEl.appendChild(b);
+    });
+  }
+
+  function dieAndEnterSpectatorOrEnd() {
+    const st = gSt();
+    S.downed = false;
+    S.bleedHp = 0;
+    S.reviveProg = 0;
+    const targets = getLivingSpectateTargets();
+    if (targets.length > 0 && st) {
+      S.specActive = true;
+      S.specIdx = 0;
+      S.specTargetId = targets[0].id;
+      st.mode = "SPECTATING";
+      if (st.player) st.player.hp = 0;
+      updateHpBarDOM(0);
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+      const oldSpec = document.getElementById("flako-spectator-hud");
+      if (oldSpec) oldSpec.classList.add("hidden");
+      gToast("☠️ Moriste desangrado. Escoge abajo a qué compañero vivo espectar.", 3200);
+      renderSpectatorBar(targets);
+      syncSurvivalUI();
+    } else {
+      S.specActive = false;
+      syncSurvivalUI();
+      if (st && st.player) st.player.hp = 0;
+      if (E().triggerEndGame) E().triggerEndGame(false);
+    }
+  }
+
+  function syncSurvivalUI() {
+    mountMedkitButton();
+    const st = gSt();
+    const inPlay = !!(st && st.mode === "PLAYING");
+
+    const dHud = document.getElementById("thrax-downed-hud");
+    const dVig = document.getElementById("thrax-downed-vignette");
+    const dFill = document.getElementById("thrax-bleed-fill");
+    const dTit = document.getElementById("thrax-downed-title");
+    const dRev = document.getElementById("thrax-revive-status");
+    if (dHud) dHud.classList.toggle("hidden", !(inPlay && S.downed));
+    if (dVig) dVig.classList.toggle("hidden", !(inPlay && S.downed));
+    if (dFill) dFill.style.width = Math.max(0, Math.min(100, S.bleedHp)) + "%";
+    if (dTit) dTit.textContent = "🩸 HERIDO EN EL SUELO · PISTOLA (" + S.pistolMag + "/12) [R]";
+    if (dRev) {
+      if (S.reviveProg > 0.05) {
+        dRev.textContent = "🤝 " + (S.reviverName || "Compañero") + " levantándote... " + Math.round((S.reviveProg / 3.5) * 100) + "%";
+        dRev.classList.remove("hidden");
+      } else {
+        dRev.classList.add("hidden");
+      }
+    }
+
+    const mHud = document.getElementById("thrax-medkit-hud");
+    const hWrap = document.getElementById("thrax-heal-bar-wrap");
+    const hFill = document.getElementById("thrax-heal-fill");
+    const hSec = document.getElementById("thrax-heal-sec");
+    const mActs = document.getElementById("thrax-medkit-actions");
+    if (mHud) mHud.classList.toggle("hidden", !(inPlay && !S.downed && S.holdingMedkit));
+    if (hWrap) hWrap.classList.toggle("hidden", !S.healActive);
+    if (mActs) mActs.classList.toggle("hidden", S.healActive);
+    if (S.healActive) {
+      if (hFill) hFill.style.width = Math.min(100, (S.healTimer / 5.0) * 100) + "%";
+      if (hSec) {
+        const who = S.healTarget === "self" ? "Curándote" : ("Curando a " + (S.healTarget && S.healTarget.name || "aliado"));
+        hSec.textContent = "🩹 " + who + "... " + S.healTimer.toFixed(1) + " / 5.0s (armas bloqueadas)";
+      }
+    }
+
+    const mBtn = document.getElementById("btn-thrax-medkit-h");
+    if (mBtn) {
+      mBtn.classList.toggle("is-held", S.holdingMedkit);
+      mBtn.classList.toggle("is-empty", S.medkitCharges <= 0);
+      mBtn.textContent = S.medkitCharges > 0 ? ("🩹 [H] ×" + S.medkitCharges) : "🩹 0";
+    }
+
+    if (!S.specActive) {
+      const sp = document.getElementById("thrax-spec-selector");
+      if (sp) sp.classList.add("hidden");
+    }
+  }
+
+  // ==================== API PUBLICA DE SUPERVIVENCIA ====================
+  window.ThraxSurvivalSys = {
+    isDowned: () => S.downed,
+    isHealing: () => S.healActive || S.holdingMedkit,
+    getLivingSpectateTargets,
+
+    resetForMatch: () => {
+      S.downed = false;
+      S.bleedHp = 100;
+      S.reviveProg = 0;
+      S.reviverName = "";
+      S.pistolMag = 12;
+      S.pistolReload = 0;
+      S.pistolCd = 0;
+      S.medkitCharges = 1;
+      S.holdingMedkit = false;
+      S.healActive = false;
+      S.healTimer = 0;
+      S.healTarget = null;
+      S.specActive = false;
+      S.specIdx = 0;
+      S.specTargetId = null;
+      S.hasLastPos = false;
+      const bb = document.getElementById("thrax-lv1-boss-bar"); if (bb) bb.classList.add("hidden");
+      syncSurvivalUI();
+    },
+
+    refillMedkit: (forceToast) => {
+      if (S.medkitCharges >= 1 && !forceToast) return false;
+      S.medkitCharges = 1;
+      syncSurvivalUI();
+      return true;
+    },
+
+    damageBleedout: (amt) => {
+      if (!S.downed) return;
+      S.bleedHp = Math.max(0, S.bleedHp - amt);
+      const st = gSt();
+      if (st) st.cameraShake = Math.max(st.cameraShake || 0, 0.25);
+      if (S.bleedHp <= 0) dieAndEnterSpectatorOrEnd();
+      else syncSurvivalUI();
+    },
+
+    tickAllyRevive: (dt, allyName) => {
+      if (!S.downed) return;
+      S.revivedThisTick = true;
+      S.reviverName = allyName || "Compañero";
+      S.reviveProg += dt;
+      if (S.reviveProg >= 3.5) {
+        reviveLocalPlayer(S.reviverName);
+      } else {
+        syncSurvivalUI();
+      }
+    },
+
+    interceptDeath: () => {
+      if (S.downed) {
+        const st = gSt();
+        if (st && st.player) st.player.hp = 1;
+        return true;
+      }
+      return enterDownedState();
+    },
+
+    interceptFire: () => {
+      const st = gSt();
+      if (!st || st.mode !== "PLAYING") return false;
+      if (S.downed) {
+        fireDownedEmergencyPistol();
+        return true;
+      }
+      if (S.healActive) {
+        return true; // Armas bloqueadas durante los 5 segundos de curacion
+      }
+      if (S.holdingMedkit) {
+        beginAllyHeal();
+        return true;
+      }
+      return false;
+    },
+
+    postUpdatePlayer: (dt) => {
+      const st = gSt();
+      if (!st || !st.player || st.mode !== "PLAYING") return;
+      const p = st.player;
+
+      // Si estamos curando (5s), moverse despacio
+      if (S.healActive && S.hasLastPos) {
+        p.pos.x = S.lastPos.x + (p.pos.x - S.lastPos.x) * 0.45;
+        p.pos.z = S.lastPos.z + (p.pos.z - S.lastPos.z) * 0.45;
+      }
+
+      // Estado de Padecimiento: solo arrastrarse y drenar barra mas rapido segun cuanto se mueva
+      if (S.downed) {
+        p.hp = 1;
+        p.isSprinting = false;
+        p.runToggle = false;
+        if (p.vel && p.vel.y > 0) p.vel.y = 0;
+
+        let movedDist = 0;
+        if (S.hasLastPos) {
+          const rawDx = p.pos.x - S.lastPos.x;
+          const rawDz = p.pos.z - S.lastPos.z;
+          p.pos.x = S.lastPos.x + rawDx * 0.30; // Arrastre lento por el suelo
+          p.pos.z = S.lastPos.z + rawDz * 0.30;
+          movedDist = Math.hypot(p.pos.x - S.lastPos.x, p.pos.z - S.lastPos.z);
+        }
+
+        // Si un companero lo esta levantando, pausa el desangrado; si no, baja lento quieto y mucho mas rapido al arrastrarse
+        if (!S.revivedThisTick) {
+          if (S.reviveProg > 0) S.reviveProg = Math.max(0, S.reviveProg - dt * 1.2);
+          const moveSpeed = movedDist / Math.max(dt, 0.008);
+          const drainRate = 3.4 + moveSpeed * 5.2;
+          S.bleedHp = Math.max(0, S.bleedHp - drainRate * dt);
+        }
+        S.revivedThisTick = false;
+
+        if (S.bleedHp <= 0) {
+          dieAndEnterSpectatorOrEnd();
+          return;
+        }
+      }
+
+      S.lastPos.copy(p.pos);
+      S.hasLastPos = true;
+    },
+
+    preRender: () => {
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - S.lastTs) / 1000));
+      S.lastTs = now;
+
+      const st = gSt();
+      const cam = gCam();
+      const rig = gRig();
+      const wg = gWorld();
+
+      // Limpiar trazadoras de la pistola de emergencia
+      for (let i = S.tracers.length - 1; i >= 0; i--) {
+        const tr = S.tracers[i];
+        tr.age -= dt; tr.mat.opacity = Math.max(0, tr.age * 12);
+        if (tr.age <= 0) {
+          try { if (wg) wg.remove(tr.line); tr.geo.dispose(); tr.mat.dispose(); } catch (_) {}
+          S.tracers.splice(i, 1);
+        }
+      }
+
+      // Resetear automaticamente si salio al Lobby o Menu
+      if (st && (st.mode === "LOBBY" || st.mode === "MENU" || st.mode === "SHOP" || st.mode === "VICTORY" || st.mode === "DEFEAT")) {
+        if (S.downed || S.specActive || S.holdingMedkit || S.healActive) {
+          window.ThraxSurvivalSys.resetForMatch();
+        }
+        return;
+      }
+
+      // Cooldowns de pistola de emergencia
+      if (S.pistolCd > 0) S.pistolCd = Math.max(0, S.pistolCd - dt);
+      if (S.pistolReload > 0) {
+        S.pistolReload = Math.max(0, S.pistolReload - dt);
+        if (S.pistolReload === 0) { S.pistolMag = 12; syncSurvivalUI(); }
+      }
+
+      // Progreso de curacion de 5 segundos (bloqueando armas)
+      if (S.healActive && st && st.mode === "PLAYING" && !S.downed) {
+        if (S.healTarget && S.healTarget !== "self" && S.healTarget.pos && st.player) {
+          if (Math.hypot(S.healTarget.pos.x - st.player.pos.x, S.healTarget.pos.z - st.player.pos.z) > 6.5) {
+            gToast("⚠️ Te alejaste demasiado del compañero — curación cancelada.", 2000);
+            cancelHealChannel(true);
+          }
+        }
+        if (S.healActive) {
+          S.healTimer += dt;
+          if (S.healTimer >= 5.0) finishHealChannel();
+          else syncSurvivalUI();
+        }
+      }
+
+      // Postura de herido en el suelo (camara baja + avatar tumbado arrastrandose)
+      S.appliedDownedVisual = false;
+      if (S.downed && st && st.mode === "PLAYING" && cam) {
+        S.savedCamPos.copy(cam.position);
+        S.savedCamQuat.copy(cam.quaternion);
+        cam.position.y -= 0.78;
+        cam.rotateZ(0.06);
+        if (rig && rig.visible) {
+          S.savedRigPos.copy(rig.position);
+          S.savedRigQuat.copy(rig.quaternion);
+          rig.rotation.x += Math.PI * 0.44;
+          rig.position.y += 0.24;
+        }
+        S.appliedDownedVisual = true;
+        syncSurvivalUI();
+      }
+
+      // Modo Espectador con selector de companeros vivos
+      S.appliedSpecVisual = false;
+      if (S.specActive && st && st.mode === "SPECTATING" && cam) {
+        const targets = getLivingSpectateTargets();
+        if (targets.length === 0) {
+          S.specActive = false;
+          syncSurvivalUI();
+          if (E().triggerEndGame) E().triggerEndGame(false);
+          return;
+        }
+        if (S.specTargetId) {
+          const foundIdx = targets.findIndex(t => t.id === S.specTargetId);
+          if (foundIdx !== -1) S.specIdx = foundIdx;
+          else { S.specIdx = S.specIdx % targets.length; S.specTargetId = targets[S.specIdx].id; }
+        }
+        const cur = targets[S.specIdx % targets.length];
+        renderSpectatorBar(targets);
+
+        S.savedCamPos.copy(cam.position);
+        S.savedCamQuat.copy(cam.quaternion);
+        const yaw = (cur.mesh && cur.mesh.rotation) ? cur.mesh.rotation.y : 0;
+        const offX = -Math.sin(yaw) * 4.8;
+        const offZ = -Math.cos(yaw) * 4.8;
+        cam.position.set(cur.pos.x + offX, cur.pos.y + 2.8, cur.pos.z + offZ);
+        cam.lookAt(cur.pos.x, cur.pos.y + 1.45, cur.pos.z);
+        S.appliedSpecVisual = true;
+      }
+    },
+
+    postRender: () => {
+      const cam = gCam();
+      const rig = gRig();
+      if (S.appliedDownedVisual) {
+        if (cam) { cam.position.copy(S.savedCamPos); cam.quaternion.copy(S.savedCamQuat); }
+        if (rig) { rig.position.copy(S.savedRigPos); rig.quaternion.copy(S.savedRigQuat); }
+        S.appliedDownedVisual = false;
+      }
+      if (S.appliedSpecVisual) {
+        if (cam) { cam.position.copy(S.savedCamPos); cam.quaternion.copy(S.savedCamQuat); }
+        S.appliedSpecVisual = false;
+      }
+    }
+  };
+
+  // Clic derecho: auto-curacion cuando tienes el paquete de curacion en la mano
+  window.addEventListener("contextmenu", (e) => {
+    const st = gSt();
+    if (st && st.mode === "PLAYING" && S.holdingMedkit && !S.downed) {
+      e.preventDefault();
+    }
+  });
+  window.addEventListener("mousedown", (e) => {
+    if (e.button === 2 && S.holdingMedkit && !S.downed) {
+      e.preventDefault();
+      beginSelfHeal();
+    }
+  });
+
+  // Teclas en fase de captura: [H] Botiquin, bloqueo de cambio de arma si esta herido/curando, [R] pistola de emergencia, [A/D] cambiar espectador
+  window.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    const st = gSt();
+    if (!st) return;
+
+    if (S.specActive && st.mode === "SPECTATING") {
+      const targets = getLivingSpectateTargets();
+      if (targets.length > 0 && (e.code === "ArrowRight" || e.code === "KeyD")) {
+        S.specIdx = (S.specIdx + 1) % targets.length;
+        S.specTargetId = targets[S.specIdx].id;
+        renderSpectatorBar(targets);
+      } else if (targets.length > 0 && (e.code === "ArrowLeft" || e.code === "KeyA")) {
+        S.specIdx = (S.specIdx - 1 + targets.length) % targets.length;
+        S.specTargetId = targets[S.specIdx].id;
+        renderSpectatorBar(targets);
+      }
+      return;
+    }
+
+    if (st.mode !== "PLAYING" || st.modalOpen) return;
+
+    if (S.downed) {
+      if (e.code === "KeyR") {
+        if (S.pistolReload <= 0 && S.pistolMag < 12) {
+          S.pistolReload = 1.05;
+          gToast("↻ Recargando Pistola de Emergencia...", 1000);
+        }
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (/^Digit[1-6]$/.test(e.code) || e.code === "KeyH" || e.code === "KeyT" || e.code === "Space") {
+        e.stopImmediatePropagation();
+        return;
+      }
+    }
+
+    if (e.code === "KeyH") {
+      toggleMedkitInHand();
+      return;
+    }
+    if ((S.holdingMedkit || S.healActive) && /^Digit[1-6]$/.test(e.code)) {
+      cancelHealChannel(false);
+    }
+  }, true);
+
+  // Botones UI de curacion y espectador
+  document.getElementById("btn-thrax-heal-self").addEventListener("click", (e) => { e.stopPropagation(); beginSelfHeal(); });
+  document.getElementById("btn-thrax-heal-ally").addEventListener("click", (e) => { e.stopPropagation(); beginAllyHeal(); });
+  document.getElementById("btn-thrax-heal-cancel").addEventListener("click", (e) => { e.stopPropagation(); cancelHealChannel(false); });
+  document.getElementById("btn-thrax-spec-prev").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const t = getLivingSpectateTargets();
+    if (!t.length) return;
+    S.specIdx = (S.specIdx - 1 + t.length) % t.length;
+    S.specTargetId = t[S.specIdx].id;
+    renderSpectatorBar(t);
+  });
+  document.getElementById("btn-thrax-spec-next").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const t = getLivingSpectateTargets();
+    if (!t.length) return;
+    S.specIdx = (S.specIdx + 1) % t.length;
+    S.specTargetId = t[S.specIdx].id;
+    renderSpectatorBar(t);
+  });
+  document.getElementById("btn-thrax-spec-exit").addEventListener("click", (e) => {
+    e.stopPropagation();
+    S.specActive = false;
+    syncSurvivalUI();
+    if (E().triggerEndGame) E().triggerEndGame(false);
+  });
+
+  setInterval(syncSurvivalUI, 350);
+})();
+</script>
+<!-- THRAX_SURVIVAL_MOD_END -->
 </body>
 </html>
