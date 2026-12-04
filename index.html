@@ -8541,7 +8541,7 @@
         }
         if (state.mode === "LOBBY") {
           updateLobbyPortals(dt, elapsed);
-          if (typeof animateMobsAndPushObjects === "function") animateMobsAndPushObjects(dt, elapsed);
+          if (typeof animateMobsAndPushObjects === "function" && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
         } else if (state.mode === "PLAYING" || state.mode === "SPECTATING") {
           state.matchTime += dt;
           
@@ -8555,7 +8555,7 @@
           }
           /* THRAX_LV1_TICK_END */
           updateProjectilesAndEffects(dt);
-          if (typeof animateMobsAndPushObjects === "function") animateMobsAndPushObjects(dt, elapsed);
+          if (typeof animateMobsAndPushObjects === "function" && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
           if (window.FlakoSquad && window.FlakoSquad.tick) window.FlakoSquad.tick(dt, elapsed);
           if (window.FlakoShopCombat && window.FlakoShopCombat.tick) window.FlakoShopCombat.tick(dt, elapsed);
           if (state.mode === "PLAYING" && state.player && state.player.hp <= 0) {
@@ -18613,41 +18613,134 @@
     gToast("⇄ Equipaste " + drop.cfg.name + " (" + drop.cfg.cal + ")", 2000);
   }
 
-  // ==================== 6. COMPAÑEROS SOBREVIVIENTES (ONLINE + BOTS AUTOMATICOS) ====================
-  function makeSurvivorAllyMesh(name, shirtCol, hairCol) {
+  // ==================== 6. COMPAÑEROS SOBREVIVIENTES (IA TACTICA PRO) ====================
+  function smoothAngleY(cur, target, t) {
+    const diff = Math.atan2(Math.sin(target - cur), Math.cos(target - cur));
+    return cur + diff * Math.min(1, t);
+  }
+
+  function isPointBlockedOnFloor(x, z, floor, rad) {
+    if (x < -HALF_X + 0.95 || x > HALF_X - 0.95 || z < -HALF_Z + 0.95 || z > HALF_Z - 0.95) return true;
+    for (let i = 0; i < M.colliders.length; i++) {
+      const c = M.colliders[i];
+      if (c.floor !== floor) continue;
+      if (x > c.xMin - rad && x < c.xMax + rad && z > c.zMin - rad && z < c.zMax + rad) return true;
+    }
+    return false;
+  }
+
+  function hasLineOfSightOnFloor(x1, z1, x2, z2, floor) {
+    const dist = Math.hypot(x2 - x1, z2 - z1);
+    if (dist < 0.8) return true;
+    const steps = Math.min(28, Math.max(3, Math.ceil(dist / 0.85)));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const sx = x1 + (x2 - x1) * t;
+      const sz = z1 + (z2 - z1) * t;
+      for (let i = 0; i < M.colliders.length; i++) {
+        const c = M.colliders[i];
+        if (c.floor !== floor) continue;
+        if (sx > c.xMin - 0.08 && sx < c.xMax + 0.08 && sz > c.zMin - 0.08 && sz < c.zMax + 0.08) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function steerAroundObstacles(a, dirX, dirZ, floor, dt) {
+    const probe = 1.15;
+    if (!isPointBlockedOnFloor(a.pos.x + dirX * probe, a.pos.z + dirZ * probe, floor, 0.45)) {
+      return [dirX, dirZ];
+    }
+    const baseAng = Math.atan2(dirZ, dirX);
+    const pref = a.avoidSign || 1;
+    const offsets = [0.65 * pref, -0.65 * pref, 1.22 * pref, -1.22 * pref, 1.85 * pref, -1.85 * pref];
+    for (let i = 0; i < offsets.length; i++) {
+      const ang = baseAng + offsets[i];
+      const cx = Math.cos(ang), cz = Math.sin(ang);
+      if (!isPointBlockedOnFloor(a.pos.x + cx * probe, a.pos.z + cz * probe, floor, 0.42)) {
+        a.avoidSign = offsets[i] >= 0 ? 1 : -1;
+        return [cx, cz];
+      }
+    }
+    a.avoidSign = -pref;
+    return [-dirZ * pref, dirX * pref];
+  }
+
+  function updateAllyTag(a) {
+    if (!a.tagCtx || !a.tagTex) return;
+    const hpPct = Math.max(0, Math.min(1, a.hp / a.maxHp));
+    const stateCode = !a.alive ? "DOWN" : (a.reloadTimer > 0 ? "REL" : "OK");
+    const sig = Math.round(hpPct * 25) + "_" + stateCode;
+    if (a._lastTagSig === sig) return;
+    a._lastTagSig = sig;
+
+    const tx = a.tagCtx;
+    tx.clearRect(0, 0, 256, 76);
+    tx.fillStyle = "rgba(9, 14, 28, 0.86)";
+    tx.fillRect(10, 6, 236, 62);
+    tx.strokeStyle = !a.alive ? "#ef4444" : (a.reloadTimer > 0 ? "#facc15" : a.accentCss);
+    tx.lineWidth = 4;
+    tx.strokeRect(10, 6, 236, 62);
+
+    tx.fillStyle = "#f8fafc";
+    tx.font = "900 22px sans-serif";
+    tx.textAlign = "center";
+    const icon = !a.alive ? "🩹 " : (a.reloadTimer > 0 ? "↻ " : "🛡️ ");
+    tx.fillText(icon + a.name + " · " + a.roleTag, 128, 34);
+
+    // Barra de vida en vivo
+    tx.fillStyle = "rgba(30, 41, 59, 0.95)";
+    tx.fillRect(24, 46, 208, 12);
+    tx.fillStyle = hpPct > 0.55 ? "#22c55e" : (hpPct > 0.25 ? "#f59e0b" : "#ef4444");
+    tx.fillRect(24, 46, Math.round(208 * hpPct), 12);
+    a.tagTex.needsUpdate = true;
+  }
+
+  function makeSurvivorAllyMesh(cfg) {
     const g = new THREE.Group();
-    const sM = new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.65 });
+    const sM = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.62 });
     const pM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 });
     const skinM = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
-    const hM = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.72 });
-    const gunM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.8 });
+    const hM = new THREE.MeshStandardMaterial({ color: cfg.hair, roughness: 0.72 });
+    const gunM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.36, metalness: 0.85 });
+    const accM = new THREE.MeshStandardMaterial({ color: cfg.tracer, roughness: 0.4, metalness: 0.6 });
 
     const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.76, 0.24), pM); legL.position.set(-0.15, 0.38, 0);
     const legR = legL.clone(); legR.position.x = 0.15;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.80, 0.34), sM); torso.position.y = 1.16;
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.50, 0.22), pM); pack.position.set(0, 1.20, -0.26);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinM); head.position.y = 1.82;
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), hM); hair.position.y = 1.98;
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.66, 0.18), sM); armL.position.set(-0.42, 1.16, 0.10);
-    const armR = armL.clone(); armR.position.x = 0.42;
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.82), gunM); gun.position.set(0.40, 1.14, 0.48);
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
-    muzzle.position.set(0.40, 1.16, 0.94); muzzle.visible = false;
 
-    // Etiqueta con nombre y barra de vida verde sobre el companero
+    const upper = new THREE.Group();
+    upper.position.y = 0.76;
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.80, 0.34), sM); torso.position.y = 0.40;
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 0.40), pM); vest.position.y = 0.44;
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.50, 0.22), pM); pack.position.set(0, 0.44, -0.26);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinM); head.position.y = 1.06;
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), hM); hair.position.y = 1.22;
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.64, 0.18), sM); armL.position.set(-0.42, 0.42, 0.14);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.64, 0.18), sM); armR.position.set(0.42, 0.42, 0.16);
+
+    const gunLen = cfg.wCls === "lmg" ? 0.96 : (cfg.wCls === "shotgun" ? 0.78 : 0.86);
+    const gun = new THREE.Group();
+    const rec = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, gunLen), gunM);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, gunLen * 0.45), accM); stripe.position.set(0, 0.05, 0.08);
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), new THREE.MeshBasicMaterial({ color: cfg.tracer }));
+    muzzle.position.set(0, 0.02, gunLen * 0.56); muzzle.visible = false;
+    gun.add(rec, stripe, muzzle);
+    gun.position.set(0.40, 0.38, 0.48);
+
+    upper.add(torso, vest, pack, head, hair, armL, armR, gun);
+
     const tagC = document.createElement("canvas");
-    tagC.width = 256; tagC.height = 64;
-    const tx = tagC.getContext("2d");
-    tx.fillStyle = "rgba(9,14,28,0.82)"; tx.fillRect(14, 8, 228, 46);
-    tx.strokeStyle = "#38bdf8"; tx.lineWidth = 4; tx.strokeRect(14, 8, 228, 46);
-    tx.fillStyle = "#e0f2fe"; tx.font = "900 24px sans-serif"; tx.textAlign = "center";
-    tx.fillText("🛡️ " + name, 128, 39);
-    const tagSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tagC), transparent: true }));
-    tagSpr.scale.set(1.65, 0.42, 1);
-    tagSpr.position.set(0, 2.52, 0);
+    tagC.width = 256; tagC.height = 76;
+    const tagCtx = tagC.getContext("2d");
+    const tagTex = new THREE.CanvasTexture(tagC);
+    const tagSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex, transparent: true }));
+    tagSpr.scale.set(1.75, 0.52, 1);
+    tagSpr.position.set(0, 2.58, 0);
 
-    g.add(legL, legR, torso, pack, head, hair, armL, armR, gun, muzzle, tagSpr);
-    g.userData.parts = { legL, legR, armL, armR, muzzle };
+    g.add(legL, legR, upper, tagSpr);
+    g.userData.parts = { legL, legR, upper, armL, armR, gun, muzzle, tagCtx, tagTex };
     return g;
   }
 
@@ -18655,47 +18748,61 @@
     const wg = gWorld();
     if (!wg) return;
     M.allies = [];
-    // Comprobar si hay jugadores en linea reales en FlakoSquad; completar automaticamente hasta 3 companeros sobrevivientes
     const roster = [
-      { name: "Ruby",  shirt: 0x0284c7, hair: 0x1e1b4b, offX: -2.4, offZ:  1.4, wCls: "rifle", dmg: 22, cd: 0.24 },
-      { name: "Kael",  shirt: 0x059669, hair: 0x451a03, offX:  2.4, offZ:  1.4, wCls: "lmg",   dmg: 16, cd: 0.14 },
-      { name: "Akane", shirt: 0x7c3aed, hair: 0x0f172a, offX:  0.0, offZ:  2.8, wCls: "rifle", dmg: 25, cd: 0.28 }
+      {
+        name: "Ruby", roleTag: "SCAR", shirt: 0x0284c7, hair: 0x1e1b4b, accentCss: "#38bdf8",
+        tracer: 0x38bdf8, wCls: "rifle", dmg: 26, cd: 0.14, burstMax: 4, burstGap: 0.42,
+        magSize: 24, reloadDur: 1.3, pellets: 1, spread: 0.024, kb: 0.55,
+        prefDist: 8.5, speed: 5.0, offX: -2.4, offZ: 1.6
+      },
+      {
+        name: "Kael", roleTag: "M249", shirt: 0x059669, hair: 0x451a03, accentCss: "#34d399",
+        tracer: 0xfacc15, wCls: "lmg", dmg: 18, cd: 0.09, burstMax: 8, burstGap: 0.55,
+        magSize: 48, reloadDur: 1.9, pellets: 1, spread: 0.046, kb: 1.05,
+        prefDist: 9.8, speed: 4.6, offX: 2.4, offZ: 1.6
+      },
+      {
+        name: "Akane", roleTag: "SPAS", shirt: 0x7c3aed, hair: 0x0f172a, accentCss: "#c084fc",
+        tracer: 0xc084fc, wCls: "shotgun", dmg: 15, cd: 0.42, burstMax: 2, burstGap: 0.36,
+        magSize: 10, reloadDur: 1.45, pellets: 4, spread: 0.075, kb: 1.65,
+        prefDist: 5.8, speed: 5.3, offX: 0.0, offZ: 2.8
+      }
     ];
     roster.forEach((r, idx) => {
-      const mesh = makeSurvivorAllyMesh(r.name, r.shirt, r.hair);
+      const mesh = makeSurvivorAllyMesh(r);
       const sx = -1.5 + r.offX, sz = 2.2 + r.offZ;
       mesh.position.set(sx, FY[6], sz);
       wg.add(mesh);
-      M.allies.push({
-        name: r.name,
-        isBot: true,
-        alive: true,
-        hp: 150,
-        maxHp: 150,
-        reviveTimer: 0,
-        pos: new THREE.Vector3(sx, FY[6], sz),
-        floor: 6,
-        mesh,
-        wCls: r.wCls,
-        dmg: r.dmg,
-        cd: r.cd,
-        fireCd: 0.2 + idx * 0.12,
-        muzzleT: 0,
-        animPhase: idx * 2,
-        followOffX: (idx - 1) * 2.1,
-        followOffZ: 2.0 + (idx % 2) * 1.1
-      });
+      const ally = {
+        name: r.name, roleTag: r.roleTag, accentCss: r.accentCss, tracer: r.tracer,
+        isBot: true, alive: true, hp: 165, maxHp: 165, reviveTimer: 0,
+        pos: new THREE.Vector3(sx, FY[6], sz), floor: 6, mesh,
+        wCls: r.wCls, dmg: r.dmg, cd: r.cd,
+        burstMax: r.burstMax, burstLeft: r.burstMax, burstGap: r.burstGap, burstPause: 0,
+        magSize: r.magSize, magAmmo: r.magSize, reloadDur: r.reloadDur, reloadTimer: 0,
+        pellets: r.pellets, spread: r.spread, kb: r.kb,
+        prefDist: r.prefDist, speed: r.speed,
+        fireCd: 0.2 + idx * 0.1, muzzleT: 0, recoilKick: 0,
+        animPhase: idx * 2, strafeDir: idx % 2 === 0 ? 1 : -1, strafeTimer: 1.4 + idx * 0.4,
+        avoidSign: idx % 2 === 0 ? 1 : -1, offFloorTimer: 0,
+        followOffX: (idx - 1) * 2.2, followOffZ: 2.2 + (idx % 2) * 1.1,
+        tagCtx: mesh.userData.parts.tagCtx, tagTex: mesh.userData.parts.tagTex, _lastTagSig: ""
+      };
+      updateAllyTag(ally);
+      M.allies.push(ally);
     });
   }
 
   function damageSurvivorAlly(ally, dmg) {
     if (!ally || !ally.alive) return;
     ally.hp = Math.max(0, ally.hp - dmg);
+    updateAllyTag(ally);
     if (ally.hp <= 0) {
       ally.alive = false;
       ally.reviveTimer = 14.0;
       ally.mesh.rotation.x = Math.PI * 0.48;
-      gToast("🩹 " + ally.name + " cayó — se recuperará en 14s o acércate para ayudarlo.", 2400);
+      updateAllyTag(ally);
+      gToast("🩹 " + ally.name + " cayó — acércate para levantarlo o se recuperará en 14s.", 2400);
     }
   }
 
@@ -19701,61 +19808,259 @@
       }
       if (E().setInteractPrompt) E().setInteractPrompt(promptTxt, promptFn);
 
-      // --- IA DE COMPAÑEROS SOBREVIVIENTES (siguen por los 6 pisos y combaten villanos) ---
-      M.allies.forEach(a => {
+      // --- IA DE COMPAÑEROS SOBREVIVIENTES (MOVIMIENTO TACTICO, ESCALERAS, LOS Y ROLES) ---
+      M.allies.forEach((a, aIdx) => {
         const parts = a.mesh.userData && a.mesh.userData.parts;
-        if (parts && parts.muzzle && a.muzzleT > 0) { a.muzzleT -= dt; parts.muzzle.visible = a.muzzleT > 0; }
+        if (parts && parts.muzzle && a.muzzleT > 0) {
+          a.muzzleT = Math.max(0, a.muzzleT - dt);
+          parts.muzzle.visible = a.muzzleT > 0;
+        }
+        if (a.recoilKick > 0) a.recoilKick = Math.max(0, a.recoilKick - dt * 6.5);
+
         if (!a.alive) {
           a.reviveTimer -= dt;
-          if (a.reviveTimer <= 0 || Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z) < 2.2) {
-            a.alive = true; a.hp = Math.round(a.maxHp * 0.7); a.mesh.rotation.x = 0;
+          if (a.reviveTimer <= 0 || (a.floor === M.floor && Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z) < 2.3)) {
+            a.alive = true;
+            a.hp = Math.round(a.maxHp * 0.78);
+            a.mesh.rotation.x = 0;
+            a.reloadTimer = 0;
+            a.magAmmo = a.magSize;
+            updateAllyTag(a);
             gToast("💚 " + a.name + " volvió al combate.", 1800);
           }
           return;
         }
-        // Reagrupar al piso del jugador si se quedo atras al bajar escaleras
-        if (a.floor !== M.floor || Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z) > 16) {
-          a.floor = M.floor;
-          a.pos.set(
-            Math.max(-HALF_X + 1.5, Math.min(HALF_X - 1.5, p.pos.x + a.followOffX)),
-            FY[M.floor],
-            Math.max(-HALF_Z + 1.5, Math.min(HALF_Z - 1.5, p.pos.z + a.followOffZ))
-          );
-        } else {
-          const tx = p.pos.x + a.followOffX, tz = p.pos.z + a.followOffZ;
-          const dx = tx - a.pos.x, dz = tz - a.pos.z, d = Math.hypot(dx, dz);
-          if (d > 2.2) {
-            a.pos.x += (dx / d) * 4.4 * dt; a.pos.z += (dz / d) * 4.4 * dt;
-            a.animPhase += dt * 9;
-            if (parts) { const sw = Math.sin(a.animPhase) * 0.6; parts.legL.rotation.x = sw; parts.legR.rotation.x = -sw; }
+
+        // Recarga progresiva con indicador en la etiqueta
+        if (a.reloadTimer > 0) {
+          a.reloadTimer = Math.max(0, a.reloadTimer - dt);
+          if (a.reloadTimer === 0) {
+            a.magAmmo = a.magSize;
+            a.burstLeft = a.burstMax;
+            updateAllyTag(a);
           }
         }
-        resolveCollisionsXZ(a.pos, a.floor, 0.48);
-        a.mesh.position.copy(a.pos);
+        if (a.burstPause > 0) a.burstPause = Math.max(0, a.burstPause - dt);
+        if (a.fireCd > 0) a.fireCd = Math.max(0, a.fireCd - dt);
 
-        // Buscar enemigo vivo mas cercano en este piso y abrir fuego
-        let targetE = null, bestED = 22;
+        a.strafeTimer -= dt;
+        if (a.strafeTimer <= 0) {
+          a.strafeTimer = 1.1 + Math.random() * 1.4;
+          a.strafeDir *= -1;
+        }
+
+        // 1) Seleccion inteligente de objetivo (prioridad: portador bomba > amenaza cercana al jugador > jefe > linea de vision)
+        let targetE = null, targetHasLOS = false, bestScore = 9999;
         for (let ei = 0; ei < M.enemies.length; ei++) {
           const e = M.enemies[ei];
           if (!e.alive || e.asleep || e.role === "capsule" || e.emergeT > 0) continue;
           if (Math.abs(e.pos.y - a.pos.y) > 3.2) continue;
           const d = Math.hypot(e.pos.x - a.pos.x, e.pos.z - a.pos.z);
-          if (d < bestED) { bestED = d; targetE = e; }
+          if (d > 26) continue;
+          const los = hasLineOfSightOnFloor(a.pos.x, a.pos.z, e.pos.x, e.pos.z, a.floor);
+          let score = d + (los ? 0 : 14);
+          if (e === M.bomb.carrier) score -= 14;
+          if (Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 5.8) score -= 7;
+          if (e.boss) score -= 5;
+          if (score < bestScore) {
+            bestScore = score;
+            targetE = e;
+            targetHasLOS = los;
+          }
         }
-        if (targetE) {
-          a.mesh.rotation.y = Math.atan2(targetE.pos.x - a.pos.x, targetE.pos.z - a.pos.z);
-          a.fireCd -= dt;
-          if (a.fireCd <= 0) {
-            a.fireCd = a.cd + Math.random() * 0.08;
-            a.muzzleT = 0.06;
-            if (parts && parts.muzzle) parts.muzzle.visible = true;
-            const fromP = new THREE.Vector3(a.pos.x, a.pos.y + 1.35, a.pos.z);
-            const toP = new THREE.Vector3(targetE.pos.x, targetE.pos.y + 1.25, targetE.pos.z);
-            spawnTracerLine(fromP, toP, 0x38bdf8);
-            if (E().damageMonster) E().damageMonster(targetE, a.dmg, new THREE.Vector3(), { isLocal: false });
+
+        // 2) Navegacion entre pisos por escaleras reales + reagrupamiento seguro si se atrasa demasiado
+        let moveX = 0, moveZ = 0, moveSpeed = a.speed;
+        let onStairMove = false;
+
+        if (a.floor !== M.floor) {
+          a.offFloorTimer += dt;
+          const stair = a.floor > M.floor
+            ? STAIRS.find(s => s.from === a.floor && !(s.lockedBy === "f5" && M.f5DoorLocked))
+            : STAIRS.find(s => s.to === a.floor && !(s.lockedBy === "f5" && M.f5DoorLocked));
+
+          if (stair && Math.abs(a.floor - M.floor) === 1 && a.offFloorTimer < 6.0) {
+            const cx = (stair.xMin + stair.xMax) * 0.5;
+            const goingDown = a.floor > M.floor;
+            const inShaft = (a.pos.x >= stair.xMin - 0.2 && a.pos.x <= stair.xMax + 0.2 &&
+              a.pos.z >= Math.min(stair.zStart, stair.zEnd) - 1.2 && a.pos.z <= Math.max(stair.zStart, stair.zEnd) + 1.2);
+            const wpX = cx;
+            const wpZ = goingDown
+              ? (inShaft ? stair.zEnd + 1.4 : stair.zStart - 1.1)
+              : (inShaft ? stair.zStart - 1.4 : stair.zEnd + 1.1);
+            const dx = wpX - a.pos.x, dz = wpZ - a.pos.z, d = Math.hypot(dx, dz) || 0.001;
+            const [sx, sz] = inShaft ? [dx / d, dz / d] : steerAroundObstacles(a, dx / d, dz / d, a.floor, dt);
+            moveX = sx; moveZ = sz; moveSpeed = a.speed * 1.15;
+            onStairMove = true;
+          } else {
+            // Reagrupar al piso del jugador tras bajar sin atascarse
+            a.offFloorTimer = 0;
+            a.floor = M.floor;
+            a.pos.set(
+              Math.max(-HALF_X + 1.4, Math.min(HALF_X - 1.4, p.pos.x + a.followOffX)),
+              FY[M.floor],
+              Math.max(-HALF_Z + 1.4, Math.min(HALF_Z - 1.4, p.pos.z + a.followOffZ))
+            );
+            resolveCollisionsXZ(a.pos, a.floor, 0.52);
           }
         } else {
-          a.mesh.rotation.y = Math.atan2(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
+          a.offFloorTimer = 0;
+          const distP = Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
+
+          if (targetE && distP < 18) {
+            const edx = targetE.pos.x - a.pos.x, edz = targetE.pos.z - a.pos.z;
+            const ed = Math.hypot(edx, edz) || 0.001;
+            const nx = edx / ed, nz = edz / ed;
+            const px = -nz * a.strafeDir, pz = nx * a.strafeDir;
+            const minSafe = a.wCls === "shotgun" ? 3.5 : 4.5;
+
+            if (ed < minSafe) {
+              // Kiting: retroceder en diagonal mientras dispara para que no lo acorralen
+              const rx = -nx * 0.82 + px * 0.55;
+              const rz = -nz * 0.82 + pz * 0.55;
+              const rl = Math.hypot(rx, rz) || 1;
+              [moveX, moveZ] = steerAroundObstacles(a, rx / rl, rz / rl, a.floor, dt);
+              moveSpeed = a.speed * 1.05;
+            } else if (!targetHasLOS) {
+              // Flanquear alrededor de paredes/muebles hasta lograr linea de vision limpia
+              const fx = nx * 0.65 + px * 0.75;
+              const fz = nz * 0.65 + pz * 0.75;
+              const fl = Math.hypot(fx, fz) || 1;
+              [moveX, moveZ] = steerAroundObstacles(a, fx / fl, fz / fl, a.floor, dt);
+              moveSpeed = a.speed * 0.98;
+            } else if (ed > a.prefDist + 2.5) {
+              // Acercarse a distancia optima con leve desplazamiento lateral
+              const ax = nx * 0.82 + px * 0.35;
+              const az = nz * 0.82 + pz * 0.35;
+              const al = Math.hypot(ax, az) || 1;
+              [moveX, moveZ] = steerAroundObstacles(a, ax / al, az / al, a.floor, dt);
+              moveSpeed = a.speed * 0.88;
+            } else {
+              // Strafing tactico suave en tiroteo
+              [moveX, moveZ] = steerAroundObstacles(a, px, pz, a.floor, dt);
+              moveSpeed = a.speed * 0.52;
+            }
+          } else {
+            // Formacion en abanico siguiendo al jugador (orientada segun la mirada del jugador)
+            const pSin = Math.sin(p.yaw || 0), pCos = Math.cos(p.yaw || 0);
+            const fx = p.pos.x + pCos * a.followOffX + pSin * a.followOffZ;
+            const fz = p.pos.z - pSin * a.followOffX + pCos * a.followOffZ;
+            const dx = fx - a.pos.x, dz = fz - a.pos.z, d = Math.hypot(dx, dz);
+            if (d > 1.8) {
+              [moveX, moveZ] = steerAroundObstacles(a, dx / d, dz / d, a.floor, dt);
+              moveSpeed = d > 6.5 ? a.speed * 1.15 : a.speed * 0.92;
+            }
+          }
+        }
+
+        // Separacion fisica entre companeros para que nunca se encimen
+        let sepX = 0, sepZ = 0;
+        for (let oi = 0; oi < M.allies.length; oi++) {
+          if (oi === aIdx) continue;
+          const o = M.allies[oi];
+          if (!o.alive || o.floor !== a.floor) continue;
+          const sdx = a.pos.x - o.pos.x, sdz = a.pos.z - o.pos.z;
+          const sd = Math.hypot(sdx, sdz);
+          if (sd > 0.01 && sd < 1.75) {
+            const push = (1.75 - sd) * 1.6;
+            sepX += (sdx / sd) * push;
+            sepZ += (sdz / sd) * push;
+          }
+        }
+
+        // Aplicar desplazamiento y altura real de piso/escalera
+        const velX = moveX * moveSpeed + sepX;
+        const velZ = moveZ * moveSpeed + sepZ;
+        const speedNow = Math.hypot(velX, velZ);
+        if (speedNow > 0.15) {
+          a.pos.x += velX * dt;
+          a.pos.z += velZ * dt;
+        }
+
+        a.pos.x = Math.max(-HALF_X + 0.9, Math.min(HALF_X - 0.9, a.pos.x));
+        a.pos.z = Math.max(-HALF_Z + 0.9, Math.min(HALF_Z - 0.9, a.pos.z));
+        if (!onStairMove) resolveCollisionsXZ(a.pos, a.floor, 0.48);
+
+        const surfY = getWalkableSurfaceY(a.pos.x, a.pos.z, a.pos.y);
+        a.pos.y += (surfY - a.pos.y) * Math.min(1, dt * 14);
+        a.floor = detectFloorNumber(a.pos.y);
+        a.mesh.position.copy(a.pos);
+
+        // 3) Apuntado suave y animacion corporal realista
+        let desiredYaw = a.mesh.rotation.y;
+        if (targetE && !onStairMove) {
+          desiredYaw = Math.atan2(targetE.pos.x - a.pos.x, targetE.pos.z - a.pos.z);
+        } else if (speedNow > 0.35) {
+          desiredYaw = Math.atan2(velX, velZ);
+        } else {
+          desiredYaw = Math.atan2(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
+        }
+        a.mesh.rotation.y = smoothAngleY(a.mesh.rotation.y, desiredYaw, dt * 11);
+
+        if (parts) {
+          if (speedNow > 0.35) {
+            a.animPhase += dt * (speedNow * 2.3);
+            const sw = Math.sin(a.animPhase) * 0.62;
+            parts.legL.rotation.x = sw;
+            parts.legR.rotation.x = -sw;
+            parts.armL.rotation.x = -sw * 0.45 - 0.25;
+            if (parts.upper) parts.upper.rotation.x = 0.08;
+          } else {
+            parts.legL.rotation.x *= 0.82;
+            parts.legR.rotation.x *= 0.82;
+            if (parts.upper) parts.upper.rotation.x *= 0.82;
+          }
+          // Pose de punteria + retroceso real del arma
+          if (parts.armR) parts.armR.rotation.x = targetE ? (-1.15 - a.recoilKick * 0.45) : -0.35;
+          if (parts.gun) {
+            parts.gun.position.z = 0.48 - a.recoilKick * 0.14;
+            parts.gun.rotation.x = -a.recoilKick * 0.22;
+          }
+        }
+
+        // 4) Disparo tactico por rol (solo con linea de vision despejada y cargador activo)
+        if (targetE && targetHasLOS && !onStairMove && a.reloadTimer <= 0 && a.burstPause <= 0 && a.fireCd <= 0) {
+          const aimErr = Math.abs(Math.atan2(
+            Math.sin(desiredYaw - a.mesh.rotation.y),
+            Math.cos(desiredYaw - a.mesh.rotation.y)
+          ));
+          if (aimErr < 0.45) {
+            if (a.magAmmo <= 0) {
+              a.reloadTimer = a.reloadDur;
+              updateAllyTag(a);
+            } else {
+              a.magAmmo -= 1;
+              a.burstLeft -= 1;
+              a.fireCd = a.cd + Math.random() * 0.04;
+              a.muzzleT = 0.06;
+              a.recoilKick = 1.0;
+              if (parts && parts.muzzle) parts.muzzle.visible = true;
+
+              const fromP = new THREE.Vector3(a.pos.x, a.pos.y + 1.38, a.pos.z);
+              const pellets = a.pellets || 1;
+              let hitDmg = 0;
+              for (let k = 0; k < pellets; k++) {
+                const jx = (Math.random() - 0.5) * a.spread * 7.5;
+                const jy = (Math.random() - 0.5) * a.spread * 4.5;
+                const jz = (Math.random() - 0.5) * a.spread * 7.5;
+                const toP = new THREE.Vector3(targetE.pos.x + jx, targetE.pos.y + 1.2 + jy, targetE.pos.z + jz);
+                spawnTracerLine(fromP, toP, a.tracer);
+                hitDmg += a.dmg;
+              }
+
+              const pushDir = new THREE.Vector3(targetE.pos.x - a.pos.x, 0, targetE.pos.z - a.pos.z)
+                .normalize().multiplyScalar(a.kb || 0.5);
+              if (E().damageMonster) E().damageMonster(targetE, hitDmg, pushDir, { isLocal: false });
+
+              if (a.magAmmo <= 0) {
+                a.reloadTimer = a.reloadDur;
+                updateAllyTag(a);
+              } else if (a.burstLeft <= 0) {
+                a.burstLeft = a.burstMax;
+                a.burstPause = a.burstGap + Math.random() * 0.22;
+              }
+            }
+          }
         }
       });
 
