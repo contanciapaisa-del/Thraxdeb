@@ -8545,6 +8545,7 @@
         } else if (state.mode === "PLAYING" || state.mode === "SPECTATING") {
           state.matchTime += dt;
           
+          
           /* THRAX_LV1_TICK_START */
           if (window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive()) {
             window.ThraxKillFlakoLv1.tick(dt, elapsed);
