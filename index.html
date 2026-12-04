@@ -6655,6 +6655,7 @@
         if (window.FlakoShopCombat.fireShopWeapon(w)) return;
       }
       /* FLAKO_SHOP_FIRE_END */
+      /* THRAX_INJ_FIRE_START */ if (window.ThraxInjectors && window.ThraxInjectors.interceptFire && window.ThraxInjectors.interceptFire()) return; /* THRAX_INJ_FIRE_END */
       /* THRAX_SURV_FIRE_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.interceptFire && window.ThraxSurvivalSys.interceptFire()) return; /* THRAX_SURV_FIRE_END */
       /* THRAX_KF_ARSENAL_FIRE_START */
       if (w.kfArsenalId && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.fireArsenalWeapon) {
@@ -8544,6 +8545,7 @@
               } else if ((state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SPECTATING" || state.mode === "SHOP") && !state.modalOpen) {
         if (state.mode === "LOBBY" || state.mode === "PLAYING" || state.mode === "SHOP") {
           updatePlayer(dt);
+        /* THRAX_INJ_UP_START */ if (window.ThraxInjectors && window.ThraxInjectors.postUpdatePlayer) window.ThraxInjectors.postUpdatePlayer(dt); /* THRAX_INJ_UP_END */
         /* THRAX_SURV_POSTUP_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.postUpdatePlayer) window.ThraxSurvivalSys.postUpdatePlayer(dt); /* THRAX_SURV_POSTUP_END */
         /* THRAX_LV1_CONSTR_START */ if (state.mode === "PLAYING" && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive()) window.ThraxKillFlakoLv1.constrainPlayer(dt); /* THRAX_LV1_CONSTR_END */
         }
@@ -18732,5 +18734,6 @@
 </script>
 <!-- THRAX_SURVIVAL_MOD_END -->
   <script src="beedrhokp.js?v=1"></script>
+    <script src="loadout_injectors.js?v=1"></script>
 </body>
 </html>

@@ -1352,7 +1352,11 @@
     if (!M.pickedIds.length) M.pickedIds = ["scarh"];
     let shopWep = weps.find(w => w && w.shopWeaponId) || null;
     weps.length = 0;
-    M.pickedIds.slice(0, 2).forEach((id, i) => {
+    const fromLobby = (!M.flags.usedArsenalTable && window.ThraxInjectors && window.ThraxInjectors.getEquippedLoadoutConfigs)
+? window.ThraxInjectors.getEquippedLoadoutConfigs() : null;
+if (fromLobby) {
+fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
+} else M.pickedIds.slice(0, 2).forEach((id, i) => {
       const cfg = ARSENAL_15.find(a => a.id === id);
       if (cfg) weps.push(buildWeaponObj(cfg, i + 1));
     });
@@ -1509,6 +1513,7 @@
   }
 
   function closeArsenalModal() {
+    M.flags.usedArsenalTable = true;
     const mod = document.getElementById("modal-bd-arsenal"); if (mod) mod.classList.add("hidden");
     applyArsenalToPlayer();
     const st = gSt(); if (st) st.modalOpen = false;
