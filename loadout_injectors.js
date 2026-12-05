@@ -86,6 +86,213 @@
     return url;
   }
 
+    const WEAPON_SPRITE_CACHE = {};
+  function drawWeaponPixelArt(w) {
+    const key = w.id + "_" + (w.col || "");
+    if (WEAPON_SPRITE_CACHE[key]) return WEAPON_SPRITE_CACHE[key];
+    const c = document.createElement("canvas");
+    c.width = 76; c.height = 30;
+    const x = c.getContext("2d");
+    x.imageSmoothingEnabled = false;
+    const px = (gx, gy, gw, gh, col) => { x.fillStyle = col; x.fillRect(gx, gy, gw, gh); };
+
+    const acc = w.col || "#38bdf8";
+    const id = w.id || "";
+    const cls = w.cls || "rifle";
+
+    if (id === "std_pistol" || id === "deagle" || cls === "pistol") {
+      const isDeag = id === "deagle";
+      const sDark = isDeag ? "#475569" : "#18181b";
+      const sMid  = isDeag ? "#cbd5e1" : "#334155";
+      const sHi   = isDeag ? "#f8fafc" : "#64748b";
+      // Corredera y canon
+      px(20, 7, isDeag ? 36 : 30, 8, "#090d16");
+      px(21, 8, isDeag ? 34 : 28, 6, sDark);
+      px(22, 8, isDeag ? 32 : 26, 2, sHi);
+      px(22, 10, isDeag ? 31 : 25, 3, sMid);
+      if (isDeag) { px(50, 9, 7, 4, "#eab308"); px(44, 8, 2, 5, "#0f172a"); }
+      else { px(25, 9, 1, 4, "#0f172a"); px(27, 9, 1, 4, "#0f172a"); px(29, 9, 1, 4, "#0f172a"); }
+      // Mira frontal brillante + riel tactico
+      px(isDeag ? 52 : 47, 6, 2, 2, acc);
+      px(36, 14, isDeag ? 14 : 11, 2, "#1e293b");
+      // Empunadura y gatillo
+      px(21, 15, 9, 12, "#090d16");
+      px(22, 15, 7, 11, "#1e293b");
+      px(23, 17, 5, 7, isDeag ? "#0f172a" : "#334155");
+      px(20, 23, 8, 4, "#1e293b");
+      px(29, 15, 7, 5, "#090d16");
+      px(30, 16, 5, 3, "#0b1120");
+      px(32, 16, 2, 2, "#94a3b8");
+      px(34, 10, 8, 2, acc);
+    } else if (id === "spas12" || cls === "shotgun") {
+      // Culata plegable con gancho + cajon
+      px(4, 12, 15, 4, "#090d16"); px(5, 13, 13, 2, "#475569");
+      px(5, 10, 4, 3, "#64748b");
+      px(17, 10, 22, 9, "#090d16");
+      px(18, 11, 20, 7, "#1e293b");
+      px(19, 11, 18, 2, "#475569");
+      // Empunadura + gatillo
+      px(19, 19, 6, 8, "#090d16"); px(20, 19, 4, 7, "#334155");
+      px(25, 19, 6, 4, "#090d16"); px(26, 20, 4, 2, "#0b1120");
+      // Canon superior perforado + tubo inferior + guardamanos rojo tactico
+      px(38, 10, 32, 4, "#090d16"); px(39, 11, 30, 2, "#64748b");
+      for (let i = 41; i < 64; i += 4) px(i, 11, 2, 1, "#0f172a");
+      px(38, 14, 27, 4, "#090d16"); px(39, 15, 25, 2, "#334155");
+      px(42, 14, 14, 5, "#7f1d1d"); px(43, 15, 12, 3, acc);
+      px(66, 9, 2, 2, "#f8fafc");
+    } else if (id === "ak103") {
+      // Culata polimero negra + cajon AK
+      px(4, 13, 15, 7, "#090d16"); px(5, 14, 13, 5, "#1e293b"); px(6, 14, 11, 2, "#334155");
+      px(18, 11, 22, 8, "#090d16"); px(19, 12, 20, 6, "#1f2937"); px(20, 12, 18, 2, "#475569");
+      // Guardamanos + tubo de gases + canon + freno de boca
+      px(40, 11, 14, 6, "#090d16"); px(41, 12, 12, 4, "#78350f"); px(42, 12, 10, 2, acc);
+      px(40, 10, 15, 2, "#475569");
+      px(54, 12, 17, 3, "#090d16"); px(54, 13, 15, 1, "#94a3b8");
+      px(65, 9, 2, 4, "#334155"); px(69, 12, 3, 3, "#64748b");
+      // Cargador curvo caracteristico + empunadura
+      px(23, 19, 5, 8, "#090d16"); px(24, 19, 3, 7, "#334155");
+      px(35, 19, 6, 6, "#090d16"); px(36, 19, 4, 5, "#451a03");
+      px(37, 24, 6, 4, "#090d16"); px(38, 24, 4, 3, acc);
+    } else if (id === "scarh") {
+      // Culata tactica SCAR + receptor monolitico dorado/arena
+      px(4, 12, 16, 8, "#090d16"); px(5, 13, 14, 6, "#713f12"); px(6, 13, 12, 2, "#ca8a04");
+      px(19, 9, 34, 9, "#090d16"); px(20, 10, 32, 7, "#a16207"); px(21, 10, 30, 2, acc);
+      px(20, 14, 32, 3, "#1e293b");
+      // Riel superior + mira holografica
+      px(22, 8, 28, 1, "#334155");
+      px(27, 5, 10, 4, "#090d16"); px(28, 6, 8, 2, "#1e293b"); px(31, 6, 2, 2, "#38bdf8");
+      // Canon + supresor tactico
+      px(53, 11, 18, 4, "#090d16"); px(53, 12, 16, 2, "#475569"); px(66, 11, 5, 4, "#1e293b");
+      // Cargador recto 7.62 + empunadura
+      px(24, 18, 5, 8, "#090d16"); px(25, 18, 3, 7, "#1e293b");
+      px(35, 18, 7, 9, "#090d16"); px(36, 18, 5, 8, "#854d0e"); px(37, 19, 3, 6, acc);
+    } else {
+      // Metralleta Tactica Pro (std_smg / LMG)
+      px(5, 12, 14, 6, "#090d16"); px(6, 13, 12, 4, "#1e293b"); px(7, 13, 10, 1, "#475569");
+      px(18, 9, 33, 9, "#090d16"); px(19, 10, 31, 7, "#1e293b"); px(20, 10, 29, 2, "#475569");
+      px(22, 13, 25, 2, acc);
+      // Mira holografica cian + riel
+      px(27, 5, 9, 4, "#090d16"); px(28, 6, 7, 2, "#334155"); px(31, 6, 2, 2, acc);
+      // Canon tactico con perforaciones
+      px(51, 11, 19, 4, "#090d16"); px(51, 12, 17, 2, "#64748b"); px(66, 11, 4, 4, "#334155");
+      // Empunadura + cargador extendido
+      px(23, 18, 5, 8, "#090d16"); px(24, 18, 3, 7, "#334155");
+      px(35, 18, 8, 9, "#090d16"); px(36, 18, 6, 8, "#0f172a"); px(37, 19, 4, 6, acc);
+    }
+
+    const url = c.toDataURL("image/png");
+    WEAPON_SPRITE_CACHE[key] = url;
+    return url;
+  }
+
+  // Visor Fisico 3D de Inspeccion de Cerca (solo activo mientras el modal esta abierto)
+  const INSP = {
+    renderer: null,
+    scene: null,
+    camera: null,
+    pivot: null,
+    raf: 0,
+    rotY: 0.55,
+    rotX: 0.14,
+    zoomed: false,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    weaponId: null
+  };
+
+  function stopInspector3D() {
+    if (INSP.raf) { cancelAnimationFrame(INSP.raf); INSP.raf = 0; }
+    INSP.dragging = false;
+  }
+
+  function mountInspector3D(stageEl, w) {
+    stopInspector3D();
+    if (!stageEl || !w) return;
+    INSP.weaponId = w.id;
+
+    if (!window.THREE || !window.ThraxWeapons3D || !window.ThraxWeapons3D.buildWeapon3D) {
+      stageEl.innerHTML = `<div class="w-full h-full flex items-center justify-center p-4"><img src="${drawWeaponPixelArt(w)}" class="thrax-px-img w-64 h-28" alt="${w.name}" /></div>`;
+      return;
+    }
+
+    try {
+      if (!INSP.renderer) {
+        INSP.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        INSP.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        INSP.scene = new THREE.Scene();
+        INSP.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.05, 30);
+        const amb = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.35);
+        const key = new THREE.DirectionalLight(0xffffff, 1.45); key.position.set(2.5, 3.0, 3.2);
+        const rim = new THREE.DirectionalLight(0x38bdf8, 1.15); rim.position.set(-3.0, 1.4, -2.5);
+        const warm = new THREE.PointLight(0xf97316, 1.0, 10); warm.position.set(1.8, -1.0, 2.0);
+        INSP.scene.add(amb, key, rim, warm);
+        INSP.pivot = new THREE.Group();
+        INSP.scene.add(INSP.pivot);
+      }
+
+      while (INSP.pivot.children.length) INSP.pivot.remove(INSP.pivot.children[0]);
+      const model = window.ThraxWeapons3D.buildWeapon3D(w.cls, w.id, w.col);
+      // Centrar y escalar el arma para vista cercana espectacular
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.35);
+      const targetScale = 1.78 / maxDim;
+      model.position.sub(center);
+      const holder = new THREE.Group();
+      holder.add(model);
+      holder.scale.setScalar(targetScale);
+      holder.rotation.y = Math.PI / 2; // Mostrar perfil lateral nitido
+      INSP.pivot.add(holder);
+
+      stageEl.innerHTML = "";
+      stageEl.appendChild(INSP.renderer.domElement);
+
+      const resize = () => {
+        const rw = Math.max(180, stageEl.clientWidth || 340);
+        const rh = Math.max(140, stageEl.clientHeight || 185);
+        INSP.renderer.setSize(rw, rh, false);
+        INSP.camera.aspect = rw / rh;
+        INSP.camera.updateProjectionMatrix();
+      };
+      resize();
+
+      const startDrag = (cx, cy) => { INSP.dragging = true; INSP.lastX = cx; INSP.lastY = cy; };
+      const moveDrag  = (cx, cy) => {
+        if (!INSP.dragging) return;
+        INSP.rotY += (cx - INSP.lastX) * 0.012;
+        INSP.rotX = Math.max(-0.75, Math.min(0.75, INSP.rotX + (cy - INSP.lastY) * 0.009));
+        INSP.lastX = cx; INSP.lastY = cy;
+      };
+      const endDrag = () => { INSP.dragging = false; };
+
+      stageEl.onmousedown = (e) => { e.preventDefault(); startDrag(e.clientX, e.clientY); };
+      stageEl.onmousemove = (e) => moveDrag(e.clientX, e.clientY);
+      stageEl.onmouseup   = endDrag;
+      stageEl.onmouseleave = endDrag;
+      stageEl.ontouchstart = (e) => { if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY); };
+      stageEl.ontouchmove  = (e) => { if (e.touches[0]) { e.preventDefault(); moveDrag(e.touches[0].clientX, e.touches[0].clientY); } };
+      stageEl.ontouchend   = endDrag;
+
+      const loop = () => {
+        const mod = document.getElementById("modal-thrax-armamento");
+        if (!mod || mod.classList.contains("hidden")) { stopInspector3D(); return; }
+        if (!INSP.dragging) INSP.rotY += 0.0075;
+        INSP.pivot.rotation.set(INSP.rotX, INSP.rotY, 0);
+        const wantZ = INSP.zoomed ? 1.72 : 2.52;
+        INSP.camera.position.set(0, 0.08, INSP.camera.position.z + (wantZ - INSP.camera.position.z) * 0.14);
+        INSP.camera.lookAt(0, 0, 0);
+        INSP.renderer.render(INSP.scene, INSP.camera);
+        INSP.raf = requestAnimationFrame(loop);
+      };
+      INSP.camera.position.set(0, 0.08, INSP.zoomed ? 1.72 : 2.52);
+      INSP.raf = requestAnimationFrame(loop);
+    } catch (_) {
+      stageEl.innerHTML = `<div class="w-full h-full flex items-center justify-center p-4"><img src="${drawWeaponPixelArt(w)}" class="thrax-px-img w-64 h-28" alt="${w.name}" /></div>`;
+    }
+  }
+
   function loadState() {
     const def = {
       giftClaimed: false,
@@ -230,6 +437,33 @@
       }
       .thrax-arm-card.is-locked { opacity: 0.48; cursor: not-allowed; }
       .thrax-px-img { image-rendering: pixelated; image-rendering: crisp-edges; object-fit: contain; }
+      .thrax-insp-panel {
+        display: grid; grid-template-columns: minmax(220px, 1.35fr) minmax(200px, 1fr);
+        gap: 12px; padding: 12px;
+        background: radial-gradient(circle at 32% 45%, rgba(30, 41, 59, 0.92), rgba(6, 10, 20, 0.98));
+        border: 1px solid rgba(56, 189, 248, 0.42);
+      }
+      @media (max-width: 680px) { .thrax-insp-panel { grid-template-columns: 1fr; } }
+      .thrax-insp-stage {
+        position: relative; height: 185px; overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 55%, rgba(56, 189, 248, 0.14), rgba(5, 8, 16, 0.94) 72%),
+          linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+        background-size: 100% 100%, 24px 24px, 24px 24px;
+        border: 1px solid rgba(71, 85, 105, 0.55);
+        cursor: grab; touch-action: none;
+      }
+      .thrax-insp-stage:active { cursor: grabbing; }
+      .thrax-insp-stage canvas { width: 100%; height: 100%; display: block; }
+      .thrax-insp-bar { height: 5px; background: rgba(30, 41, 59, 0.95); overflow: hidden; margin-top: 3px; }
+      .thrax-insp-bar > div { height: 100%; }
+      .thrax-wep-preview-box {
+        display: flex; align-items: center; justify-content: center;
+        height: 58px; padding: 6px;
+        background: radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.72), rgba(6, 10, 20, 0.92));
+        border: 1px solid rgba(71, 85, 105, 0.35);
+      }
 
       #thrax-boost-stamina-wrap {
         position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%);
@@ -460,47 +694,111 @@
     return true;
   }
 
-  function renderArmamentoBody() {
+  function renderArmamentoBody(inspectWeapon) {
     const body = document.getElementById("arm-body");
     const cBadge = document.getElementById("arm-coins-badge");
     if (!body) return;
     if (cBadge) cBadge.textContent = readCoins() + " 🪙";
     body.innerHTML = "";
 
-    const renderWeaponSection = (title, list, currentKey, slotLabel) => {
-      const sec = document.createElement("div");
-      sec.innerHTML = `<div class="thrax-arm-sec-title">${title}</div><div class="thrax-arm-grid"></div>`;
-      const grid = sec.querySelector(".thrax-arm-grid");
-      list.forEach(w => {
-        const owned = isWeaponOwned(w);
-        const eq = owned && data[currentKey] === w.id;
-        const c = document.createElement("div");
-        c.className = "thrax-arm-card" + (eq ? " is-eq" : "") + (!owned ? " is-locked" : "");
-        c.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-black text-white">${w.name}</div>
-              <div class="text-[10px] font-mono font-bold" style="color:${w.col}">${w.cal} · Daño ${w.dmg}${w.pellets > 1 ? "×" + w.pellets : ""}</div>
-            </div>
-            <span class="px-2 py-0.5 text-[9.5px] font-mono font-black ${owned ? "bg-sky-500/15 text-sky-300 border border-sky-400/40" : "bg-slate-800 text-slate-400"}">${owned ? "EN PROPIEDAD" : "🔒 BLOQUEADA"}</span>
+    const ownedPrim = PRIMARY_CATALOG.filter(isWeaponOwned);
+    const ownedSec  = SECONDARY_CATALOG.filter(isWeaponOwned);
+    const allOwned  = ownedPrim.concat(ownedSec);
+    const activeWep = inspectWeapon
+      || allOwned.find(w => w.id === INSP.weaponId)
+      || ownedPrim.find(w => w.id === data.primaryId)
+      || ownedPrim[0];
+
+    // Visor fisico 3D de inspeccion de cerca
+    if (activeWep) {
+      const isPrim = ownedPrim.some(w => w.id === activeWep.id);
+      const isEq   = (isPrim && data.primaryId === activeWep.id) || (!isPrim && data.secondaryId === activeWep.id);
+      const dmgPow = Math.min(100, Math.round((activeWep.dmg * (activeWep.pellets || 1) / 170) * 100));
+      const rofPow = Math.min(100, Math.round((0.08 / activeWep.cd) * 100));
+      const rngPow = Math.min(100, Math.round((activeWep.range / 80) * 100));
+
+      const inspBox = document.createElement("div");
+      inspBox.className = "thrax-insp-panel";
+      inspBox.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[10px] font-mono font-black tracking-widest text-sky-400">INSPECCIÓN FÍSICA 3D · ARRASTRA PARA GIRAR 360°</span>
+            <button id="btn-arm-zoom" type="button" class="px-2 py-0.5 text-[10px] font-mono font-black bg-slate-900 hover:bg-slate-800 border border-sky-400/60 text-sky-300 cursor-pointer">${INSP.zoomed ? "🔍 Alejar" : "🔍 Ver de cerca"}</button>
           </div>
-          <div class="text-[10.5px] text-slate-300">${w.desc}</div>
-          <div class="text-[10px] font-mono font-black text-right ${eq ? "text-amber-300" : (owned ? "text-slate-400" : "text-slate-500")}">${eq ? "✓ EQUIPADA (" + slotLabel + ")" : (owned ? "Clic para equipar" : "No adquirida")}</div>`;
-        if (owned) {
-          c.addEventListener("click", () => {
-            data[currentKey] = w.id; saveState(data);
-            if (E().playClick) E().playClick();
-            renderArmamentoBody();
-          });
-        }
+          <div id="arm-3d-stage" class="thrax-insp-stage"></div>
+        </div>
+        <div class="flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono font-black px-2 py-0.5 bg-slate-900 border border-slate-700" style="color:${activeWep.col}">${activeWep.cal}</span>
+              <span class="text-[10px] font-mono font-black ${isEq ? "text-amber-300" : "text-slate-400"}">${isEq ? (isPrim ? "✓ EQUIPADA · RANURA 1" : "✓ EQUIPADA · RANURA 2") : "EN PROPIEDAD"}</span>
+            </div>
+            <div class="text-base font-black text-white mt-1.5">${activeWep.name}</div>
+            <div class="text-[11px] text-slate-300 mt-0.5 leading-snug">${activeWep.desc}</div>
+          </div>
+          <div class="space-y-1.5 text-[10.5px] font-mono text-slate-300">
+            <div>
+              <div class="flex justify-between"><span>POTENCIA</span><b class="text-white">${activeWep.dmg}${activeWep.pellets > 1 ? "×" + activeWep.pellets : ""}</b></div>
+              <div class="thrax-insp-bar"><div style="width:${dmgPow}%;background:${activeWep.col}"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><span>CADENCIA</span><b class="text-sky-300">${Math.round(1 / activeWep.cd)} disp/s</b></div>
+              <div class="thrax-insp-bar"><div style="width:${rofPow}%;background:#38bdf8"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><span>CARGADOR / ALCANCE</span><b class="text-amber-300">${activeWep.mag} ×${activeWep.mags} · ${activeWep.range}m</b></div>
+              <div class="thrax-insp-bar"><div style="width:${rngPow}%;background:#facc15"></div></div>
+            </div>
+          </div>
+        </div>`;
+      body.appendChild(inspBox);
+
+      const stage = inspBox.querySelector("#arm-3d-stage");
+      const zBtn  = inspBox.querySelector("#btn-arm-zoom");
+      if (zBtn) {
+        zBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          INSP.zoomed = !INSP.zoomed;
+          zBtn.textContent = INSP.zoomed ? "🔍 Alejar" : "🔍 Ver de cerca";
+        });
+      }
+      setTimeout(() => mountInspector3D(stage, activeWep), 20);
+    }
+
+    const renderOwnedWeaponSection = (title, ownedList, currentKey, slotLabel) => {
+      const sec = document.createElement("div");
+      sec.innerHTML = `<div class="thrax-arm-sec-title">${title} (${ownedList.length})</div><div class="thrax-arm-grid"></div>`;
+      const grid = sec.querySelector(".thrax-arm-grid");
+      ownedList.forEach(w => {
+        const eq = data[currentKey] === w.id;
+        const c = document.createElement("div");
+        c.className = "thrax-arm-card" + (eq ? " is-eq" : "");
+        c.innerHTML = `
+          <div class="thrax-wep-preview-box">
+            <img src="${drawWeaponPixelArt(w)}" class="thrax-px-img w-36 h-12" alt="${w.name}" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-black text-white">${w.name}</div>
+            <span class="text-[10px] font-mono font-bold" style="color:${w.col}">${w.cal}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
+            <span class="text-slate-300">Daño ${w.dmg}${w.pellets > 1 ? "×" + w.pellets : ""} · ${w.mag}×${w.mags}</span>
+            <span class="font-black ${eq ? "text-amber-300" : "text-sky-300"}">${eq ? "✓ " + slotLabel : "Equipar y ver"}</span>
+          </div>`;
+        c.addEventListener("click", () => {
+          data[currentKey] = w.id; saveState(data);
+          if (E().playClick) E().playClick();
+          renderArmamentoBody(w);
+        });
         grid.appendChild(c);
       });
       body.appendChild(sec);
     };
 
-    renderWeaponSection("🔫 1. ARMA PRIMARIA (PERMANENTE · ARMAS QUE POSEES)", PRIMARY_CATALOG, "primaryId", "RANURA 1");
-    renderWeaponSection("🔫 2. ARMA SECUNDARIA (PERMANENTE · ARMAS QUE POSEES)", SECONDARY_CATALOG, "secondaryId", "RANURA 2");
+    renderOwnedWeaponSection("🔫 1. ARMA PRIMARIA · SOLO ARMAS EN TU PODER", ownedPrim, "primaryId", "RANURA 1");
+    renderOwnedWeaponSection("🔫 2. ARMA SECUNDARIA · SOLO ARMAS EN TU PODER", ownedSec, "secondaryId", "RANURA 2");
 
+    // Seccion 3: Inyecciones Tacticas (fisico y diseño 100% intactos)
     const sec3 = document.createElement("div");
     sec3.innerHTML = `<div class="thrax-arm-sec-title">💉 3. INYECCIONES TÁCTICAS (SOLO APARECEN EN BATALLA SI LAS EQUIPAS)</div><div class="thrax-arm-grid"></div>`;
     const gInj = sec3.querySelector(".thrax-arm-grid");
@@ -548,6 +846,7 @@
   }
 
   function closeArmamentoModal() {
+    stopInspector3D();
     const mod = document.getElementById("modal-thrax-armamento");
     if (mod) mod.classList.add("hidden");
     const st = gSt(); if (st) st.modalOpen = false;
