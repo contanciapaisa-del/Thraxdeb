@@ -420,13 +420,13 @@
 
       /* Barra rápida de Inyecciones en batalla (Ranuras [4] [5] [6]) */
       #thrax-inj-hotbar {
-        position: fixed; left: 16px; bottom: 214px; z-index: 59;
-        display: flex; flex-direction: column; gap: 6px; user-select: none;
+        position: fixed; left: 12px; top: 50px; z-index: 59;
+        display: flex; flex-direction: row; align-items: center; gap: 5px; user-select: none;
       }
       #thrax-inj-hotbar.hidden { display: none !important; }
       .thrax-inj-slot {
         display: flex; align-items: center; gap: 7px;
-        padding: 5px 9px; border-radius: 11px;
+        padding: 3px 6px; border-radius: 8px;
         background: rgba(9, 14, 28, 0.80);
         border: 1.5px solid rgba(100, 116, 139, 0.55);
         color: #f8fafc; cursor: pointer; touch-action: manipulation;
@@ -796,7 +796,7 @@
       slot.className = "thrax-inj-slot" + (active ? " is-active" : "") + (qty <= 0 ? " is-empty" : "");
       slot.innerHTML = `
         <span class="text-[10px] font-black text-slate-400">[${inj.key}]</span>
-        <img src="${drawInjectorPixelArt(inj.id)}" class="thrax-px-img w-12 h-6" alt="${inj.name}" />
+        <img src="${drawInjectorPixelArt(inj.id)}" class="thrax-px-img w-8 h-4" alt="${inj.name}" />
         <span class="text-[11px] font-black" style="color:${inj.css}">×${qty}</span>`;
       slot.addEventListener("click", (e) => {
         e.stopPropagation();

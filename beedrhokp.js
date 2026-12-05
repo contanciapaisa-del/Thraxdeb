@@ -43,11 +43,11 @@
     style.id = "beedrhokp-css";
     style.textContent = `
       #beedrhokp-hud {
-        position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-        z-index: 62; max-width: min(460px, 84vw); padding: 6px 14px;
-        border-radius: 14px; background: rgba(7, 11, 24, 0.88);
+        position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+        z-index: 62; max-width: min(360px, 46vw); padding: 4px 12px;
+        border-radius: 12px; background: rgba(7, 11, 24, 0.86);
         border: 1.5px solid rgba(56, 189, 248, 0.72);
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.58);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.52);
         color: #f8fafc; text-align: center; pointer-events: none; user-select: none;
         backdrop-filter: blur(8px);
       }
@@ -65,9 +65,15 @@
       #thrax-lv1-nv-overlay.hidden { display: none !important; }
 
       #thrax-global-combat-btns {
-        position: fixed; right: 16px; bottom: 164px; z-index: 58;
-        display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+        position: fixed; right: 12px; bottom: 124px; z-index: 58;
+        display: grid; grid-template-columns: repeat(3, auto); justify-items: end; gap: 5px;
         pointer-events: none; user-select: none;
+      }
+      @media (max-height: 540px) {
+        #thrax-global-combat-btns { bottom: 112px; right: 10px; gap: 4px; }
+        #thrax-global-combat-btns .thrax-act-btn { min-width: 44px; height: 26px; padding: 0 7px; font-size: 10px; border-radius: 8px; }
+        #beedrhokp-gear-top { top: 48px; right: 132px; }
+        #beedrhokp-gear-top .bd-gear-btn { padding: 3px 7px; font-size: 10px; }
       }
       #thrax-global-combat-btns.hidden { display: none !important; }
       .thrax-act-btn {
@@ -83,8 +89,8 @@
       .thrax-act-btn.t-smk  { border-color: #94a3b8; color: #e2e8f0; }
 
       #beedrhokp-gear-top {
-        position: fixed; right: 14px; top: 86px; z-index: 56;
-        display: flex; flex-direction: column; gap: 6px;
+        position: fixed; right: 138px; top: 52px; z-index: 56;
+        display: flex; flex-direction: row; gap: 5px;
       }
       #beedrhokp-gear-top.hidden { display: none !important; }
       .bd-gear-btn {
@@ -2450,12 +2456,52 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
 
     spawnSquadAllies(info.sx, info.sy, info.sz);
     if (st.player) {
-      st.player.hp = 100; st.player.pos.set(info.sx, info.sy, info.sz);
-      st.player.vel.set(0, 0, 0); st.player.yaw = 0; st.player.pitch = -0.04; st.player.onGround = true;
+      st.player.hp = 100;
+      if (st.player.pos && st.player.pos.set) st.player.pos.set(info.sx, info.sy, info.sz);
+      if (st.player.vel) {
+        if (st.player.vel.set) st.player.vel.set(0, 0, 0);
+        else { st.player.vel.x = 0; st.player.vel.y = 0; st.player.vel.z = 0; }
+      } else {
+        st.player.vy = 0;
+      }
+      st.player.yaw = 0; st.player.pitch = -0.04; st.player.onGround = true;
     }
+    if (st.joy) { st.joy.active = false; st.joy.x = 0; st.joy.y = 0; }
 
     document.body.classList.add("thrax-kf-lv1-active");
-    if (E().updateHUDMode) E().updateHUDMode();
+    try { if (E().closeModal) E().closeModal("modal-scenarios"); } catch (_) {}
+    ["modal-scenarios", "modal-beedrhokp-chapters", "modal-bd-arsenal", "modal-thrax-armamento", "modal-thrax-gift"].forEach(mid => {
+      const mel = document.getElementById(mid);
+      if (mel) { mel.classList.add("hidden"); mel.classList.remove("flex"); }
+    });
+    st.mode = "PLAYING"; st.modalOpen = false; st.paused = false;
+    try { if (E().updateHUDMode) E().updateHUDMode(); } catch (_) {}
+
+    const restoreTouchHUD = () => {
+      if (!M.active || !st || st.mode !== "PLAYING" || st.modalOpen) return;
+      const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 1024);
+      if (!isTouch) return;
+      ["btn-touch-fire", "btn-touch-jump", "flako-mobile-ergo-css", "hud-hp-bar", "hud-hp-container", "hud-hp-text", "joystick-base", "joystick-knob", "joystick-zone", "mobile-controls", "thrax-lean-mobile-wrap", "touch-look-zone"].forEach(cid => {
+        const el = document.getElementById(cid);
+        if (el) { el.classList.remove("hidden"); if (el.style.display === "none") el.style.display = ""; }
+      });
+      document.querySelectorAll("button").forEach(b => {
+        const t = (b.textContent || "").toUpperCase();
+        if (t.includes("ATACAR") || t.includes("SALTAR")) {
+          let cur = b;
+          for (let k = 0; k < 4 && cur && cur !== document.body; k++) {
+            if (!/modal/i.test(cur.id || "")) {
+              cur.classList.remove("hidden");
+              if (cur.style.display === "none") cur.style.display = "";
+            }
+            cur = cur.parentElement;
+          }
+        }
+      });
+    };
+    restoreTouchHUD();
+    setTimeout(restoreTouchHUD, 160);
+
     const zt = document.getElementById("hud-zone-title"); if (zt) zt.textContent = "BEEDRHOKP · CAP. " + M.chapter;
     const zs = document.getElementById("hud-zone-sub"); if (zs) zs.textContent = CHAPTERS[M.chapter - 1].title;
     ["beedrhokp-hud", "beedrhokp-gear-top", "thrax-global-combat-btns"].forEach(id => {
@@ -2491,7 +2537,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
 
     // Tropiezo en Piso 5 del Capítulo 1 (cajas, cuadernos, papeles)
     if (M.tripCd > 0) M.tripCd -= dt;
-    if (M.stumbleT > 0) { M.stumbleT = Math.max(0, M.stumbleT - dt); p.vel.x *= 0.25; p.vel.z *= 0.25; }
+    if (M.stumbleT > 0) { M.stumbleT = Math.max(0, M.stumbleT - dt); if (p.vel) { p.vel.x *= 0.25; p.vel.z *= 0.25; } }
     if (M.tripProps.length && M.tripCd <= 0) {
       for (let i = 0; i < M.tripProps.length; i++) {
         const tp = M.tripProps[i];
@@ -2506,11 +2552,15 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     }
 
     const surfY = getSurfaceY(p.pos.x, p.pos.z, p.pos.y);
-    if ((p.vel.y <= 1.2 && Math.abs(p.pos.y - surfY) <= 1.4) || p.pos.y < surfY) {
-      p.pos.y = surfY; p.vel.y = 0; p.onGround = true;
+    const hasVel = !!(p.vel && typeof p.vel.y === "number");
+    const curVy = hasVel ? p.vel.y : (Number(p.vy) || 0);
+    if ((curVy <= 1.2 && Math.abs(p.pos.y - surfY) <= 1.4) || p.pos.y < surfY) {
+      p.pos.y = surfY; if (hasVel) p.vel.y = 0; else p.vy = 0; p.onGround = true;
     } else {
-      p.vel.y -= 20 * dt; p.pos.y += p.vel.y * dt;
-      if (p.pos.y <= surfY) { p.pos.y = surfY; p.vel.y = 0; p.onGround = true; }
+      const nextVy = curVy - 20 * dt;
+      p.pos.y += nextVy * dt;
+      if (p.pos.y <= surfY) { p.pos.y = surfY; if (hasVel) p.vel.y = 0; else p.vy = 0; p.onGround = true; }
+      else { if (hasVel) p.vel.y = nextVy; else p.vy = nextVy; }
     }
     const rig = E().getPlayerRig ? E().getPlayerRig() : null;
     if (rig) rig.position.set(p.pos.x, p.pos.y, p.pos.z);
