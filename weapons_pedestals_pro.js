@@ -376,6 +376,20 @@
     const st = gSt(), cam = gCam(), sc = gScene(), rig = gRig();
     if (!sc || !cam) return;
 
+    // 0. NIVELAR HORIZONTE EN 1A PERSONA (cero pantalla torcida, manteniendo punteria exacta)
+    const isDownedNow = !!(window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned());
+    if (st && st.player && (st.mode === "PLAYING" || st.mode === "LOBBY" || st.mode === "SHOP") && !isDownedNow) {
+      if (typeof st.player.lean === "number") st.player.lean = 0;
+      if (typeof st.player.leanTarget === "number") st.player.leanTarget = 0;
+      if (typeof st.player.roll === "number") st.player.roll = 0;
+      const _fwd = new THREE.Vector3();
+      cam.getWorldDirection(_fwd);
+      if (Math.abs(_fwd.y) < 0.995) {
+        cam.up.set(0, 1, 0);
+        cam.lookAt(cam.position.x + _fwd.x, cam.position.y + _fwd.y, cam.position.z + _fwd.z);
+      }
+    }
+
     // 1. Particulas atmosfericas suaves alrededor del jugador en Beedrhokp
     ensureAtmosphere(sc);
     if (H.atmoGroup && H.atmoGroup.parent === sc && st && st.player) {
@@ -437,7 +451,36 @@
       }
     }
 
-    const isFirstPerson = !(rig && rig.visible);
+    const camDistToHead = cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.55, p.pos.z));
+    const isFirstPerson = !(rig && rig.visible) || (camDistToHead < 1.15);
+
+    // Ocultar cualquier mano/arma heredada pegada a la camara para evitar esferas beige tapando la pantalla
+    if (cam.children && cam.children.length) {
+      cam.children.forEach(ch => {
+        if (ch && !ch.isLight && ch !== H.root) {
+          if (isFirstPerson) {
+            if (ch.userData._thraxOrigVis === undefined) ch.userData._thraxOrigVis = ch.visible;
+            ch.visible = false;
+          } else if (ch.userData._thraxOrigVis !== undefined) {
+            ch.visible = ch.userData._thraxOrigVis;
+            delete ch.userData._thraxOrigVis;
+          }
+        }
+      });
+    }
+    if (!H.fpHands && H.inner) {
+      const hg = new THREE.Group();
+      const glvM = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.25 });
+      const slvM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 });
+      const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.14), glvM); rHand.position.set(0.01, -0.11, 0.10);
+      const rArm  = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.36, 8), slvM); rArm.rotation.x = Math.PI / 2.2; rArm.position.set(0.07, -0.18, 0.28);
+      const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.09, 0.13), glvM); lHand.position.set(-0.04, -0.06, -0.22);
+      const lArm  = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.064, 0.42, 8), slvM); lArm.rotation.set(Math.PI / 2.4, 0, -0.45); lArm.position.set(-0.20, -0.18, -0.06);
+      hg.add(rHand, rArm, lHand, lArm);
+      H.inner.add(hg);
+      H.fpHands = hg;
+    }
+    if (H.fpHands) H.fpHands.visible = isFirstPerson;
     const swayX = Math.cos(H.bobPhase * 0.5) * (spd > 0.35 ? 0.014 : 0.003);
     const swayY = Math.abs(Math.sin(H.bobPhase)) * (spd > 0.35 ? 0.016 : 0.003);
     const relTilt = spec.reloading ? -0.58 : 0;
