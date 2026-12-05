@@ -363,41 +363,37 @@
   function mountShop3DInjectorPedestals() {
     const wg = gWorld(); if (!wg) return;
     runtime.shopStands = [];
-    const xs = [-4.2, 0.0, 4.2];
+    const xs = [-4.4, 0.0, 4.4];
     const pz = 8.4;
 
     INJECTORS.forEach((inj, idx) => {
       const px = xs[idx];
-      const grp = new THREE.Group(); grp.position.set(px, 0, pz);
+      let grp = null, turntable = null;
 
-      const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.95, 1.15, 1.05, 16),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 })
-      );
-      base.position.y = 0.525;
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.98, 0.05, 8, 24),
-        new THREE.MeshBasicMaterial({ color: inj.hex })
-      );
-      ring.rotation.x = Math.PI / 2; ring.position.y = 1.06;
+      if (window.ThraxWeapons3D && window.ThraxWeapons3D.buildShowcasePedestal) {
+        const model3D = window.ThraxWeapons3D.buildInjector3D(inj.id);
+        grp = window.ThraxWeapons3D.buildShowcasePedestal({
+          title: inj.name,
+          tag: inj.tag + " · 1 USO",
+          priceStr: inj.price + " 🪙",
+          css: inj.css,
+          hex: inj.hex,
+          model3D,
+          modelScale: 1.72
+        });
+        turntable = grp.userData.turntable;
+      } else {
+        grp = new THREE.Group();
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 1.05, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 }));
+        base.position.y = 0.525;
+        const pricePlaque = makePhysicalPricePlaque(inj.name, inj.price + " 🪙", inj.css);
+        pricePlaque.position.y = 3.05;
+        grp.add(base, pricePlaque);
+      }
 
-      // Sprite pixel-art 3D flotante de la pistola-jeringa
-      const img = new Image();
-      img.src = drawInjectorPixelArt(inj.id);
-      const tex = new THREE.Texture(img);
-      tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
-      img.onload = () => { tex.needsUpdate = true; };
-      const gunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      gunSpr.scale.set(2.1, 1.0, 1); gunSpr.position.y = 1.95;
-
-      // Letrero físico 3D del precio visible a primera vista
-      const pricePlaque = makePhysicalPricePlaque(inj.name, inj.price + " 🪙", inj.css);
-      pricePlaque.position.y = 3.05;
-
-      const light = new THREE.PointLight(inj.hex, 1.1, 8); light.position.y = 2.1;
-      grp.add(base, ring, gunSpr, pricePlaque, light);
+      grp.position.set(px, 0, pz);
       wg.add(grp);
-      runtime.shopStands.push({ inj, x: px, z: pz, grp, gunSpr });
+      runtime.shopStands.push({ inj, x: px, z: pz, grp, turntable });
     });
     runtime.shopStandsMounted = true;
   }
@@ -773,6 +769,7 @@
     openArmamentoModal,
     makePhysicalPricePlaque,
     isHoldingInjector: () => !!runtime.heldInjectorId,
+    getHeldInjectorId: () => runtime.heldInjectorId,
     interceptFire: () => {
       if (!runtime.heldInjectorId) return false;
       applyInjectorEffect("self");
@@ -788,7 +785,7 @@
         const now = performance.now() * 0.002;
         let nearStand = null, bestD = 3.2;
         runtime.shopStands.forEach((s, i) => {
-          if (s.gunSpr) s.gunSpr.position.y = 1.95 + Math.sin(now + i) * 0.12;
+          if (s.turntable) { s.turntable.rotation.y = now * 0.55 + i * 1.2; s.turntable.position.y = 1.92 + Math.sin(now * 1.4 + i) * 0.10; }
           const d = Math.hypot(st.player.pos.x - s.x, st.player.pos.z - s.z);
           if (d < bestD) { bestD = d; nearStand = s; }
         });
