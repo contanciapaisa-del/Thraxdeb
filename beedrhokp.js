@@ -145,6 +145,50 @@
       }
       body.thrax-kf-lv1-active #hud-tower-banner,
       body.thrax-kf-lv1-active #hud-combat-stats { display: none !important; }
+      #bd-aim-card {
+        position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%);
+        z-index: 68; min-width: 245px; max-width: min(330px, 86vw);
+        padding: 9px 13px; background: rgba(7, 12, 24, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.35); border-left: 3px solid #f97316;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px);
+        color: #f8fafc; user-select: none;
+        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      }
+      #bd-aim-card.hidden { display: none !important; }
+      .bd-aim-tag {
+        font-family: ui-monospace, Menlo, monospace; font-size: 9.5px;
+        font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;
+      }
+      .bd-aim-btn {
+        margin-top: 7px; width: 100%; padding: 6px 10px; border: none;
+        background: linear-gradient(95deg, #ea580c, #f59e0b); color: #090d16;
+        font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 900;
+        letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+        touch-action: manipulation;
+      }
+      .bd-aim-btn:active { transform: scale(0.97); }
+      .bd-scen-corp-wrap {
+        width: 100%; max-width: 680px; margin: 0 auto;
+        background: linear-gradient(180deg, #0b1120 0%, #060912 100%);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85); color: #f8fafc; overflow: hidden;
+      }
+      .bd-scen-hero {
+        position: relative; padding: 20px 22px; cursor: pointer;
+        background: linear-gradient(125deg, rgba(15, 23, 42, 0.96) 0%, rgba(124, 45, 18, 0.34) 100%);
+        border: 1.5px solid rgba(249, 115, 22, 0.72);
+        transition: border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+      }
+      .bd-scen-hero:hover {
+        border-color: #facc15; transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(234, 88, 12, 0.28);
+      }
+      .bd-scen-cta {
+        display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+        background: linear-gradient(95deg, #dc2626, #ea580c, #f59e0b); color: #ffffff;
+        font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
+        clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+      }
       body.thrax-kf-lv1-active #interact-prompt { bottom: 138px !important; z-index: 66 !important; }
       #bd-hitmarker {
         position: fixed; left: 50%; top: 50%; width: 26px; height: 26px;
@@ -175,6 +219,15 @@
       </div>
       <div id="thrax-lv1-nv-overlay" class="hidden"></div>
       <div id="bd-hitmarker"></div>
+      <div id="bd-aim-card" class="hidden">
+        <div class="flex items-center justify-between gap-2">
+          <span id="bd-aim-tag" class="bd-aim-tag text-amber-400">ARMA TÁCTICA</span>
+          <span id="bd-aim-meta" class="text-[10px] font-mono text-slate-300">7.62 NATO</span>
+        </div>
+        <div id="bd-aim-name" class="text-sm font-black text-white mt-0.5">SCAR-H Mk17</div>
+        <div id="bd-aim-stats" class="text-[11px] text-slate-300 mt-0.5">Daño 48 · Cargador 24</div>
+        <button id="bd-aim-action" type="button" class="bd-aim-btn">[E] / [T] EQUIPAR</button>
+      </div>
       <div id="beedrhokp-gear-top" class="hidden">
         <button id="bd-btn-flash" type="button" class="bd-gear-btn">🔦 [F]</button>
         <button id="bd-btn-nv" type="button" class="bd-gear-btn">🥽 NV [N]</button>
@@ -319,7 +372,7 @@
     stairs: [],
     colliders: [],
     tripProps: [],
-    interactables: [],
+    interactables: [], worldPickups: [], aimedPickup: null,
     enemies: [],
     allies: [],
     pendingQueue: [],
@@ -546,21 +599,293 @@
     return m;
   }
 
+  function makeSelectionRing(colHex, rad) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(rad * 0.78, rad, 24),
+      new THREE.MeshBasicMaterial({ color: colHex || 0xfacc15, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.visible = false;
+    return ring;
+  }
+
+  function make3DWeaponPickupMesh(cfg) {
+    const g = new THREE.Group();
+    const colHex = parseInt((cfg.col || "#38bdf8").replace("#", ""), 16) || 0x38bdf8;
+    const gunM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.34, metalness: 0.88 });
+    const steelM = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.80 });
+    const accM = new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.42, metalness: 0.55 });
+    const isLong = (cfg.cls === "sniper" || cfg.cls === "lmg" || cfg.cls === "launcher" || cfg.cls === "minigun");
+
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(isLong ? 1.25 : 0.95, 0.05, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+    const led = new THREE.Mesh(new THREE.BoxGeometry(isLong ? 1.27 : 0.97, 0.03, 0.05), new THREE.MeshBasicMaterial({ color: colHex }));
+    led.position.set(0, 0.02, 0.20);
+
+    const gunGrp = new THREE.Group();
+    gunGrp.position.y = 0.16;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(isLong ? 0.92 : 0.64, 0.14, 0.11), gunM);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, isLong ? 0.55 : 0.34, 8), steelM);
+    barrel.rotation.z = Math.PI / 2; barrel.position.set(isLong ? 0.62 : 0.42, 0.02, 0);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.09), steelM); stock.position.set(isLong ? -0.52 : -0.36, -0.02, 0);
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.20, 0.08), accM); mag.position.set(0.05, -0.14, 0); mag.rotation.z = 0.18;
+    const optic = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.24, 8), steelM); optic.rotation.z = Math.PI / 2; optic.position.set(0, 0.11, 0);
+    gunGrp.add(body, barrel, stock, mag, optic);
+
+    const selRing = makeSelectionRing(colHex, 0.68);
+    selRing.position.y = 0.04;
+    g.add(pad, led, gunGrp, selRing);
+    g.userData.gunGrp = gunGrp;
+    g.userData.selRing = selRing;
+    return g;
+  }
+
+  function makeModernAmmoCrateMesh() {
+    const g = new THREE.Group();
+    const caseM = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.48, metalness: 0.65 });
+    const lidM  = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.55, metalness: 0.35 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.28, metalness: 0.90 });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.38, 0.58), caseM); base.position.y = 0.19;
+    const lid  = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.56), lidM); lid.position.set(0, 0.50, -0.22); lid.rotation.x = -0.68;
+    const led  = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.045, 0.04), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); led.position.set(0, 0.26, 0.30);
+    g.add(base, lid, led);
+
+    // Balas / cartuchos dorados visibles dentro de la caja moderna
+    for (let i = -2; i <= 2; i++) {
+      const rnd = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 6), brass);
+      rnd.position.set(i * 0.14, 0.42, 0.04);
+      g.add(rnd);
+    }
+    const selRing = makeSelectionRing(0xfacc15, 0.72);
+    selRing.position.y = 0.03;
+    g.add(selRing);
+    g.userData.selRing = selRing;
+    return g;
+  }
+
+  function makeModernGrenadeCrateMesh(kind) {
+    const g = new THREE.Group();
+    const colHex = kind === "gren" ? 0xf97316 : (kind === "emp" ? 0x38bdf8 : 0xcbd5e1);
+    const bodyM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.42, metalness: 0.78 });
+    const trimM = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.72 });
+    const orbM  = new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.35, metalness: 0.45, emissive: colHex, emissiveIntensity: 0.28 });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.34, 0.54), bodyM); base.position.y = 0.17;
+    const ribL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.58), trimM); ribL.position.set(-0.36, 0.19, 0);
+    const ribR = ribL.clone(); ribR.position.x = 0.36;
+    const led  = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: colHex })); led.position.set(0, 0.22, 0.28);
+    const lid  = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.06, 0.50), trimM); lid.position.set(0, 0.46, -0.22); lid.rotation.x = -0.78;
+    g.add(base, ribL, ribR, led, lid);
+
+    // 3 Granadas modernas visibles en el interior de la caja
+    [-0.22, 0, 0.22].forEach(ox => {
+      const gr = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), orbM);
+      gr.scale.set(0.88, 1.15, 0.88); gr.position.set(ox, 0.38, 0.02);
+      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.05), trimM); pin.position.set(ox, 0.49, 0.02);
+      g.add(gr, pin);
+    });
+    const selRing = makeSelectionRing(colHex, 0.68);
+    selRing.position.y = 0.03;
+    g.add(selRing);
+    g.userData.selRing = selRing;
+    return g;
+  }
+
+  function spawnWorldPickup(opts) {
+    const wg = gWorld(); if (!wg) return null;
+    let mesh = null;
+    if (opts.type === "weapon") {
+      const cfg = ARSENAL_15.find(a => a.id === opts.weaponId) || ARSENAL_15[0];
+      opts.cfg = cfg;
+      mesh = make3DWeaponPickupMesh(cfg);
+    } else if (opts.type === "ammo") {
+      mesh = makeModernAmmoCrateMesh();
+    } else if (opts.type === "grenade") {
+      mesh = makeModernGrenadeCrateMesh(opts.grenKind || "gren");
+    }
+    if (!mesh) return null;
+    mesh.position.set(opts.x, opts.y, opts.z);
+    if (opts.rotY) mesh.rotation.y = opts.rotY;
+    wg.add(mesh);
+    const rec = Object.assign({
+      id: "wp_" + Math.random().toString(36).slice(2, 8),
+      type: opts.type, x: opts.x, y: opts.y, z: opts.z,
+      floorY: opts.floorY != null ? opts.floorY : opts.y,
+      mesh, active: true, unlimited: !!opts.unlimited,
+      selRing: mesh.userData.selRing, gunGrp: mesh.userData.gunGrp
+    }, opts);
+    M.worldPickups.push(rec);
+    return rec;
+  }
+
+  function updateAimedPickup(p, cam, elapsed) {
+    if (!cam || !p) return;
+    const origin = new THREE.Vector3(), fwd = new THREE.Vector3();
+    cam.getWorldPosition(origin); cam.getWorldDirection(fwd);
+
+    let best = null, bestScore = 999;
+    for (let i = 0; i < M.worldPickups.length; i++) {
+      const pk = M.worldPickups[i];
+      if (!pk.active) continue;
+      if (pk.selRing) pk.selRing.visible = false;
+      if (pk.gunGrp) pk.gunGrp.position.y = 0.17 + Math.sin(elapsed * 2.6 + i) * 0.035;
+      if (Math.abs(pk.floorY - p.pos.y) > 2.8) continue;
+
+      const distP = Math.hypot(pk.x - p.pos.x, pk.z - p.pos.z);
+      if (distP > 5.8) continue;
+      const toItem = new THREE.Vector3(pk.x - origin.x, (pk.y + 0.25) - origin.y, pk.z - origin.z);
+      const len = toItem.length() || 0.001;
+      const dot = toItem.divideScalar(len).dot(fwd);
+      if (dot < 0.80 && !(distP < 2.2 && dot > 0.55)) continue;
+
+      const score = (1 - dot) * 14 + distP * 0.45;
+      if (score < bestScore) { bestScore = score; best = pk; }
+    }
+
+    M.aimedPickup = best;
+    const card = document.getElementById("bd-aim-card");
+    if (!best) {
+      if (card) card.classList.add("hidden");
+      return;
+    }
+    if (best.selRing) best.selRing.visible = true;
+    if (!card) return;
+    card.classList.remove("hidden");
+
+    const tagEl = document.getElementById("bd-aim-tag");
+    const metEl = document.getElementById("bd-aim-meta");
+    const namEl = document.getElementById("bd-aim-name");
+    const staEl = document.getElementById("bd-aim-stats");
+    const btnEl = document.getElementById("bd-aim-action");
+
+    if (best.type === "weapon" && best.cfg) {
+      const c = best.cfg;
+      card.style.borderLeftColor = c.col || "#f97316";
+      if (tagEl) { tagEl.textContent = "ARMA DE ALTO CALIBRE"; tagEl.style.color = c.col || "#f59e0b"; }
+      if (metEl) metEl.textContent = c.cal;
+      if (namEl) namEl.textContent = c.name;
+      if (staEl) staEl.textContent = "Daño " + c.dmg + (c.pellets > 1 ? "×" + c.pellets : "") + " · Carg. " + c.mag + " ×" + c.mags + " cart.";
+      if (btnEl) btnEl.textContent = "[E] / [T] EQUIPAR ARMA";
+    } else if (best.type === "ammo") {
+      card.style.borderLeftColor = "#facc15";
+      if (tagEl) { tagEl.textContent = "CAJA MODERNA DE MUNICIÓN"; tagEl.style.color = "#facc15"; }
+      if (metEl) metEl.textContent = "BALAS Y CARTUCHOS";
+      if (namEl) namEl.textContent = "Suministro de Munición Táctica";
+      if (staEl) staEl.textContent = "Recarga al máximo las balas y cartuchos de tus armas";
+      if (btnEl) btnEl.textContent = "[E] RECOGER MUNICIÓN";
+    } else if (best.type === "grenade") {
+      const gk = best.grenKind || "gren";
+      const gCol = gk === "gren" ? "#f97316" : (gk === "emp" ? "#38bdf8" : "#cbd5e1");
+      const gName = gk === "gren" ? "Granadas de Fragmentación [G]" : (gk === "emp" ? "Bombas Eléctricas EMP [V]" : "Bombas de Humo [X]");
+      const gDesc = gk === "gren" ? "+2 granadas explosivas de alto impacto" : (gk === "emp" ? "+2 cargas EMP que paralizan enemigos" : "+2 granadas de humo táctico");
+      card.style.borderLeftColor = gCol;
+      if (tagEl) { tagEl.textContent = "CAJA MODERNA DE ARROJADIZOS"; tagEl.style.color = gCol; }
+      if (metEl) metEl.textContent = "SUMINISTRO +2";
+      if (namEl) namEl.textContent = gName;
+      if (staEl) staEl.textContent = gDesc;
+      if (btnEl) btnEl.textContent = "[E] RECOGER GRANADAS";
+    }
+  }
+
+  function collectAimedPickup() {
+    const pk = M.aimedPickup;
+    const st = gSt(), wg = gWorld();
+    const weps = E().getWeapons ? E().getWeapons() : null;
+    if (!M.active || !pk || !pk.active || !st || !st.player) return false;
+
+    if (pk.type === "weapon" && pk.cfg && weps) {
+      const slotIdx = Math.min(Math.max(0, st.player.activeWeaponIdx || 0), 1);
+      const oldW = weps[slotIdx];
+      weps[slotIdx] = buildWeaponObj(pk.cfg, slotIdx + 1);
+      M.pickedIds[slotIdx] = pk.cfg.id;
+      M.flags.usedArsenalTable = true;
+      playSfx("reload");
+      if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+      gToast("🔫 Equipaste " + pk.cfg.name + " en Ranura [" + (slotIdx + 1) + "].", 2000);
+      if (!pk.unlimited) {
+        pk.active = false;
+        try { if (wg) wg.remove(pk.mesh); } catch (_) {}
+        if (oldW && oldW.kfCfg) {
+          spawnWorldPickup({ type: "weapon", weaponId: oldW.kfCfg.id, x: pk.x, y: pk.y, z: pk.z, floorY: pk.floorY, unlimited: false });
+        }
+      }
+      return true;
+    }
+
+    if (pk.type === "ammo") {
+      if (weps) {
+        weps.forEach(w => {
+          if (w && w.kfCfg) {
+            w.magAmmo = w.kfCfg.mag;
+            w.reserveMags = Math.max(2, w.kfCfg.mags);
+            w.reloadTimer = 0;
+            w.ammo = w.magAmmo + w.reserveMags * w.magSize;
+          }
+        });
+        if (E().renderWeaponsHUD) E().renderWeaponsHUD();
+      }
+      playSfx("reload");
+      gToast("📦 Balas y cartuchos recargados al máximo.", 1900);
+      if (!pk.unlimited) {
+        pk.active = false;
+        try { if (wg) wg.remove(pk.mesh); } catch (_) {}
+      }
+      return true;
+    }
+
+    if (pk.type === "grenade") {
+      const gk = pk.grenKind || "gren";
+      M.throwCounts[gk] = Math.min(6, (M.throwCounts[gk] || 0) + 2);
+      updateThrowBtns();
+      playSfx("reload");
+      const nm = gk === "gren" ? "Granadas [G]" : (gk === "emp" ? "Bombas Eléctricas [V]" : "Bombas de Humo [X]");
+      gToast("💣 +2 " + nm + " recogidas (Total: ×" + M.throwCounts[gk] + ").", 1900);
+      if (!pk.unlimited) {
+        pk.active = false;
+        try { if (wg) wg.remove(pk.mesh); } catch (_) {}
+      }
+      return true;
+    }
+    return false;
+  }
+
   function addArsenalStation(wg, y, x, z, label) {
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const steel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.8 });
-    const green = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75 });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 1.8), steel); top.position.y = 1.0;
-    const crate1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.46, 0.7), green); crate1.position.set(-1.6, 1.34, 0);
-    const crate2 = crate1.clone(); crate2.position.x = 1.6;
-    const med = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.34, 0.55), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); med.position.set(0, 1.28, 0.25);
-    const cross = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.12), new THREE.MeshBasicMaterial({ color: 0xef4444 })); cross.position.set(0, 1.46, 0.25);
-    const gunD = new THREE.Mesh(GEO.gun, new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85 })); gunD.rotation.y = Math.PI / 2; gunD.position.set(0, 1.24, -0.32);
-    const l = new THREE.PointLight(0xfef08a, 1.8, 12); l.position.set(0, 2.3, 0);
-    g.add(top, crate1, crate2, med, cross, gunD, l);
+    const steel = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.36, metalness: 0.85 });
+    const trimM = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.72 });
+    const matP  = new THREE.MeshStandardMaterial({ color: 0x163024, roughness: 0.88 });
+    const top   = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.18, 2.0), steel); top.position.y = 0.96;
+    const pad   = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.04, 1.7), matP); pad.position.y = 1.07;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.08, 1.7), trimM); shelf.position.y = 0.28;
+    const hood  = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.12, 0.55), steel); hood.position.set(0, 2.45, -0.78);
+    const led   = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.05, 0.10), new THREE.MeshBasicMaterial({ color: 0xfef08a })); led.position.set(0, 2.38, -0.68);
+    [[-4.0, -0.88], [4.0, -0.88], [-4.0, 0.88], [4.0, 0.88]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.96, 0.16), trimM); leg.position.set(lx, 0.48, lz); g.add(leg);
+    });
+    const l = new THREE.PointLight(0xfef08a, 1.9, 14); l.position.set(0, 2.25, 0.35);
+    g.add(top, pad, shelf, hood, led, l);
     wg.add(g);
-    addCol(y, x, z, 5.7, 1.9);
-    M.interactables.push({ id: "arsenal_" + x + "_" + z, y, x, z, rad: 4.5, prompt: label || "Abrir Mesa de Arsenal [E]", fn: openArsenalModal, active: true });
+    addCol(y, x, z, 8.5, 2.1);
+
+    // 4 Armas 3D fisicas sobre la mesa seleccionables directamente al apuntar con el cursor
+    const benchGuns = M.chapter >= 5
+      ? ["scarh", "minigun", "barrett", "m32"]
+      : ["scarh", "m249", "spas12", "barrett"];
+    benchGuns.forEach((wid, idx) => {
+      spawnWorldPickup({
+        type: "weapon", weaponId: wid,
+        x: x - 2.85 + idx * 1.90, y: y + 1.10, z: z + 0.15, floorY: y, unlimited: true
+      });
+    });
+
+    // Cajas modernas de municion y granadas al costado de la mesa (seleccionables por cursor)
+    spawnWorldPickup({ type: "ammo", x: x - 5.2, y: y, z: z + 0.2, floorY: y, unlimited: true });
+    spawnWorldPickup({ type: "grenade", grenKind: "gren",  x: x + 5.1, y: y, z: z - 0.5, floorY: y, unlimited: true });
+    spawnWorldPickup({ type: "grenade", grenKind: "emp",   x: x + 5.1, y: y, z: z + 0.5, floorY: y, unlimited: true });
+    spawnWorldPickup({ type: "grenade", grenKind: "smoke", x: x + 6.2, y: y, z: z,       floorY: y, unlimited: true });
+
+    // Terminal lateral para abrir el catalogo completo de 15 armas si desea cambiar otra
+    M.interactables.push({ id: "arsenal_" + x + "_" + z, y, x: x - 4.0, z: z + 1.35, rad: 2.3, prompt: label || "Catálogo Completo (15 Armas) [E]", fn: openArsenalModal, active: true });
   }
 
   function addVehicleProp(wg, kind, y, x, z) {
@@ -1696,6 +2021,11 @@
     addDeskAndChair(wg, FH * 4,  2.5,  4.8, 0.25, true);
     addDeskAndChair(wg, FH * 4, -2.5, -4.8, -0.25, true);
     addDeskAndChair(wg, FH * 4,  9.2,  8.5, 1.2, false);
+    spawnWorldPickup({ type: "grenade", grenKind: "gren", x: -10.2, y: FH * 4, z: -9.5, floorY: FH * 4 });
+    spawnWorldPickup({ type: "ammo", x: 10.2, y: FH * 4, z: -9.5, floorY: FH * 4 });
+    spawnWorldPickup({ type: "grenade", grenKind: "emp", x: 8.5, y: FH * 3, z: 8.5, floorY: FH * 3 });
+    spawnWorldPickup({ type: "grenade", grenKind: "smoke", x: -8.5, y: FH * 2, z: 9.5, floorY: FH * 2 });
+    spawnWorldPickup({ type: "ammo", x: 8.5, y: FH * 1, z: 8.5, floorY: FH * 1 });
     for (let k = 0; k < 18; k++) {
       const px = -10 + (k % 6) * 3.8 + Math.sin(k) * 0.6;
       const pz = -9 + Math.floor(k / 6) * 7.5 + Math.cos(k) * 0.8;
@@ -2415,6 +2745,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     FX.decals.forEach(d => { try { if (wg) wg.remove(d.mesh); d.mat.dispose(); } catch (_) {} }); FX.decals = [];
     FX.flickerLights = []; FX.muzzleLight = null; FX.muzzleLightT = 0;
     M.tracers = []; M.enemies = []; M.allies = []; M.pendingQueue = [];
+    M.worldPickups.forEach(pk => { try { if (wg && pk.mesh) wg.remove(pk.mesh); } catch (_) {} }); M.worldPickups = []; M.aimedPickup = null;
     M.stairs = []; M.colliders = []; M.tripProps = []; M.interactables = []; M.windParticles = [];
     M.flags = {}; M.shelterDoors = null;
   }
@@ -2522,7 +2853,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     if (weps && M.savedBaseWeapons) { weps.length = 0; M.savedBaseWeapons.forEach(w => weps.push(Object.assign({}, w))); M.savedBaseWeapons = null; }
     const sc = gScene();
     if (sc) { if (M.savedBg) sc.background = M.savedBg.clone(); if (M.savedFog) sc.fog = M.savedFog; }
-    ["beedrhokp-hud", "beedrhokp-gear-top", "thrax-lv1-nv-overlay", "modal-bd-arsenal", "modal-beedrhokp-chapters", "thrax-lv1-boss-bar"].forEach(id => {
+    ["beedrhokp-hud", "beedrhokp-gear-top", "thrax-lv1-nv-overlay", "modal-bd-arsenal", "modal-beedrhokp-chapters", "thrax-lv1-boss-bar", "bd-aim-card"].forEach(id => {
       const el = document.getElementById(id); if (el) el.classList.add("hidden");
     });
     const cut = document.getElementById("beedrhokp-cutscene"); if (cut) cut.classList.remove("is-show");
@@ -2616,9 +2947,15 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
       if (th.fuse <= 0) { detonateThrowable(th); try { wg.remove(th.mesh); } catch (_) {} M.playerThrowables.splice(i, 1); }
     }
 
+    // Seleccion directa por cursor sobre armas 3D, cajas modernas de balas y granadas
+    updateAimedPickup(p, cam, elapsed);
+
     // Interacciones [E]
     let pTxt = null, pFn = null;
-    for (let i = 0; i < M.interactables.length; i++) {
+    if (M.aimedPickup) {
+      pTxt = M.aimedPickup.type === "weapon" ? ("Equipar " + M.aimedPickup.cfg.name) : (M.aimedPickup.type === "ammo" ? "Recoger Munición" : "Recoger Granadas");
+      pFn = collectAimedPickup;
+    } else for (let i = 0; i < M.interactables.length; i++) {
       const it = M.interactables[i];
       if (!it.active) continue;
       if (Math.abs(p.pos.y - it.y) < 2.6 && Math.hypot(p.pos.x - it.x, p.pos.z - it.z) < it.rad) {
@@ -2973,42 +3310,88 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
   // ==================== 17. CONFIGURAR SELECTOR DE KILL FLAKO (BEEDRHOKP ACTIVO / RESTO INACTIVO) ====================
   function patchScenarioModal() {
     const mod = document.getElementById("modal-scenarios");
-    if (!mod || mod.dataset.beedrhokpPatched) return;
-    const btns = Array.from(mod.querySelectorAll("button")).filter(b => {
-      const t = (b.textContent || "").trim();
-      return t.length > 4 && !/cerrar|cancelar|volver|✕|×/i.test(t);
-    });
-    if (!btns.length) return;
-    mod.dataset.beedrhokpPatched = "1";
+    if (!mod) return;
+    const unl = getUnlockedMax();
+    if (mod.dataset.beedrhokpV7 === String(unl)) return;
+    mod.dataset.beedrhokpV7 = String(unl);
 
-    btns.forEach((btn, idx) => {
-      const t = (btn.textContent || "").trim();
-      const isMain = idx === 0 || /colegio|terror|nivel 1|beedrhokp/i.test(t);
-      if (isMain) {
-        btn.style.borderColor = "#38bdf8";
-        btn.style.boxShadow = "0 0 22px rgba(56,189,248,0.32)";
-        btn.innerHTML = `
-          <div class="text-left w-full">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-black text-white">🔥 BEEDRHOKP · Campaña 7 Capítulos</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 text-[10px] font-black">ACTIVO</span>
+    const segsHtml = Array.from({ length: 7 }, (_, i) =>
+      "<div style=" + DQ + "height:5px;background:" + (i < unl ? "linear-gradient(90deg,#f97316,#facc15)" : "rgba(51,65,85,0.65)") + ";" + DQ + "></div>"
+    ).join("");
+
+    mod.innerHTML = `
+      <div class="bd-scen-corp-wrap">
+        <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div style="font-family:ui-monospace,monospace;font-size:10px;font-weight:900;letter-spacing:0.18em;color:#f97316;">KILL FLAKO // CENTRO DE OPERACIONES</div>
+            <h2 class="text-lg font-black text-white tracking-wide mt-0.5">SELECCIÓN DE ESCENARIO</h2>
+          </div>
+          <button id="bd-scen-close-x" type="button" class="w-9 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-black text-sm cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div id="bd-scen-card-main" class="bd-scen-hero">
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <div style="font-family:ui-monospace,monospace;font-size:10px;font-weight:800;letter-spacing:0.16em;color:#38bdf8;">OPERACIÓN PRINCIPAL // ÚNICO ESCENARIO ACTIVO</div>
+                <h3 class="text-2xl font-black text-white tracking-wider mt-1">BEEDRHOKP</h3>
+                <p class="text-xs text-slate-300 mt-1.5 max-w-lg leading-relaxed">
+                  Campaña táctica de 7 capítulos progresivos: edificio estudiantil, supermercado, hospital, puerto, metro oscuro, fábrica de armas y el Refugio Final con escuadrón de 5 sobrevivientes.
+                </p>
+              </div>
+              <span class="px-2.5 py-1 text-[10px] font-mono font-black bg-emerald-500/15 border border-emerald-400/70 text-emerald-300">DISPONIBLE</span>
             </div>
-            <div class="text-[11px] text-slate-300 mt-1">7 niveles progresivos con escuadrón de 5 sobrevivientes, arsenal completo y Zombie Supremo.</div>
-          </div>`;
-        btn.addEventListener("click", (e) => {
-          e.preventDefault(); e.stopImmediatePropagation();
-          mod.classList.add("hidden"); mod.classList.remove("flex");
-          openChaptersModal();
-        }, true);
-      } else {
-        btn.classList.add("bd-scenario-disabled");
-        btn.disabled = true;
-        const badge = document.createElement("div");
-        badge.className = "mt-1 inline-block px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-[10px] font-black text-slate-300";
-        badge.textContent = "🔒 INACTIVO POR AHORA";
-        btn.appendChild(badge);
-      }
-    });
+
+            <div class="mt-4">
+              <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-400 mb-1.5">
+                <span>PROGRESO DE CAPÍTULOS</span>
+                <span class="text-amber-300 font-black">0${unl} / 07 DESBLOQUEADOS</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">${segsHtml}</div>
+            </div>
+
+            <div class="mt-5 flex items-center justify-between gap-3 flex-wrap">
+              <div class="text-[11px] font-mono text-slate-300">5 SOBREVIVIENTES · JEFES POR CAPÍTULO · ARMAS Y CAJAS EN MAPA</div>
+              <span class="bd-scen-cta">DESPLEGAR CAMPAÑA ▶</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 opacity-55">
+            <div class="px-3.5 py-2.5 bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-black text-slate-400">SECTOR 02 · CLASIFICADO</div>
+                <div class="text-[10px] font-mono text-slate-500">EN DESARROLLO</div>
+              </div>
+              <span class="text-[10px] font-mono font-bold text-slate-500">🔒 INACTIVO</span>
+            </div>
+            <div class="px-3.5 py-2.5 bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-black text-slate-400">SECTOR 03 · CLASIFICADO</div>
+                <div class="text-[10px] font-mono text-slate-500">EN DESARROLLO</div>
+              </div>
+              <span class="text-[10px] font-mono font-bold text-slate-500">🔒 INACTIVO</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const closeBtn = document.getElementById("bd-scen-close-x");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        mod.classList.add("hidden"); mod.classList.remove("flex");
+        const st = gSt(); if (st) st.modalOpen = false;
+      });
+    }
+    const mainCard = document.getElementById("bd-scen-card-main");
+    if (mainCard) {
+      mainCard.addEventListener("click", (e) => {
+        e.stopPropagation();
+        mod.classList.add("hidden"); mod.classList.remove("flex");
+        openChaptersModal();
+      });
+    }
   }
 
   // ==================== 18. API GLOBAL COMPATIBLE CON INDEX.HTML ====================
@@ -3040,6 +3423,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
       const st = gSt(); if (st) st.modalOpen = false;
     });
     document.getElementById("bd-ars-ok").addEventListener("click", closeArsenalModal);
+    const aimBtn = document.getElementById("bd-aim-action"); if (aimBtn) aimBtn.addEventListener("click", (e) => { e.stopPropagation(); collectAimedPickup(); });
     document.getElementById("bd-ars-refill").addEventListener("click", refillAllGear);
     document.getElementById("bd-btn-flash").addEventListener("click", (e) => { e.stopPropagation(); toggleFlash(); });
     document.getElementById("bd-btn-nv").addEventListener("click", (e) => { e.stopPropagation(); toggleNV(); });
@@ -3053,6 +3437,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
       if (tag === "input" || tag === "textarea") return;
       if (e.code === "KeyR") { globalReload(); return; }
       if (!M.active) return;
+      if (e.code === "KeyT") { collectAimedPickup(); return; }
       if (e.code === "KeyG") launchThrowable("gren");
       else if (e.code === "KeyV") launchThrowable("emp");
       else if (e.code === "KeyX") launchThrowable("smoke");
