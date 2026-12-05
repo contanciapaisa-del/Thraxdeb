@@ -3434,7 +3434,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     mod.dataset.beedrhokpV7 = String(unl);
 
     const segsHtml = Array.from({ length: 7 }, (_, i) =>
-      "<div style=" + DQ + "height:5px;background:" + (i < unl ? "linear-gradient(90deg,#f97316,#facc15)" : "rgba(51,65,85,0.65)") + ";" + DQ + "></div>"
+      `<div style="height:5px;background:${i < unl ? "linear-gradient(90deg,#f97316,#facc15)" : "rgba(51,65,85,0.65)"};"></div>`
     ).join("");
 
     mod.innerHTML = `
