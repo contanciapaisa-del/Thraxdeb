@@ -865,7 +865,7 @@ BK.medkits = 0; BK.staminaPacks = 0; BK.hasSword = false; BK.hasBow = false; BK.
 BK.baseUnlocked = false; BK.switchesDone = 0; BK.gateOpenProg = 0;
 
 st.mode = "PLAYING"; st.scenario = "beastkill"; st.modalOpen = false; st.paused = false;
-st.monsters = [{ alive: true, activeTurn: false, boss: false, height: 1, hp: 999999, pos: new THREE.Vector3(9999, -999, 9999) }];
+st.monsters = []; if (Array.isArray(st.flickerLights)) st.flickerLights = [];
 st.pickups = [];
 if (Array.isArray(st.obstacles)) st.obstacles = [];
 

@@ -8548,29 +8548,31 @@
           updatePlayer(dt);
         /* THRAX_BK_UP_START */ if (window.BeastKillMode && window.BeastKillMode.postUpdatePlayer) window.BeastKillMode.postUpdatePlayer(dt); /* THRAX_BK_UP_END */
         /* THRAX_INJ_UP_START */ if (window.ThraxInjectors && window.ThraxInjectors.postUpdatePlayer) window.ThraxInjectors.postUpdatePlayer(dt); /* THRAX_INJ_UP_END */
-        /* THRAX_SURV_POSTUP_START */ if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.postUpdatePlayer) window.ThraxSurvivalSys.postUpdatePlayer(dt); /* THRAX_SURV_POSTUP_END */
+        /* THRAX_SURV_POSTUP_START */ if (!(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) && window.ThraxSurvivalSys && window.ThraxSurvivalSys.postUpdatePlayer) window.ThraxSurvivalSys.postUpdatePlayer(dt); /* THRAX_SURV_POSTUP_END */
         /* THRAX_LV1_CONSTR_START */ if (state.mode === "PLAYING" && window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive()) window.ThraxKillFlakoLv1.constrainPlayer(dt); /* THRAX_LV1_CONSTR_END */
         }
         if (state.mode === "LOBBY") {
           updateLobbyPortals(dt, elapsed);
-          if (typeof animateMobsAndPushObjects === "function" && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
+          if (typeof animateMobsAndPushObjects === "function" && !(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
         } else if (state.mode === "PLAYING" || state.mode === "SPECTATING") {
           state.matchTime += dt;
           
           
           /* THRAX_LV1_TICK_START */
-          if (window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive()) {
-            window.ThraxKillFlakoLv1.tick(dt, elapsed);
-          } else {
-            updateMonsters(dt);
-            updatePickupsAndTower(dt, elapsed);
-          }
-          /* THRAX_LV1_TICK_END */
+      if (window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) {
+        // BEASTKILL gestiona sus propios bots, La Bestia y objetivos
+      } else if (window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive()) {
+        window.ThraxKillFlakoLv1.tick(dt, elapsed);
+      } else {
+        updateMonsters(dt);
+        updatePickupsAndTower(dt, elapsed);
+      }
+      /* THRAX_LV1_TICK_END */
           updateProjectilesAndEffects(dt);
-          if (typeof animateMobsAndPushObjects === "function" && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
-          if (window.FlakoSquad && window.FlakoSquad.tick) window.FlakoSquad.tick(dt, elapsed);
-          if (window.FlakoShopCombat && window.FlakoShopCombat.tick) window.FlakoShopCombat.tick(dt, elapsed);
-          if (state.mode === "PLAYING" && state.player && state.player.hp <= 0 && !(window.ThraxSurvivalSys && window.ThraxSurvivalSys.interceptDeath && window.ThraxSurvivalSys.interceptDeath())) {
+          if (typeof animateMobsAndPushObjects === "function" && !(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) && !(window.ThraxKillFlakoLv1 && window.ThraxKillFlakoLv1.isActive())) animateMobsAndPushObjects(dt, elapsed);
+          if (!(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) && window.FlakoSquad && window.FlakoSquad.tick) window.FlakoSquad.tick(dt, elapsed);
+          if (!(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) && window.FlakoShopCombat && window.FlakoShopCombat.tick) window.FlakoShopCombat.tick(dt, elapsed);
+          if (!(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) && state.mode === "PLAYING" && state.player && state.player.hp <= 0 && !(window.ThraxSurvivalSys && window.ThraxSurvivalSys.interceptDeath && window.ThraxSurvivalSys.interceptDeath())) {
             if (!(window.FlakoSquad && window.FlakoSquad.onLocalPlayerDown && window.FlakoSquad.onLocalPlayerDown())) {
               triggerEndGame(false);
             }
@@ -18740,6 +18742,6 @@
     <script src="loadout_injectors.js?v=20"></script>
   <script src="menu_tactical.js?v=20"></script>
   <script src="weapons_pedestals_pro.js?v=20"></script>
-  <script src="beastkill.js?v=21"></script>
+  <script src="beastkill.js?v=22"></script>
 </body>
 </html>
