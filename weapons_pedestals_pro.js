@@ -128,6 +128,21 @@
     const accM = new THREE.MeshStandardMaterial({ color: accHex, roughness: 0.38, metalness: 0.55 });
     const glowM = new THREE.MeshBasicMaterial({ color: accHex });
 
+    if (cls === "melee") {
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.30, 10), MAT.gunDark);
+      hilt.rotation.x = Math.PI / 2; hilt.position.set(0, 0, 0.24);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.032), MAT.gunMid);
+      guard.position.set(0, 0, 0.08);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.072, 0.88), MAT.gunLight);
+      blade.position.set(0, 0.01, -0.36);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.020, 0.90), glowM);
+      edge.position.set(0, 0.045, -0.36);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.040, 0.16, 4), MAT.gunLight);
+      tip.rotation.x = -Math.PI / 2; tip.position.set(0, 0.01, -0.86);
+      g.add(hilt, guard, blade, edge, tip);
+      return g;
+    }
+
     if (cls === "medkit") {
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.16), MAT.white);
       const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.17), MAT.red);
@@ -220,6 +235,7 @@
       );
       laser.rotation.x = Math.PI / 2;
       laser.position.set(0.04, 0.01, muzzleZ - 1.1);
+      laser.userData.isLaser = true;
       g.add(laser);
     }
 

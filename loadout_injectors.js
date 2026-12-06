@@ -100,7 +100,33 @@
     const id = w.id || "";
     const cls = w.cls || "rifle";
 
-    if (id === "std_pistol" || id === "deagle" || cls === "pistol") {
+    if (cls === "melee") {
+      // Espada / Katana tactica de tienda con filo luminoso
+      px(6, 14, 15, 4, "#090d16"); px(7, 15, 13, 2, "#334155");
+      px(20, 10, 4, 12, "#090d16"); px(21, 11, 2, 10, acc);
+      px(24, 13, 44, 5, "#090d16"); px(24, 14, 42, 3, "#cbd5e1");
+      px(24, 14, 43, 1, acc); px(66, 15, 5, 2, "#f8fafc");
+    } else if (cls === "sniper") {
+      // Francotirador largo con mira telescopica y freno de boca
+      px(3, 13, 14, 6, "#090d16"); px(4, 14, 12, 4, "#1e293b");
+      px(16, 11, 26, 7, "#090d16"); px(17, 12, 24, 5, "#1f2937"); px(18, 12, 22, 2, "#475569");
+      px(22, 6, 17, 4, "#090d16"); px(23, 7, 15, 2, "#334155"); px(37, 7, 2, 2, acc);
+      px(42, 12, 28, 3, "#090d16"); px(42, 13, 26, 1, "#94a3b8"); px(68, 11, 5, 5, acc);
+      px(26, 18, 8, 7, "#090d16"); px(27, 18, 6, 6, acc);
+      px(18, 18, 5, 8, "#090d16"); px(19, 18, 3, 7, "#334155");
+    } else if (cls === "launcher") {
+      // Lanzador pesado / Canon de energia o plasma
+      px(6, 10, 52, 10, "#090d16"); px(7, 11, 50, 8, "#334155"); px(8, 11, 48, 2, "#64748b");
+      px(22, 9, 14, 12, "#1e293b"); px(25, 12, 8, 6, acc);
+      px(58, 9, 12, 12, "#090d16"); px(59, 10, 10, 10, acc);
+      px(18, 20, 6, 7, "#090d16"); px(19, 20, 4, 6, "#1e293b");
+    } else if (cls === "minigun") {
+      // Minigun rotativa multicanon
+      px(8, 10, 26, 11, "#090d16"); px(9, 11, 24, 9, "#1e293b"); px(12, 7, 16, 3, "#475569");
+      px(34, 10, 36, 9, "#090d16");
+      px(34, 11, 35, 2, "#94a3b8"); px(34, 14, 35, 2, "#64748b"); px(34, 17, 35, 2, "#94a3b8");
+      px(54, 10, 4, 9, acc); px(16, 20, 12, 8, "#090d16"); px(17, 21, 10, 6, acc);
+    } else if (id === "std_pistol" || id === "deagle" || cls === "pistol") {
       const isDeag = id === "deagle";
       const sDark = isDeag ? "#475569" : "#18181b";
       const sMid  = isDeag ? "#cbd5e1" : "#334155";
@@ -234,6 +260,7 @@
       while (INSP.pivot.children.length) INSP.pivot.remove(INSP.pivot.children[0]);
       const model = window.ThraxWeapons3D.buildWeapon3D(w.cls, w.id, w.col);
       // Centrar y escalar el arma para vista cercana espectacular
+      model.traverse(o => { if (o && o.userData && o.userData.isLaser) o.visible = false; });
       const box = new THREE.Box3().setFromObject(model);
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
@@ -317,6 +344,160 @@
   function readBank() { try { return JSON.parse(localStorage.getItem(BANK_KEY) || "{}"); } catch (_) { return {}; } }
   function readCoins() { return Math.floor(readBank().coins || 0); }
   function getUnlockedCh() { try { return Math.max(1, parseInt(localStorage.getItem("beedrhokp_unlocked_ch_v1") || "1", 10) || 1); } catch (_) { return 1; } }
+
+  function toCssCol(c, fb) {
+    if (typeof c === "number") return "#" + c.toString(16).padStart(6, "0");
+    if (typeof c === "string" && c.trim()) return c.trim();
+    return fb || "#f59e0b";
+  }
+
+  function inferShopWeaponClass(it) {
+    const raw = ((it.cls || it.type || it.category || it.kind || "") + " " + (it.id || "") + " " + (it.name || "")).toLowerCase();
+    if (it.melee || /melee|espada|katana|sable|cuchillo|hacha|blade|sword|taka/.test(raw)) return "melee";
+    if (/pistol|revolver|deagle|glock|usp|sidearm|secundaria/.test(raw)) return "pistol";
+    if (/shotgun|escopeta|spas|aa12|ksg/.test(raw)) return "shotgun";
+    if (/sniper|franco|awp|barrett|svd|cheytac|rail/.test(raw)) return "sniper";
+    if (/launcher|rpg|plasma|laser|cohete|granada|canon|cañón|bazooka|blaster/.test(raw)) return "launcher";
+    if (/minigun|gatling|rotat|vulcan/.test(raw)) return "minigun";
+    if (/lmg|metralleta|ametralladora|m249|pkm|smg|vector|mp5/.test(raw)) return "lmg";
+    return "rifle";
+  }
+
+  function isNonWeaponShopItem(it) {
+    const raw = ((it.id || "") + " " + (it.name || "") + " " + (it.type || "") + " " + (it.category || "")).toLowerCase();
+    return /night_visor|visor|gafas|skin|avatar|sombrero|hat|cape|aura|emote|pet|mascota|inj_|inyecc|botiquin|medkit|chaleco|armor|shield_pack/.test(raw);
+  }
+
+  function getAllOwnedShopIds() {
+    const owned = new Set();
+    const harvest = (val) => {
+      if (!val) return;
+      if (typeof val === "string") { owned.add(val); return; }
+      if (Array.isArray(val)) {
+        val.forEach(v => {
+          if (typeof v === "string") owned.add(v);
+          else if (v && typeof v === "object" && (v.id || v.weaponId)) owned.add(v.id || v.weaponId);
+        });
+        return;
+      }
+      if (typeof val === "object") {
+        ["ownedWeapons", "owned", "weapons", "items", "purchased", "unlockedWeapons", "unlocked", "inventory", "shopWeapons", "takaWeapons"].forEach(k => {
+          if (val[k]) harvest(val[k]);
+        });
+        ["equippedWeapon", "equippedShopWeapon", "activeShopWeapon", "selectedWeapon"].forEach(k => {
+          if (typeof val[k] === "string" && val[k]) owned.add(val[k]);
+        });
+        // Mapa booleano tipo { weapon_id: true }
+        Object.keys(val).forEach(k => {
+          if (val[k] === true && k !== "hasNightVisor" && k !== "giftClaimed") owned.add(k);
+        });
+      }
+    };
+
+    harvest(readBank());
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k === STORE_KEY || k === "thrax_inbox_rewards_v2" || k === "beedrhokp_unlocked_ch_v1") continue;
+        if (/flako|thrax|shop|weapon|arsenal|taka|inv|arm/i.test(k)) {
+          try { harvest(JSON.parse(localStorage.getItem(k))); } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    return owned;
+  }
+
+  function collectOwnedShopWeapons() {
+    const ownedIds = getAllOwnedShopIds();
+    const baseIds = new Set(PRIMARY_CATALOG.concat(SECONDARY_CATALOG).map(w => w.id));
+    const rawCatalog = [];
+
+    if (Array.isArray(window.__thraxShopCatalogs)) {
+      window.__thraxShopCatalogs.forEach(it => { if (it && typeof it === "object") rawCatalog.push(it); });
+    }
+    if (window.FlakoShopCombat && Array.isArray(window.FlakoShopCombat.CATALOG)) {
+      window.FlakoShopCombat.CATALOG.forEach(it => rawCatalog.push(it));
+    }
+    if (window.FlakoEconomy && Array.isArray(window.FlakoEconomy.CATALOG)) {
+      window.FlakoEconomy.CATALOG.forEach(it => rawCatalog.push(it));
+    }
+
+    const seen = new Set();
+    const out = [];
+    rawCatalog.forEach(it => {
+      const id = it.id || it.weaponId || it.key;
+      if (!id || seen.has(id) || baseIds.has(id)) return;
+      if (!ownedIds.has(id)) return;
+      if (isNonWeaponShopItem(it)) return;
+      seen.add(id);
+
+      const cls = inferShopWeaponClass(it);
+      const isMelee = cls === "melee";
+      const dmg = Number(it.damage || it.dmg || (cls === "sniper" ? 135 : (cls === "launcher" ? 150 : (isMelee ? 85 : 52)))) || 50;
+      const cd  = Number(it.cooldown || it.cd || (cls === "sniper" ? 0.62 : (cls === "shotgun" ? 0.42 : (cls === "launcher" ? 0.70 : (isMelee ? 0.34 : 0.12))))) || 0.14;
+      const mag = Number(it.magSize || it.mag || (cls === "pistol" ? 12 : (cls === "sniper" ? 6 : (cls === "shotgun" ? 8 : (cls === "launcher" ? 4 : (isMelee ? 999 : 32)))))) || 30;
+      const pellets = Number(it.pellets || (cls === "shotgun" ? 6 : 1)) || 1;
+      const range = Number(it.range || (isMelee ? 4.2 : (cls === "shotgun" ? 30 : (cls === "sniper" ? 90 : 68)))) || 65;
+      const col = toCssCol(it.css || it.color || it.col || it.accent, "#f59e0b");
+
+      out.push({
+        id,
+        name: it.name || it.title || id,
+        cls,
+        cal: it.cal || (isMelee ? "Cuerpo a cuerpo" : (it.tag || "Tienda Oficial")),
+        dmg, cd, mag,
+        mags: Number(it.mags || 5) || 5,
+        spread: Number(it.spread != null ? it.spread : (cls === "shotgun" ? 0.08 : (cls === "sniper" ? 0.005 : 0.018))),
+        pellets, range, col,
+        recoil: Number(it.recoil || (cls === "sniper" ? 0.24 : 0.13)),
+        blast: Number(it.blast || (cls === "launcher" ? 5.6 : 0)) || 0,
+        pierce: !!(it.pierce || cls === "sniper"),
+        melee: isMelee,
+        fromShop: true,
+        baseOwned: true,
+        desc: it.desc || it.description || "Arma adquirida en la Tienda Oficial. Permanente en tu inventario."
+      });
+    });
+
+    // Respaldo: si hay un ID comprado que no estaba en rawCatalog, mostrarlo igual para nunca perderlo
+    ownedIds.forEach(id => {
+      if (!id || seen.has(id) || baseIds.has(id)) return;
+      if (isNonWeaponShopItem({ id })) return;
+      if (/^(true|false|\d+)$/i.test(id)) return;
+      if (id.length < 3 || id.length > 42) return;
+      // Evitar claves que claramente no son armas (como escenarios o logros)
+      if (/^(terror|lobby|shop|menu|beedrhokp|cap|ach_|logro|badge|gift_|mail_)/i.test(id)) return;
+      // Solo agregar respaldo si existe evidencia de que proviene de ownedWeapons del banco
+      const bankOwned = readBank().ownedWeapons || [];
+      if (!Array.isArray(bankOwned) || !bankOwned.includes(id)) return;
+      seen.add(id);
+      const cls = inferShopWeaponClass({ id });
+      const pretty = id.replace(/[_-]+/g, " ").replace(/\w/g, m => m.toUpperCase());
+      out.push({
+        id, name: pretty, cls, cal: "Tienda Oficial",
+        dmg: cls === "sniper" ? 130 : (cls === "launcher" ? 145 : 54),
+        cd: cls === "sniper" ? 0.62 : 0.13, mag: 30, mags: 5, spread: 0.02, pellets: 1,
+        range: cls === "melee" ? 4.2 : 68, col: "#f59e0b", recoil: 0.13,
+        blast: cls === "launcher" ? 5.5 : 0, pierce: cls === "sniper", melee: cls === "melee",
+        fromShop: true, baseOwned: true,
+        desc: "Arma adquirida en la Tienda Oficial. Permanente en tu inventario."
+      });
+    });
+
+    return out;
+  }
+
+  function getOwnedPrimariesList() {
+    const base = PRIMARY_CATALOG.filter(isWeaponOwned);
+    const shop = collectOwnedShopWeapons().filter(w => w.cls !== "pistol");
+    return base.concat(shop);
+  }
+
+  function getOwnedSecondariesList() {
+    const base = SECONDARY_CATALOG.filter(isWeaponOwned);
+    const shop = collectOwnedShopWeapons().filter(w => w.cls === "pistol");
+    return base.concat(shop);
+  }
 
   function isWeaponOwned(w) {
     if (w.baseOwned) return true;
@@ -952,8 +1133,8 @@
     if (cBadge) cBadge.textContent = readCoins() + " 🪙";
     body.innerHTML = "";
 
-    const ownedPrim = PRIMARY_CATALOG.filter(isWeaponOwned);
-    const ownedSec  = SECONDARY_CATALOG.filter(isWeaponOwned);
+    const ownedPrim = getOwnedPrimariesList();
+    const ownedSec  = getOwnedSecondariesList();
     const allOwned  = ownedPrim.concat(ownedSec);
     const activeWep = inspectWeapon
       || allOwned.find(w => w.id === INSP.weaponId)
@@ -1030,7 +1211,7 @@
           </div>
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs font-black text-white">${w.name}</div>
-            <span class="text-[10px] font-mono font-bold" style="color:${w.col}">${w.cal}</span>
+            <span class="text-[10px] font-mono font-bold" style="color:${w.col}">${w.fromShop ? "★ TIENDA · " : ""}${w.cal}</span>
           </div>
           <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
             <span class="text-slate-300">Daño ${w.dmg}${w.pellets > 1 ? "×" + w.pellets : ""} · ${w.mag}×${w.mags}</span>
@@ -1280,8 +1461,10 @@
   }
 
   function getEquippedLoadoutConfigs() {
-    const p = PRIMARY_CATALOG.find(w => w.id === data.primaryId && isWeaponOwned(w)) || PRIMARY_CATALOG[0];
-    const s = SECONDARY_CATALOG.find(w => w.id === data.secondaryId && isWeaponOwned(w)) || SECONDARY_CATALOG[0];
+    const prims = getOwnedPrimariesList();
+    const secs  = getOwnedSecondariesList();
+    const p = prims.find(w => w.id === data.primaryId) || prims[0] || PRIMARY_CATALOG[0];
+    const s = secs.find(w => w.id === data.secondaryId) || secs[0] || SECONDARY_CATALOG[0];
     return [p, s];
   }
 
@@ -1293,7 +1476,7 @@
     weps.length = 0;
     weps.push(buildPermanentWeapon(pCfg, 1));
     weps.push(buildPermanentWeapon(sCfg, 2));
-    if (shopWep) { shopWep.key = "3"; weps.push(shopWep); }
+    if (shopWep && shopWep.shopWeaponId !== pCfg.id && shopWep.shopWeaponId !== sCfg.id) { shopWep.key = "3"; weps.push(shopWep); }
     if (st.player) st.player.activeWeaponIdx = 0;
     if (E().renderWeaponsHUD) E().renderWeaponsHUD();
   }

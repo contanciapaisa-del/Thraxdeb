@@ -3974,6 +3974,31 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     if (!st || !cam || !w.kfCfg) return false;
     const cfg = w.kfCfg;
     if (w.reloadTimer > 0) return true;
+    if (cfg.melee) {
+      st.player.fireTimer = cfg.cd || 0.34; st.player.recoil = 0.20;
+      playSfx("reload");
+      const origin = new THREE.Vector3(), fwd = new THREE.Vector3();
+      cam.getWorldPosition(origin); cam.getWorldDirection(fwd);
+      const colHex = parseInt((cfg.col || "#f59e0b").replace("#", ""), 16) || 0xf59e0b;
+      const reach = cfg.range || 4.2;
+      let hitAny = false;
+      st.monsters.forEach(m => {
+        if (!m || !m.alive || !m.activeTurn) return;
+        const center = new THREE.Vector3(m.pos.x, m.pos.y + (m.height || 2.0) * 0.5, m.pos.z);
+        const toM = center.clone().sub(origin);
+        const dist = toM.length();
+        if (dist <= reach && toM.normalize().dot(fwd) > 0.35) {
+          hitAny = true;
+          spawnImpactBurst(center, m.isMerc ? "flesh" : "zombie", fwd);
+          m.hitFlash = 0.14; m.flinch = 0.85;
+          const push = fwd.clone().setY(0).normalize().multiplyScalar(1.6);
+          if (E().damageMonster) E().damageMonster(m, cfg.dmg, push, { isLocal: true });
+        }
+      });
+      if (hitAny) { triggerHitmarker(false); playHitTickSfx(false, false); }
+      spawnTracer(origin.clone().addScaledVector(fwd, 0.7), origin.clone().addScaledVector(fwd, Math.min(3.2, reach)), colHex);
+      return true;
+    }
     if (w.magAmmo <= 0) { if (w.reserveMags > 0) globalReload(); else gToast("Sin munición en " + w.name, 1400); return true; }
 
     w.magAmmo -= 1; w.ammo = w.magAmmo + w.reserveMags * w.magSize;
