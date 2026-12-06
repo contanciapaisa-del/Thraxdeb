@@ -1316,60 +1316,82 @@
     return true;
   }
 
-  // ==================== 11. BUCLE PRINCIPAL DE BEASTKILL + PORTAL EN LOBBY ====================
-  function ensureLobbyPortal(wg) {
-    if (!wg) return;
-    if (BK.lobbyPortal && BK.lobbyPortal.parent === wg) return;
-    const g = new THREE.Group();
-    const px = 12.2, pz = -6.2;
-    g.position.set(px, 0, pz);
-    g.rotation.y = -0.65;
+  // ==================== 11. BUCLE PRINCIPAL DE BEASTKILL (PORTAL VERDE OFICIAL) ====================
+  function findOfficialBeastPortalPos(st, wg) {
+    if (BK.officialPortalPos) return BK.officialPortalPos;
 
-    const frameM = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.85, roughness: 0.30 });
-    const glowM  = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-    const arch   = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.24, 10, 24, Math.PI), frameM); arch.position.y = 2.15;
-    const pL     = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.2, 0.42), frameM); pL.position.set(-2.15, 1.1, 0);
-    const pR     = pL.clone(); pR.position.x = 2.15;
-    const core   = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 4.0), glowM); core.position.set(0, 2.05, 0);
-    const light  = new THREE.PointLight(0xef4444, 1.6, 12); light.position.set(0, 2.5, 0.8);
+    if (st && typeof st === "object") {
+      const vals = Object.values(st);
+      for (let i = 0; i < vals.length; i++) {
+        const arr = vals[i];
+        if (!Array.isArray(arr) || arr.length > 30) continue;
+        for (let j = 0; j < arr.length; j++) {
+          const it = arr[j];
+          if (!it || typeof it !== "object") continue;
+          const raw = ((it.id || "") + " " + (it.key || "") + " " + (it.name || "") + " " + (it.title || "") + " " + (it.label || "") + " " + (it.sub || "")).toLowerCase();
+          if (raw.includes("beast")) {
+            if (typeof it.x === "number" && typeof it.z === "number") { BK.officialPortalPos = { x: it.x, z: it.z }; return BK.officialPortalPos; }
+            if (it.pos && typeof it.pos.x === "number") { BK.officialPortalPos = { x: it.pos.x, z: it.pos.z }; return BK.officialPortalPos; }
+            if (it.mesh && it.mesh.position) { BK.officialPortalPos = { x: it.mesh.position.x, z: it.mesh.position.z }; return BK.officialPortalPos; }
+          }
+        }
+      }
+    }
 
-    const c = document.createElement("canvas"); c.width = 320; c.height = 96;
-    const cx = c.getContext("2d");
-    cx.fillStyle = "rgba(10,6,12,0.92)"; cx.fillRect(4, 4, 312, 88);
-    cx.strokeStyle = "#ef4444"; cx.lineWidth = 5; cx.strokeRect(4, 4, 312, 88);
-    cx.fillStyle = "#f87171"; cx.font = "900 18px monospace"; cx.textAlign = "center";
-    cx.fillText("MODO CAZA ASIMÉTRICA", 160, 34);
-    cx.fillStyle = "#ffffff"; cx.font = "900 32px sans-serif";
-    cx.fillText("BEASTKILL", 160, 74);
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-    spr.scale.set(3.2, 0.96, 1); spr.position.set(0, 5.1, 0);
+    if (wg && wg.traverse) {
+      let best = null;
+      wg.traverse(obj => {
+        if (best || !obj.isMesh || !obj.material || !obj.material.color) return;
+        const c = obj.material.color;
+        if (c.g > 0.50 && c.g > c.r * 1.45 && c.g > c.b * 1.10) {
+          const wp = new THREE.Vector3(); obj.getWorldPosition(wp);
+          const rDist = Math.hypot(wp.x, wp.z);
+          if (wp.y < 1.2 && rDist > 5.0 && rDist < 24.0) best = { x: wp.x, z: wp.z };
+        }
+      });
+      if (best) { BK.officialPortalPos = best; return best; }
+    }
+    return null;
+  }
 
-    g.add(arch, pL, pR, core, light, spr);
-    wg.add(g);
-    BK.lobbyPortal = g;
-    BK.lobbyPortal.userData = { x: px, z: pz, core };
+  function hideResidualBeastPadlock(wg, pPos) {
+    if (!wg || !pPos || !wg.traverse) return;
+    const box = new THREE.Box3(), sz = new THREE.Vector3(), ctr = new THREE.Vector3();
+    wg.traverse(obj => {
+      if (!obj || !obj.isMesh || !obj.visible) return;
+      if (obj.material && obj.material.map) return; // Conservar textos/letreros
+      box.setFromObject(obj);
+      box.getSize(sz); box.getCenter(ctr);
+      // Candado 3D: malla compacta (< 1.5m) flotando en el centro del portal verde (y entre 1.5 y 3.6)
+      if (Math.hypot(ctr.x - pPos.x, ctr.z - pPos.z) < 1.35 && ctr.y > 1.55 && ctr.y < 3.65) {
+        if (sz.x < 1.55 && sz.y < 1.55 && sz.z < 1.55) {
+          obj.visible = false;
+        }
+      }
+    });
   }
 
   function postUpdatePlayer(dt) {
     const st = gSt(), wg = gWorld(), cam = gCam();
     if (!st || !st.player) return;
 
-    // 1. En el Lobby: limpiar si salimos de BeastKill y mantener el Portal 3D de BeastKill activo
     if (st.mode === "LOBBY") {
       if (BK.active) cleanup();
-      ensureLobbyPortal(wg);
-      if (BK.lobbyPortal && BK.lobbyPortal.userData) {
-        const d = Math.hypot(st.player.pos.x - BK.lobbyPortal.userData.x, st.player.pos.z - BK.lobbyPortal.userData.z);
-        if (BK.lobbyPortal.userData.core) {
-          BK.lobbyPortal.userData.core.material.opacity = 0.55 + 0.25 * Math.sin(performance.now() * 0.004);
-        }
-        if (d < 3.6 && E().setInteractPrompt) {
+      const pPos = findOfficialBeastPortalPos(st, wg);
+      if (pPos) {
+        hideResidualBeastPadlock(wg, pPos);
+        const d = Math.hypot(st.player.pos.x - pPos.x, st.player.pos.z - pPos.z);
+        BK.nearOfficialPortal = (d < 4.6);
+        if (BK.nearOfficialPortal && E().setInteractPrompt) {
           E().setInteractPrompt("Entrar al Spawn de BEASTKILL [E]", enterSpawn);
         }
+      } else {
+        BK.nearOfficialPortal = false;
       }
       return;
     }
 
+    BK.nearOfficialPortal = false;
     if (!BK.active) return;
     if (st.mode !== "PLAYING") { cleanup(); return; }
 
