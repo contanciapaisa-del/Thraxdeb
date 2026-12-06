@@ -131,6 +131,7 @@
     gateCollider: null,
     secretWallMesh: null,
     secretWallCol: null,
+    rootGroup: null, hiddenSceneObjs: [],
     flashLight: null,
     flashTarget: null,
     officialPortalPos: { x: 4.0, z: -14.0 }, nearOfficialPortal: false,
@@ -517,7 +518,7 @@
   }
 
   function spawnTrap3D(x, z) {
-    const wg = gWorld(); if (!wg) return;
+    const wg = ensureBkRootGroup(); if (!wg) return;
     const g = new THREE.Group(); g.position.set(x, 0.04, z);
     const ironM = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.38 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 14), ironM); ring.rotation.x = Math.PI / 2;
@@ -532,7 +533,7 @@
   }
 
   function emitSoundPing(x, z, strength, colHex) {
-    const wg = gWorld(); if (!wg) return;
+    const wg = ensureBkRootGroup(); if (!wg) return;
     const mat = new THREE.MeshBasicMaterial({ color: colHex || 0xef4444, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.62, 20), mat);
     ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.14, z);
@@ -549,9 +550,61 @@
   }
 
   // ==================== 6. CONSTRUIR SPAWN DE EMPAREJAMIENTO ====================
+  function containsNode(parent, target) {
+    let cur = target;
+    while (cur) {
+      if (cur === parent) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  function ensureBkRootGroup() {
+    const sc = gScene();
+    if (!BK.rootGroup) {
+      BK.rootGroup = new THREE.Group();
+      BK.rootGroup.name = "THRAX_BEASTKILL_WORLD";
+    }
+    if (sc && BK.rootGroup.parent !== sc) sc.add(BK.rootGroup);
+    BK.rootGroup.visible = true;
+    return BK.rootGroup;
+  }
+
+  function hideNonBeastSceneBranches() {
+    const sc = gScene(), rig = gRig(), cam = gCam();
+    if (!sc) return;
+    const hideBranch = (container) => {
+      if (!container || !container.children) return;
+      container.children.forEach(ch => {
+        if (!ch || ch === BK.rootGroup || ch === rig || ch === cam) return;
+        if (ch.userData && (ch.userData._isThraxHeldWeapon || ch.userData._isBkTemp)) return;
+        if (rig && containsNode(ch, rig)) {
+          hideBranch(ch);
+          return;
+        }
+        if (cam && containsNode(ch, cam)) {
+          hideBranch(ch);
+          return;
+        }
+        if (!BK.hiddenSceneObjs.some(h => h.obj === ch)) {
+          BK.hiddenSceneObjs.push({ obj: ch, prevVis: ch.visible });
+        }
+        ch.visible = false;
+      });
+    };
+    hideBranch(sc);
+  }
+
+  function restoreNonBeastSceneBranches() {
+    BK.hiddenSceneObjs.forEach(h => {
+      try { if (h.obj) h.obj.visible = h.prevVis; } catch (_) {}
+    });
+    BK.hiddenSceneObjs = [];
+  }
+
   function clearSceneData() {
-    const wg = gWorld();
-    if (wg) while (wg.children.length) wg.remove(wg.children[0]);
+    const root = ensureBkRootGroup();
+    while (root.children.length) root.remove(root.children[0]);
     const lbl = E().getLabelsLayer ? E().getLabelsLayer() : null;
     if (lbl) lbl.innerHTML = "";
     BK.colliders = []; BK.bushes = []; BK.switches = []; BK.chests = [];
@@ -562,7 +615,7 @@
   }
 
   function buildSpawnArena() {
-    const wg = gWorld(), sc = gScene();
+    const wg = ensureBkRootGroup(), sc = gScene(); hideNonBeastSceneBranches();
     clearSceneData();
     if (sc) { sc.background = new THREE.Color(0x090b12); sc.fog = new THREE.FogExp2(0x090b12, 0.026); }
 
@@ -1044,7 +1097,7 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
     } else {
       BK.playerHp = 100; BK.playerMaxHp = 100;
       BK.activeSlot = 0; // Desarmado al inicio
-      if (st.player) { st.player.hp = 100; st.player.pos.set(0, 0, 25); st.player.yaw = 0; }
+      if (st.player) { st.player.hp = 100; st.player.pos.set(0, 0, 25); st.player.yaw = 0; if (st.player.vel && st.player.vel.set) st.player.vel.set(0, 0, 0); } BK.hasLastPos = false;
       document.getElementById("bk-act-crouch").classList.remove("hidden");
       document.getElementById("bk-act-flash").classList.remove("hidden");
       document.getElementById("bk-act-lunge").classList.add("hidden");
@@ -1101,6 +1154,8 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
     if (!BK.active) return;
     BK.active = false; BK.phase = "IDLE";
     clearSceneData();
+    if (BK.rootGroup && BK.rootGroup.parent) BK.rootGroup.parent.remove(BK.rootGroup);
+    restoreNonBeastSceneBranches();
     document.body.classList.remove("thrax-bk-active");
     const sc = gScene();
     if (sc) { if (BK.savedBg) sc.background = BK.savedBg.clone(); if (BK.savedFog) sc.fog = BK.savedFog; }
@@ -1271,7 +1326,7 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
 
   // ==================== 10. ATAQUES: ESPADA, ARCO CON FLECHAS 3D Y GARRAS ====================
   function fireArrow3D(origin, dir, fromBeastTeam, dmg) {
-    const wg = gWorld(); if (!wg) return;
+    const wg = ensureBkRootGroup(); if (!wg) return;
     const g = new THREE.Group();
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.85, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
     shaft.rotation.x = Math.PI / 2;
@@ -1403,8 +1458,8 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
       box.setFromObject(obj);
       box.getSize(sz); box.getCenter(ctr);
       // Candado 3D: malla compacta (< 1.5m) flotando en el centro del portal verde (y entre 1.5 y 3.6)
-      if (Math.hypot(ctr.x - pPos.x, ctr.z - pPos.z) < 1.35 && ctr.y > 1.55 && ctr.y < 3.65) {
-        if (sz.x < 1.55 && sz.y < 1.55 && sz.z < 1.55) {
+      if (Math.hypot(ctr.x - pPos.x, ctr.z - pPos.z) < 1.55 && ctr.y > 1.35 && ctr.y < 4.55) {
+        if (sz.x < 1.85 && sz.y < 1.85 && sz.z < 1.85) {
           obj.visible = false;
         }
       }
@@ -1433,6 +1488,8 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
 
     BK.nearOfficialPortal = false;
     if (!BK.active) return;
+    const bkWg = ensureBkRootGroup();
+    hideNonBeastSceneBranches();
     if (st.mode !== "PLAYING") { cleanup(); return; }
 
     const p = st.player;
@@ -1610,7 +1667,7 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
           hit = true;
         }
       }
-      if (hit || ar.age > 2.2) { try { wg.remove(ar.mesh); } catch (_) {} BK.arrows3D.splice(i, 1); }
+      if (hit || ar.age > 2.2) { try { bkWg.remove(ar.mesh); } catch (_) {} BK.arrows3D.splice(i, 1); }
     }
 
     // Ondas de sonido 3D (visibles especialmente para La Bestia)
@@ -1620,7 +1677,7 @@ avoidSign: 1, animPhase: 0, hitFlash: 0
       const t = sp.age / sp.maxAge;
       sp.mesh.scale.setScalar(1 + t * sp.maxScale);
       sp.mat.opacity = (1 - t) * (BK.playerRole === "beast" ? 0.90 : 0.45);
-      if (sp.age >= sp.maxAge) { try { wg.remove(sp.mesh); sp.mat.dispose(); } catch (_) {} BK.soundPings.splice(i, 1); }
+      if (sp.age >= sp.maxAge) { try { bkWg.remove(sp.mesh); sp.mat.dispose(); } catch (_) {} BK.soundPings.splice(i, 1); }
     }
 
     // ---- IA DE LOS BOTS SUPERVIVIENTES ALTAMENTE ENTRENADOS ----

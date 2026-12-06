@@ -375,7 +375,7 @@
 
   function ensureHeldRoot(sc) {
     if (!H.root) {
-      H.root = new THREE.Group();
+      H.root = new THREE.Group(); H.root.userData._isThraxHeldWeapon = true;
       H.inner = new THREE.Group();
       H.root.add(H.inner);
     }
