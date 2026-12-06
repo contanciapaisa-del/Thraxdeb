@@ -377,33 +377,58 @@
     const st = document.createElement("style");
     st.id = "thrax-inj-css";
     st.textContent = `
-      /* Dock de iconos exclusivo del Lobby: solo simbolos (🎒 y 🎁), sin texto */
+      /* Columna tactica superior-derecha exclusiva del Lobby (sin estorbar controles) */
       #thrax-lobby-icon-dock {
-        position: fixed; left: 16px; bottom: 88px; z-index: 64;
-        display: flex; flex-direction: row; align-items: center; gap: 10px;
+        position: fixed; right: 14px; top: 118px; z-index: 64;
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
         user-select: none;
+      }
+      @media (max-height: 520px) {
+        #thrax-lobby-icon-dock { right: 10px; top: 108px; gap: 6px; }
+        .thrax-sym-btn { width: 40px !important; height: 40px !important; }
       }
       #thrax-lobby-icon-dock.hidden { display: none !important; }
       .thrax-sym-btn {
-        position: relative; width: 48px; height: 48px;
+        position: relative; width: 44px; height: 44px;
         display: flex; align-items: center; justify-content: center;
-        background: linear-gradient(145deg, rgba(11, 17, 30, 0.94), rgba(24, 34, 54, 0.92));
-        border: 1.5px solid rgba(148, 163, 184, 0.42);
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.58);
-        font-size: 22px; line-height: 1; cursor: pointer; touch-action: manipulation;
-        clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+        background: linear-gradient(155deg, rgba(9, 14, 26, 0.94), rgba(20, 30, 48, 0.90));
+        border: 1px solid rgba(148, 163, 184, 0.36);
+        border-right: 2.5px solid #38bdf8;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
+        color: #e2e8f0; cursor: pointer; touch-action: manipulation;
+        backdrop-filter: blur(8px);
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
         transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       }
-      .thrax-sym-btn:hover { border-color: #f97316; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(249, 115, 22, 0.28); }
+      .thrax-sym-btn:hover { border-color: #f97316; border-right-color: #f97316; transform: translateX(-2px); box-shadow: 0 8px 24px rgba(249, 115, 22, 0.32); }
       .thrax-sym-btn:active { transform: scale(0.93); }
-      .thrax-sym-btn.is-gift-ready { border-color: rgba(250, 204, 21, 0.90); }
-      .thrax-sym-dot {
-        position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 50%;
-        background: #ef4444; box-shadow: 0 0 10px #ef4444;
-        animation: thraxDotBeat 1.5s infinite;
+      .thrax-sym-btn.is-gift-ready { border-right-color: #facc15; box-shadow: 0 8px 24px rgba(250, 204, 21, 0.25); }
+      .thrax-sym-badge {
+        position: absolute; top: -5px; left: -5px; min-width: 18px; height: 18px;
+        padding: 0 4px; border-radius: 9999px;
+        background: linear-gradient(135deg, #ef4444, #f97316);
+        border: 1.5px solid #090d16; color: #ffffff;
+        font-family: ui-monospace, Menlo, monospace; font-size: 10px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.75);
       }
-      .thrax-sym-dot.hidden { display: none !important; }
-      @keyframes thraxDotBeat { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.72); opacity: 0.55; } }
+      .thrax-sym-badge.hidden { display: none !important; }
+      .thrax-claimed-hide { display: none !important; }
+      .thrax-inbox-tab {
+        padding: 7px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 11px;
+        font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;
+        background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(71, 85, 105, 0.45);
+        color: #94a3b8; cursor: pointer;
+      }
+      .thrax-inbox-tab.is-active {
+        background: rgba(249, 115, 22, 0.18); border-color: #f97316; color: #fed7aa;
+      }
+      .thrax-mail-row {
+        padding: 12px 14px; background: rgba(12, 19, 34, 0.90);
+        border: 1px solid rgba(71, 85, 105, 0.45); border-left: 3px solid #f59e0b;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .thrax-mail-row.is-history { border-left-color: #475569; opacity: 0.84; }
 
       .thrax-pro-modal {
         position: fixed; inset: 0; z-index: 145;
@@ -502,34 +527,43 @@
     const root = document.createElement("div");
     root.id = "thrax-inj-ui-root";
     root.innerHTML = `
-      <!-- Solo emoticones/simbolos en el Lobby: Armamento y Casillero de Regalos -->
+      <!-- Columna superior tactica del Lobby: Armamento e Inbox/Regalos -->
       <div id="thrax-lobby-icon-dock" class="hidden">
-        <button id="btn-lobby-armamento" type="button" class="thrax-sym-btn" title="Armamento e Inventario">🎒</button>
-        <button id="btn-lobby-gift" type="button" class="thrax-sym-btn" title="Regalos">
-          <span>🎁</span>
-          <span id="thrax-gift-dot" class="thrax-sym-dot hidden"></span>
+        <button id="btn-lobby-armamento" type="button" class="thrax-sym-btn" title="Armamento e Inventario">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square">
+            <path d="M7 7V5a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v2"/>
+            <rect x="4" y="7" width="16" height="14" rx="2"/>
+            <path d="M4 13h16M9 13v3M15 13v3"/>
+          </svg>
+        </button>
+        <button id="btn-lobby-gift" type="button" class="thrax-sym-btn" title="Bandeja de Regalos y Correo">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square">
+            <rect x="3" y="8" width="18" height="4"/>
+            <path d="M5 12v9h14v-9M12 8v13"/>
+            <path d="M12 8c-1.5-3-5-3-5-1s2.5 1 5 1c2.5 0 5 1 5-1s-3.5-2-5 1Z"/>
+          </svg>
+          <span id="thrax-gift-badge" class="thrax-sym-badge hidden">0</span>
         </button>
       </div>
 
-      <!-- Modal de Casillero de Regalos -->
+      <!-- Modal de Bandeja de Correo, Regalos e Historial (30 dias) -->
       <div id="modal-thrax-gift" class="thrax-pro-modal hidden">
-        <div class="thrax-pro-box" style="max-width:560px;border-color:rgba(250,204,21,0.75);">
-          <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">🎁</span>
-              <div>
-                <div class="text-[10px] font-mono font-black tracking-widest text-amber-400">CASILLERO DE REGALOS</div>
-                <h2 class="text-lg font-black text-white">Inyecciones Tácticas</h2>
-              </div>
+        <div class="thrax-pro-box" style="max-width:640px;border-color:rgba(249,115,22,0.72);">
+          <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-mono font-black tracking-widest text-amber-400">CENTRO DE COMUNICACIONES // THRAXDEB</div>
+              <h2 class="text-base font-black text-white tracking-wide mt-0.5">BANDEJA DE REGALOS Y CORREO</h2>
             </div>
-            <button id="btn-gift-close" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">✕</button>
+            <button id="btn-gift-close" type="button" class="w-8 h-8 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-black cursor-pointer">✕</button>
           </div>
-          <div class="p-4 space-y-3">
-            <div id="thrax-gift-preview" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
-            <button id="btn-gift-claim" type="button" class="w-full py-2.5 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm cursor-pointer">
-              🎁 RECLAMAR LAS 3 INYECCIONES (×1 C/U)
-            </button>
+          <div class="px-5 py-2.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <button id="btn-inbox-tab-pend" type="button" class="thrax-inbox-tab is-active">PENDIENTES (<span id="inbox-cnt-pend">0</span>)</button>
+              <button id="btn-inbox-tab-hist" type="button" class="thrax-inbox-tab">HISTORIAL 30D (<span id="inbox-cnt-hist">0</span>)</button>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">Sin reclamar: permanente · Reclamado: 30 días</span>
           </div>
+          <div id="thrax-inbox-body" class="p-4 space-y-3 overflow-y-auto" style="max-height:60vh;"></div>
         </div>
       </div>
 
@@ -633,48 +667,265 @@
   }
 
   // ==================== REGALOS, TIENDA Y ARMAMENTO ====================
-  function openGiftModal() {
-    const mod = document.getElementById("modal-thrax-gift");
-    const prev = document.getElementById("thrax-gift-preview");
-    const claimBtn = document.getElementById("btn-gift-claim");
-    if (!mod || !prev) return;
-    prev.innerHTML = "";
-    INJECTORS.forEach(inj => {
-      const card = document.createElement("div");
-      card.className = "p-2.5 bg-slate-900/90 border text-center flex flex-col items-center gap-1.5";
-      card.style.borderColor = inj.css;
-      card.innerHTML = `
-        <img src="${drawInjectorPixelArt(inj.id)}" class="thrax-px-img w-24 h-12" alt="${inj.name}" />
-        <div class="text-xs font-black text-white">${inj.name}</div>
-        <div class="text-[10px] font-mono font-bold" style="color:${inj.css}">${inj.short} · ×1</div>`;
-      prev.appendChild(card);
-    });
-    if (claimBtn) {
-      if (data.giftClaimed) {
-        claimBtn.textContent = "✓ REGALO YA RECLAMADO";
-        claimBtn.disabled = true;
-        claimBtn.style.opacity = "0.5";
-      } else {
-        claimBtn.textContent = "🎁 RECLAMAR LAS 3 INYECCIONES (×1 C/U)";
-        claimBtn.disabled = false;
-        claimBtn.style.opacity = "1";
+  const INBOX_KEY = "thrax_inbox_rewards_v2";
+  const DAYS_30_MS = 30 * 24 * 60 * 60 * 1000;
+  let activeInboxTab = "pending";
+
+  function loadInbox() {
+    const now = Date.now();
+    const defaults = [
+      {
+        id: "gift_coins_1000",
+        kind: "gift",
+        title: "Obsequio de Bienvenida · +1,000 Monedas",
+        body: "Fondos tácticos acreditados por despliegue inicial en Thraxdeb. Úsalos en la Tienda Oficial o para reponer inyecciones.",
+        rewardText: "+1,000 🪙",
+        status: "pending",
+        createdAt: now,
+        claimedAt: null
+      },
+      {
+        id: "gift_injectors_3",
+        kind: "gift",
+        title: "Paquete Oficial · 3 Inyecciones Tácticas",
+        body: "Incluye ×1 Cura de Vida (100%), ×1 Stamina Rápida (barra azul 2 min) y ×1 Bio-Inyección Verde. Equípalas desde Armamento.",
+        rewardText: "×1 de cada inyección",
+        status: data.giftClaimed ? "claimed" : "pending",
+        createdAt: now,
+        claimedAt: data.giftClaimed ? now : null
+      },
+      {
+        id: "mail_beedrhokp_brief",
+        kind: "mail",
+        title: "Directiva Operativa · Campaña Beedrhokp",
+        body: "Escuadrón de 5 sobrevivientes asignado. Completa los 7 capítulos en orden para asegurar el Refugio Final y desbloquear armamento.",
+        rewardText: "Comunicado oficial",
+        status: "pending",
+        createdAt: now,
+        claimedAt: null
       }
+    ];
+
+    let items = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(INBOX_KEY) || "null");
+      if (Array.isArray(raw)) items = raw;
+    } catch (_) {}
+
+    if (!items) {
+      items = defaults;
+    } else {
+      defaults.forEach(defItem => {
+        if (!items.some(it => it.id === defItem.id)) {
+          // Solo insertar si no fue purgado previamente por antiguedad
+          const purged = readPurgedIds();
+          if (!purged.includes(defItem.id)) items.push(defItem);
+        }
+      });
     }
-    mod.classList.remove("hidden");
-    const st = gSt(); if (st) st.modalOpen = true;
-    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+
+    // Sincronizar si las inyecciones ya se habian reclamado antes
+    const injIt = items.find(it => it.id === "gift_injectors_3");
+    if (injIt && data.giftClaimed && injIt.status === "pending") {
+      injIt.status = "claimed";
+      injIt.claimedAt = injIt.claimedAt || now;
+    }
+
+    // Purgar SOLO items reclamados con mas de 30 dias; los pendientes permanecen siempre
+    const purgedIds = readPurgedIds();
+    const cleaned = items.filter(it => {
+      if (it.status === "claimed" && it.claimedAt && (now - it.claimedAt) >= DAYS_30_MS) {
+        if (!purgedIds.includes(it.id)) purgedIds.push(it.id);
+        return false;
+      }
+      return true;
+    });
+    savePurgedIds(purgedIds);
+    saveInbox(cleaned);
+    return cleaned;
   }
 
-  function claimWelcomeGift() {
-    if (data.giftClaimed) return;
-    data.giftClaimed = true;
-    INJECTORS.forEach(inj => { data.stock[inj.id] = (data.stock[inj.id] || 0) + 1; });
-    saveState(data);
-    const mod = document.getElementById("modal-thrax-gift"); if (mod) mod.classList.add("hidden");
-    const st = gSt(); if (st) st.modalOpen = false;
-    playInjectSound("inj_dual");
-    gToast("🎁 +1 de cada inyección agregada. Equípalas en 🎒 antes de ir a batalla.", 3400);
+  function readPurgedIds() {
+    try { const r = JSON.parse(localStorage.getItem(INBOX_KEY + "_purged") || "[]"); return Array.isArray(r) ? r : []; }
+    catch (_) { return []; }
+  }
+  function savePurgedIds(arr) {
+    try { localStorage.setItem(INBOX_KEY + "_purged", JSON.stringify(arr)); } catch (_) {}
+  }
+  function saveInbox(items) {
+    try { localStorage.setItem(INBOX_KEY, JSON.stringify(items)); } catch (_) {}
+  }
+
+  let inboxItems = loadInbox();
+
+  function findTopCoinGiftButton() {
+    const btns = document.querySelectorAll("button");
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      if (b.closest("#modal-thrax-gift") || b.closest("#thrax-inj-ui-root")) continue;
+      const txt = (b.textContent || "").trim();
+      if (/Reclamar\s*\+?\s*1[,.]?000/i.test(txt)) return b;
+    }
+    return null;
+  }
+
+  function markInboxItemClaimed(id, skipNativeGrant) {
+    const item = inboxItems.find(it => it.id === id);
+    if (!item || item.status === "claimed") return false;
+
+    if (id === "gift_injectors_3") {
+      if (!data.giftClaimed) {
+        data.giftClaimed = true;
+        INJECTORS.forEach(inj => { data.stock[inj.id] = (data.stock[inj.id] || 0) + 1; });
+        saveState(data);
+      }
+      playInjectSound("inj_dual");
+      gToast("🎁 Reclamado: ×1 de cada Inyección Táctica (guardado 30 días en Historial).", 3200);
+    } else if (id === "gift_coins_1000") {
+      if (!skipNativeGrant) {
+        const topBtn = findTopCoinGiftButton();
+        if (topBtn && !topBtn.dataset.thraxAutoClicked) {
+          topBtn.dataset.thraxAutoClicked = "1";
+          topBtn.click();
+        } else {
+          try {
+            const b = readBank();
+            b.coins = Math.floor((b.coins || 0) + 1000);
+            localStorage.setItem(BANK_KEY, JSON.stringify(b));
+            if (window.FlakoEconomy && window.FlakoEconomy.refreshUI) window.FlakoEconomy.refreshUI();
+          } catch (_) {}
+        }
+      }
+      const topBtn2 = findTopCoinGiftButton();
+      if (topBtn2) topBtn2.classList.add("thrax-claimed-hide");
+      playInjectSound("inj_stamina");
+      gToast("🪙 +1,000 monedas reclamadas (movido al Historial por 30 días).", 3000);
+    } else {
+      if (E().playClick) E().playClick();
+      gToast("📨 Comunicado archivado en el Historial (30 días).", 2000);
+    }
+
+    item.status = "claimed";
+    item.claimedAt = Date.now();
+    saveInbox(inboxItems);
     renderHotbar();
+    renderInboxModal();
+    syncInboxAndTopCoinGift(true);
+    return true;
+  }
+
+  function syncInboxAndTopCoinGift(inLobby) {
+    const dock = document.getElementById("thrax-lobby-icon-dock");
+    const gBtn = document.getElementById("btn-lobby-gift");
+    const badge = document.getElementById("thrax-gift-badge");
+
+    if (dock) dock.classList.toggle("hidden", !inLobby);
+
+    // Enlazar y controlar la notificacion superior "Reclamar +1,000"
+    const coinItem = inboxItems.find(it => it.id === "gift_coins_1000");
+    const coinClaimed = !coinItem || coinItem.status === "claimed";
+    const topBtn = findTopCoinGiftButton();
+    if (topBtn) {
+      if (coinClaimed) {
+        topBtn.classList.add("thrax-claimed-hide");
+      } else if (!topBtn.dataset.thraxInboxBound) {
+        topBtn.dataset.thraxInboxBound = "1";
+        topBtn.addEventListener("click", () => {
+          setTimeout(() => markInboxItemClaimed("gift_coins_1000", true), 60);
+        });
+      }
+    }
+
+    const pendingCount = inboxItems.filter(it => it.status === "pending").length;
+    if (gBtn) gBtn.classList.toggle("is-gift-ready", pendingCount > 0);
+    if (badge) {
+      badge.textContent = String(pendingCount);
+      badge.classList.toggle("hidden", pendingCount <= 0);
+    }
+  }
+
+  function renderInboxModal() {
+    const body = document.getElementById("thrax-inbox-body");
+    const tPend = document.getElementById("btn-inbox-tab-pend");
+    const tHist = document.getElementById("btn-inbox-tab-hist");
+    const cPend = document.getElementById("inbox-cnt-pend");
+    const cHist = document.getElementById("inbox-cnt-hist");
+    if (!body) return;
+
+    inboxItems = loadInbox();
+    const pendList = inboxItems.filter(it => it.status === "pending");
+    const histList = inboxItems.filter(it => it.status === "claimed").sort((a, b) => (b.claimedAt || 0) - (a.claimedAt || 0));
+
+    if (cPend) cPend.textContent = String(pendList.length);
+    if (cHist) cHist.textContent = String(histList.length);
+    if (tPend) tPend.classList.toggle("is-active", activeInboxTab === "pending");
+    if (tHist) tHist.classList.toggle("is-active", activeInboxTab === "history");
+
+    const list = activeInboxTab === "pending" ? pendList : histList;
+    body.innerHTML = "";
+
+    if (!list.length) {
+      body.innerHTML = `<div class="py-8 text-center text-xs font-mono text-slate-400 border border-dashed border-slate-800">${activeInboxTab === "pending" ? "NO TIENES REGALOS NI CORREOS PENDIENTES." : "EL HISTORIAL DE LOS ÚLTIMOS 30 DÍAS ESTÁ VACÍO."}</div>`;
+      return;
+    }
+
+    const now = Date.now();
+    list.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "thrax-mail-row" + (it.status === "claimed" ? " is-history" : "");
+
+      let extraVisual = "";
+      if (it.id === "gift_injectors_3") {
+        extraVisual = `<div class="grid grid-cols-3 gap-2 pt-1">${INJECTORS.map(inj => `
+          <div class="p-1.5 bg-slate-950/80 border border-slate-800 flex flex-col items-center gap-1">
+            <img src="${drawInjectorPixelArt(inj.id)}" class="thrax-px-img w-20 h-9" alt="${inj.name}" />
+            <span class="text-[9.5px] font-mono font-bold" style="color:${inj.css}">${inj.short} ×1</span>
+          </div>`).join("")}</div>`;
+      }
+
+      let footerRight = "";
+      if (it.status === "pending") {
+        const labelBtn = it.kind === "mail" ? "MARCAR LEÍDO" : "RECLAMAR PREMIO";
+        footerRight = `<button type="button" data-claim-id="${it.id}" class="px-3.5 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-[11px] font-mono font-black cursor-pointer">${labelBtn}</button>`;
+      } else {
+        const leftMs = Math.max(0, DAYS_30_MS - (now - (it.claimedAt || now)));
+        const leftDays = Math.max(1, Math.ceil(leftMs / (24 * 60 * 60 * 1000)));
+        const dtStr = new Date(it.claimedAt || now).toLocaleDateString();
+        footerRight = `<span class="text-[10px] font-mono text-slate-400">✓ Reclamado ${dtStr} · Expira en <b class="text-sky-300">${leftDays}d</b></span>`;
+      }
+
+      row.innerHTML = `
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <div class="text-[9.5px] font-mono font-black tracking-widest ${it.kind === "mail" ? "text-sky-400" : "text-amber-400"}">${it.kind === "mail" ? "CORREO DEL SISTEMA" : "OBSEQUIO / RECOMPENSA"}</div>
+            <div class="text-sm font-black text-white mt-0.5">${it.title}</div>
+          </div>
+          <span class="px-2 py-0.5 text-[10px] font-mono font-black bg-slate-900 border border-slate-700 text-amber-300">${it.rewardText}</span>
+        </div>
+        <div class="text-[11.5px] text-slate-300 leading-relaxed">${it.body}</div>
+        ${extraVisual}
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+          <span class="text-[10px] font-mono text-slate-500">${it.status === "pending" ? "Permanece hasta reclamar" : "Guardado en historial (30 días)"}</span>
+          ${footerRight}
+        </div>`;
+
+      const cBtn = row.querySelector("[data-claim-id]");
+      if (cBtn) {
+        cBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          markInboxItemClaimed(it.id, false);
+        });
+      }
+      body.appendChild(row);
+    });
+  }
+
+  function openGiftModal() {
+    renderInboxModal();
+    const mod = document.getElementById("modal-thrax-gift");
+    if (mod) mod.classList.remove("hidden");
+    const st = gSt(); if (st) st.modalOpen = true;
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
   }
 
   function buyInjectorUnit(id) {
@@ -1064,6 +1315,11 @@
 
   window.ThraxInjectors = {
     getEquippedLoadoutConfigs,
+    drawWeaponPixelArt,
+    drawInjectorPixelArt,
+    getStock: () => Object.assign({}, data.stock),
+    getEquippedInjectors: () => (data.equippedInjectors || []).slice(),
+    openInboxModal: openGiftModal,
     ensureDefaultWeaponsInMatch,
     openArmamentoModal,
     makePhysicalPricePlaque,
@@ -1134,7 +1390,10 @@
       document.getElementById("modal-thrax-gift").classList.add("hidden");
       const st = gSt(); if (st) st.modalOpen = false;
     });
-    document.getElementById("btn-gift-claim").addEventListener("click", claimWelcomeGift);
+    const tPendBtn = document.getElementById("btn-inbox-tab-pend");
+    const tHistBtn = document.getElementById("btn-inbox-tab-hist");
+    if (tPendBtn) tPendBtn.addEventListener("click", (e) => { e.stopPropagation(); activeInboxTab = "pending"; renderInboxModal(); });
+    if (tHistBtn) tHistBtn.addEventListener("click", (e) => { e.stopPropagation(); activeInboxTab = "history"; renderInboxModal(); });
     document.getElementById("btn-inj-use-self").addEventListener("click", (e) => { e.stopPropagation(); applyInjectorEffect("self"); });
     document.getElementById("btn-inj-use-ally").addEventListener("click", (e) => { e.stopPropagation(); applyInjectorEffect("ally"); });
     document.getElementById("btn-inj-putaway").addEventListener("click", (e) => { e.stopPropagation(); runtime.heldInjectorId = null; syncHandHUD(); });
@@ -1165,12 +1424,7 @@
     setInterval(() => {
       const st = gSt();
       const inLobby = !!(st && st.mode === "LOBBY");
-      const dock = document.getElementById("thrax-lobby-icon-dock");
-      const gBtn = document.getElementById("btn-lobby-gift");
-      const gDot = document.getElementById("thrax-gift-dot");
-      if (dock) dock.classList.toggle("hidden", !inLobby);
-      if (gBtn) gBtn.classList.toggle("is-gift-ready", !data.giftClaimed);
-      if (gDot) gDot.classList.toggle("hidden", data.giftClaimed);
+      syncInboxAndTopCoinGift(inLobby);
       if (!inLobby) {
         const armMod = document.getElementById("modal-thrax-armamento");
         if (armMod && !armMod.classList.contains("hidden")) armMod.classList.add("hidden");
