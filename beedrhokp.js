@@ -890,26 +890,109 @@
 
   function addVehicleProp(wg, kind, y, x, z) {
     const g = new THREE.Group(); g.position.set(x, y, z);
+
+    // Sombra de contacto suave debajo del vehiculo
+    const shCanvas = document.createElement("canvas"); shCanvas.width = 64; shCanvas.height = 64;
+    const sx = shCanvas.getContext("2d");
+    const sg = sx.createRadialGradient(32, 32, 8, 32, 32, 30);
+    sg.addColorStop(0, "rgba(0,0,0,0.68)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+    sx.fillStyle = sg; sx.fillRect(0, 0, 64, 64);
+    const shMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false });
+    const shPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 7.2), shMat);
+    shPlane.rotation.x = -Math.PI / 2; shPlane.position.y = 0.03;
+    g.add(shPlane);
+
     if (kind === "truck") {
-      const bodyM = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.42, metalness: 0.55 });
-      const darkM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 2.6), bodyM); cab.position.set(0, 1.35, -1.0);
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.9, 2.8), bodyM); bed.position.set(0, 1.05, 1.7);
-      const headL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); headL.position.set(-0.85, 1.0, -2.32);
-      const headR = headL.clone(); headR.position.x = 0.85;
-      [[-1.3, -1.5], [1.3, -1.5], [-1.3, 1.8], [1.3, 1.8]].forEach(([wx, wz]) => {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.36, 10), darkM);
-        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.5, wz); g.add(w);
+      const paintM  = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.32, metalness: 0.62 });
+      const trimM   = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.68, metalness: 0.45 });
+      const chromeM = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.22, metalness: 0.92 });
+      const glassM  = new THREE.MeshStandardMaterial({ color: 0x0b172a, roughness: 0.10, metalness: 0.85, transparent: true, opacity: 0.86 });
+      const tireM   = new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.90 });
+      const bedM    = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.85 });
+
+      // Chasis y guardabarros bajos
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.46, 5.55), trimM); chassis.position.set(0, 0.62, 0.15);
+      // Capo delantero esculpido + parrilla + parachoques de acero
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.62, 1.85), paintM); hood.position.set(0, 1.06, -1.68);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.42, 0.10), trimM); grille.position.set(0, 1.00, -2.61);
+      for (let gi = -2; gi <= 2; gi++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.04, 0.12), chromeM);
+        bar.position.set(0, 0.88 + (gi + 2) * 0.065, -2.62); g.add(bar);
+      }
+      const bumpF = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.28, 0.30), trimM); bumpF.position.set(0, 0.56, -2.68);
+      const bumpR = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.28, 0.26), trimM); bumpR.position.set(0, 0.58,  2.98);
+      const bullbar = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.36, 0.10), chromeM); bullbar.position.set(0, 0.86, -2.76);
+
+      // Cabina con pilares, techo y ventanillas polarizadas
+      const cabLow = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.72, 2.05), paintM); cabLow.position.set(0, 1.12, -0.05);
+      const cabTop = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.74, 1.80), glassM); cabTop.position.set(0, 1.82, 0.02);
+      const roof   = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.12, 1.88), paintM); roof.position.set(0, 2.21, 0.02);
+      // Parabrisas inclinado y espejos retrovisores
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.78, 0.08), glassM);
+      wind.position.set(0, 1.80, -0.94); wind.rotation.x = -0.34;
+      [-1.32, 1.32].forEach(mx => {
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.14), trimM); mir.position.set(mx, 1.56, -0.78); g.add(mir);
       });
-      g.add(cab, bed, headL, headR);
+
+      // Caja trasera hueca con barandas, porton y barra antivuelco con reflectores
+      const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.16, 2.05), bedM); bedFloor.position.set(0, 0.90, 1.92);
+      const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 2.08), paintM); wallL.position.set(-1.12, 1.16, 1.92);
+      const wallR = wallL.clone(); wallR.position.x = 1.12;
+      const tailG = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.68, 0.16), paintM); tailG.position.set(0, 1.16, 2.90);
+      const rollH = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.15, 8), trimM); rollH.rotation.z = Math.PI / 2; rollH.position.set(0, 2.26, 1.06);
+      [-1.04, 1.04].forEach(rx => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.82, 8), trimM); post.position.set(rx, 1.88, 1.06); g.add(post);
+      });
+      [-0.55, 0, 0.55].forEach(lx => {
+        const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        spot.rotation.x = Math.PI / 2; spot.position.set(lx, 2.34, 0.98); g.add(spot);
+      });
+
+      // Faros delanteros LED + luces traseras rojas + punto de luz suave
+      [-0.92, 0.92].forEach(fx => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.09), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+        hl.position.set(fx, 1.06, -2.62);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.09), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        tl.position.set(fx * 1.08, 1.12, 2.98);
+        g.add(hl, tl);
+      });
+      const headBeam = new THREE.PointLight(0xfef3c7, 1.1, 11); headBeam.position.set(0, 1.1, -3.4);
+
+      // 4 Ruedas con neumaticos anchos, rines metalicos y guardabarros
+      [[-1.26, -1.62], [1.26, -1.62], [-1.26, 1.82], [1.26, 1.82]].forEach(([wx, wz]) => {
+        const wg0 = new THREE.Group(); wg0.position.set(wx, 0.48, wz);
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.36, 16), tireM); tire.rotation.z = Math.PI / 2;
+        const rim  = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.38, 12), chromeM); rim.rotation.z = Math.PI / 2;
+        const hub  = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.40, 8), trimM); hub.rotation.z = Math.PI / 2;
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 1.16), trimM); arch.position.set(wx > 0 ? -0.05 : 0.05, 0.56, 0);
+        wg0.add(tire, rim, hub, arch);
+        g.add(wg0);
+      });
+
+      g.add(chassis, hood, grille, bumpF, bumpR, bullbar, cabLow, cabTop, roof, wind, bedFloor, wallL, wallR, tailG, rollH, headBeam);
     } else if (kind === "boat") {
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 6.0), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 })); hull.position.y = 0.55;
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.2, 6.1), new THREE.MeshStandardMaterial({ color: 0x0284c7 })); trim.position.y = 1.0;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 2.0), new THREE.MeshStandardMaterial({ color: 0x334155 })); cabin.position.set(0, 1.4, -0.6);
-      g.add(hull, trim, cabin);
+      const hullM = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.3 });
+      const navyM = new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.42, metalness: 0.4 });
+      const darkM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.65 });
+      const glassM = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, roughness: 0.12, metalness: 0.8 });
+
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.85, 5.2), hullM); hull.position.set(0, 0.52, 0.3);
+      const bow  = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.2, 4), hullM); bow.rotation.set(-Math.PI / 2, Math.PI / 4, 0); bow.scale.set(1.0, 1.0, 0.45); bow.position.set(0, 0.54, -3.1);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.20, 5.4), navyM); trim.position.set(0, 0.94, 0.25);
+      const cab  = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.88, 1.95), navyM); cab.position.set(0, 1.42, -0.55);
+      const win  = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.52, 0.12), glassM); win.position.set(0, 1.68, -1.52); win.rotation.x = -0.35;
+      const motor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.92, 0.62), darkM); motor.position.set(0, 0.92, 3.10);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); lamp.position.set(0, 1.98, -1.35);
+      g.add(hull, bow, trim, cab, win, motor, lamp);
     }
-    const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.1, 24), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+
+    // Aro tactico sutil de extraccion en el suelo
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(3.25, 3.42, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.58, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+    g.add(ring);
     wg.add(g);
     return g;
   }
@@ -930,38 +1013,52 @@
 
   function getDecalTexture(kind) {
     if (FX.texCache["dec_" + kind]) return FX.texCache["dec_" + kind];
-    const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    const c = document.createElement("canvas"); c.width = 128; c.height = 128;
     const x = c.getContext("2d");
-    x.clearRect(0, 0, 64, 64);
+    x.clearRect(0, 0, 128, 128);
     if (kind === "scorch") {
-      const g = x.createRadialGradient(32, 32, 4, 32, 32, 30);
-      g.addColorStop(0, "rgba(8, 8, 10, 0.92)");
-      g.addColorStop(0.55, "rgba(24, 20, 18, 0.65)");
+      const g = x.createRadialGradient(64, 64, 8, 64, 64, 58);
+      g.addColorStop(0, "rgba(6, 6, 8, 0.92)");
+      g.addColorStop(0.52, "rgba(22, 18, 16, 0.62)");
       g.addColorStop(1, "rgba(0, 0, 0, 0)");
-      x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-      x.strokeStyle = "rgba(12, 12, 14, 0.55)"; x.lineWidth = 2;
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + 0.2;
-        x.beginPath(); x.moveTo(32, 32); x.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); x.stroke();
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = "rgba(10, 10, 12, 0.48)"; x.lineWidth = 3;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + 0.15;
+        x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(a) * (40 + (i % 3) * 8), 64 + Math.sin(a) * (40 + (i % 3) * 8)); x.stroke();
       }
     } else {
-      const mainCol = kind === "ichor" ? "rgba(77, 124, 15, 0.86)" : "rgba(136, 19, 25, 0.88)";
-      const coreCol = kind === "ichor" ? "rgba(38, 66, 12, 0.94)" : "rgba(76, 8, 12, 0.95)";
-      const dropCol = kind === "ichor" ? "rgba(132, 204, 22, 0.72)" : "rgba(185, 28, 28, 0.75)";
-      x.fillStyle = mainCol;
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2;
-        const r = 8 + (i % 3) * 4;
-        x.beginPath(); x.arc(32 + Math.cos(a) * 7, 32 + Math.sin(a) * 7, r, 0, Math.PI * 2); x.fill();
+      const isIchor = (kind === "ichor");
+      // Base organica irregular oscura (carmesi seco o bio-oliva oscuro)
+      const g = x.createRadialGradient(64, 64, 4, 64, 64, 46);
+      g.addColorStop(0, isIchor ? "rgba(32, 54, 14, 0.88)" : "rgba(64, 8, 12, 0.88)");
+      g.addColorStop(0.55, isIchor ? "rgba(54, 83, 20, 0.68)" : "rgba(104, 15, 20, 0.66)");
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      x.fillStyle = g;
+      x.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const r = 24 + Math.sin(i * 3.1) * 11 + Math.cos(i * 5.7) * 7;
+        const px = 64 + Math.cos(a) * r, py = 64 + Math.sin(a) * r;
+        if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
       }
-      x.fillStyle = coreCol;
-      x.beginPath(); x.arc(32, 32, 11, 0, Math.PI * 2); x.fill();
-      x.fillStyle = dropCol;
-      for (let i = 0; i < 14; i++) {
-        const a = i * 2.399;
-        const dist = 15 + (i % 4) * 3.5;
-        x.beginPath(); x.arc(32 + Math.cos(a) * dist, 32 + Math.sin(a) * dist, 1.8 + (i % 3), 0, Math.PI * 2); x.fill();
+      x.closePath(); x.fill();
+
+      // Salpicaduras finas asimetricas (sin lunares gordos)
+      x.fillStyle = isIchor ? "rgba(63, 98, 18, 0.72)" : "rgba(92, 12, 16, 0.76)";
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.3999 + 0.4;
+        const d = 22 + (i % 6) * 6.8;
+        const rx = 1.6 + (i % 3) * 1.4, ry = 1.1 + (i % 2) * 0.9;
+        x.save();
+        x.translate(64 + Math.cos(a) * d, 64 + Math.sin(a) * d);
+        x.rotate(a);
+        x.beginPath(); x.ellipse(0, 0, rx * 1.6, ry, 0, 0, Math.PI * 2); x.fill();
+        x.restore();
       }
+      // Sutil brillo humedo central
+      x.fillStyle = isIchor ? "rgba(132, 204, 22, 0.16)" : "rgba(185, 28, 28, 0.16)";
+      x.beginPath(); x.ellipse(60, 58, 10, 6, -0.4, 0, Math.PI * 2); x.fill();
     }
     const t = new THREE.CanvasTexture(c);
     FX.texCache["dec_" + kind] = t;
@@ -1404,11 +1501,13 @@
         const earR = earL.clone(); earR.position.x = 0.18;
         headGrp.add(cap, brim, earL, earR);
       } else {
-        // Cabello esculpido en capas (Ruby con coleta trasera, Akane con gafas tacticas)
-        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.194, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairM); crown.position.set(0, 0.09, -0.01);
-        const backH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.13), hairM); backH.position.set(0, -0.02, -0.14);
-        const bang  = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.065, 0.08), hairM); bang.position.set(0, 0.12, 0.15);
-        headGrp.add(crown, backH, bang);
+        // Cabello esculpido con cobertura total del craneo (cero parches calvos desde arriba)
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.200, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairM); crown.position.set(0, 0.118, -0.008);
+        const backH = new THREE.Mesh(new THREE.SphereGeometry(0.195, 14, 10), hairM); backH.scale.set(0.98, 1.10, 0.68); backH.position.set(0, 0.01, -0.095);
+        const sideL = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.22, 8), hairM); sideL.position.set(-0.165, 0.01, 0.03);
+        const sideR = sideL.clone(); sideR.position.x = 0.165;
+        const bang  = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.065, 0.085), hairM); bang.position.set(0, 0.135, 0.145);
+        headGrp.add(crown, backH, sideL, sideR, bang);
         if (sty === "ruby") {
           const pony = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 0.24, 8), hairM);
           pony.position.set(0, -0.04, -0.23); pony.rotation.x = 0.45; headGrp.add(pony);
@@ -1791,7 +1890,22 @@
       }
     };
 
-    if (kind === "school_wall") {
+    if (kind === "super_wall") {
+      x.fillStyle = "#e2e8f0"; x.fillRect(0, 0, 64, 34);
+      x.fillStyle = "#dc2626"; x.fillRect(0, 32, 64, 4);
+      x.fillStyle = "#0284c7"; x.fillRect(0, 36, 64, 2);
+      x.fillStyle = "#94a3b8"; x.fillRect(0, 38, 64, 26);
+      x.fillStyle = "rgba(15,23,42,0.18)";
+      for (let gx = 0; gx < 64; gx += 16) x.fillRect(gx, 38, 1, 26);
+      for (let y = 38; y < 64; y += 8) x.fillRect(0, y, 64, 1);
+      addNoise(50, 0.06);
+    } else if (kind === "freezer_wall") {
+      x.fillStyle = "#1e293b"; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = "#334155";
+      for (let gx = 0; gx < 64; gx += 16) x.fillRect(gx + 1, 2, 14, 60);
+      x.fillStyle = "#0ea5e9"; x.fillRect(0, 28, 64, 3);
+      addNoise(45, 0.08);
+    } else if (kind === "school_wall") {
       x.fillStyle = "#cbd5e1"; x.fillRect(0, 0, 64, 34);
       x.fillStyle = "#1e293b"; x.fillRect(0, 33, 64, 3);
       x.fillStyle = "#264653"; x.fillRect(0, 36, 64, 28);
@@ -1973,18 +2087,132 @@
 
   function addShelfUnit(wg, y, x, z, lenZ) {
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const steel = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.45 });
-    const cols = [0xef4444, 0x38bdf8, 0xfacc15, 0x22c55e, 0xf97316];
+    const frameM = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.40 });
+    const trayM  = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.55 });
+    const stripM = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const back   = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.35, lenZ), frameM); back.position.y = 1.175;
+    const base   = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.20, lenZ), frameM); base.position.y = 0.10;
+    const capTop = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.14, lenZ + 0.06), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 })); capTop.position.y = 2.38;
+    g.add(back, base, capTop);
+
+    // Postes verticales metalicos
+    [-lenZ * 0.48, 0, lenZ * 0.48].forEach(pz => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.36, 0.12), frameM); post.position.set(0, 1.18, pz); g.add(post);
+    });
+
+    const pCols = [0xdc2626, 0x0284c7, 0x16a34a, 0xd97706, 0x7c3aed, 0xca8a04, 0x0f766e];
     for (let lv = 0; lv < 3; lv++) {
-      const sh = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, lenZ), steel); sh.position.y = 0.5 + lv * 0.75; g.add(sh);
-      for (let b = 0; b < 5; b++) {
-        const bx = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.95), new THREE.MeshStandardMaterial({ color: cols[(lv * 2 + b) % cols.length], roughness: 0.65 }));
-        bx.position.set((b % 2 === 0 ? -0.1 : 0.1), 0.76 + lv * 0.75, -lenZ * 0.4 + b * (lenZ * 0.2));
-        g.add(bx);
+      const sy = 0.52 + lv * 0.62;
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.06, lenZ), trayM); tray.position.y = sy; g.add(tray);
+      // Tira de precios en ambos bordes
+      [-0.68, 0.68].forEach(ex => {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.055, lenZ), stripM); st.position.set(ex, sy, 0); g.add(st);
+      });
+      // Productos variados en ambos lados (cajas, botellas y latas pequenas en vez de cubos gigantes)
+      const countZ = Math.max(4, Math.floor(lenZ / 0.85));
+      for (let b = 0; b < countZ; b++) {
+        const pz = -lenZ * 0.43 + (b / Math.max(1, countZ - 1)) * (lenZ * 0.86);
+        [-0.36, 0.36].forEach((sideX, sIdx) => {
+          const seed = lv * 13 + b * 7 + sIdx * 3;
+          if (seed % 5 === 0) return; // Huecos realistas de saqueo
+          const col = pCols[seed % pCols.length];
+          const pMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.52, metalness: (seed % 3 === 0) ? 0.45 : 0.10 });
+          if (seed % 3 === 0) {
+            // Botella / garrafa
+            const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.36, 8), pMat);
+            bot.position.set(sideX, sy + 0.21, pz); g.add(bot);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 6), trayM);
+            cap.position.set(sideX, sy + 0.42, pz); g.add(cap);
+          } else {
+            // Caja de producto con banda de etiqueta blanca
+            const bw = 0.36, bh = 0.32 + (seed % 2) * 0.09, bd0 = 0.46;
+            const bx = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd0), pMat);
+            bx.position.set(sideX, sy + 0.03 + bh * 0.5, pz);
+            const lbl = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.015, bh * 0.32, bd0 * 0.72), trayM);
+            lbl.position.set(sideX, sy + 0.03 + bh * 0.55, pz);
+            g.add(bx, lbl);
+          }
+        });
       }
     }
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.25, lenZ), steel); back.position.y = 1.12; g.add(back);
-    wg.add(g); addCol(y, x, z, 1.4, lenZ);
+    wg.add(g); addCol(y, x, z, 1.44, lenZ);
+  }
+
+  function addShoppingCart(wg, y, x, z, rotY) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0;
+    const wireM = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.28, wireframe: false });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+    const redM  = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+    const base  = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 1.15), wireM); base.position.y = 0.24;
+    const bask  = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.44, 0.96), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.3, transparent: true, opacity: 0.55 }));
+    bask.position.set(0, 0.66, -0.05);
+    const rim   = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.05, 1.00), wireM); rim.position.set(0, 0.88, -0.05);
+    const hdl   = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.78, 8), redM); hdl.rotation.z = Math.PI / 2; hdl.position.set(0, 0.96, 0.52);
+    [[-0.32, -0.45], [0.32, -0.45], [-0.32, 0.45], [0.32, 0.45]].forEach(([wx, wz]) => {
+      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8), darkM); wh.rotation.z = Math.PI / 2; wh.position.set(wx, 0.09, wz); g.add(wh);
+    });
+    g.add(base, bask, rim, hdl); wg.add(g);
+    addCol(y, x, z, 0.9, 1.25);
+  }
+
+  function addGasPump(wg, y, x, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const concM = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 });
+    const redM  = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38, metalness: 0.35 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.48, metalness: 0.75 });
+    const steelM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.32, metalness: 0.80 });
+
+    // Isleta de concreto con borde amarillo
+    const isl = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.22, 2.2), concM); isl.position.y = 0.11;
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.08, 2.24), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); curb.position.y = 0.04;
+    // Cuerpo del surtidor
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.92, 0.72), redM); body.position.y = 1.18;
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.24, 0.82), darkM); topCap.position.y = 2.22;
+    const midPanel = new THREE.Mesh(new THREE.BoxGeometry(1.09, 0.68, 0.60), steelM); midPanel.position.y = 1.56;
+    // Pantalla digital luminosa
+    const scrC = document.createElement("canvas"); scrC.width = 128; scrC.height = 64;
+    const sx = scrC.getContext("2d");
+    sx.fillStyle = "#06151f"; sx.fillRect(0, 0, 128, 64);
+    sx.fillStyle = "#38bdf8"; sx.font = "900 18px monospace"; sx.fillText("95 OCT", 10, 24);
+    sx.fillStyle = "#4ade80"; sx.font = "900 22px monospace"; sx.fillText("$ 00.00", 10, 52);
+    const scrM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scrC) });
+    [-0.555, 0.555].forEach(ox => {
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.28), scrM);
+      scr.rotation.y = ox > 0 ? Math.PI / 2 : -Math.PI / 2; scr.position.set(ox, 1.62, 0); g.add(scr);
+    });
+    // Manguera y pistola lateral
+    const hose = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.032, 6, 12, Math.PI * 1.15), darkM);
+    hose.rotation.y = Math.PI / 2; hose.position.set(0, 1.24, 0.42);
+    const nozz = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.16), steelM); nozz.position.set(0, 1.46, 0.42);
+    g.add(isl, curb, body, topCap, midPanel, hose, nozz);
+    wg.add(g); addCol(y, x, z, 1.8, 2.0);
+  }
+
+  function addSignBanner(wg, text, bgCss, txtCss, w, h, x, y, z, rotY) {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 112;
+    const cx = c.getContext("2d");
+    cx.fillStyle = bgCss || "#0f172a"; cx.fillRect(0, 0, 512, 112);
+    cx.strokeStyle = txtCss || "#facc15"; cx.lineWidth = 6; cx.strokeRect(4, 4, 504, 104);
+    cx.fillStyle = txtCss || "#ffffff"; cx.font = "900 48px sans-serif"; cx.textAlign = "center";
+    cx.fillText(text, 256, 72);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+    m.position.set(x, y, z); m.rotation.y = rotY || 0;
+    wg.add(m);
+  }
+
+  function makeGasCansCluster(y, x, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const redM = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42, metalness: 0.25 });
+    const yelM = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+    [[-0.35, -0.15, 0.2], [0.35, 0.12, -0.35], [0, -0.35, 0.8]].forEach(([ox, oz, ry]) => {
+      const can = new THREE.Group(); can.position.set(ox, 0, oz); can.rotation.y = ry;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), redM); b.position.y = 0.28;
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.08), redM); h.position.set(-0.04, 0.60, 0);
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.18, 6), yelM); sp.position.set(0.14, 0.62, 0); sp.rotation.z = -0.35;
+      can.add(b, h, sp); g.add(can);
+    });
+    const glow = new THREE.PointLight(0xf97316, 1.4, 7); glow.position.y = 1.1; g.add(glow);
+    return g;
   }
 
   function addHospitalBed(wg, y, x, z, rotY) {
@@ -2202,32 +2430,88 @@
   // ---- CAPÍTULO 2: GASOLINERA Y SUPERMERCADO ----
   function buildChapter2(wg) {
     M.halfX = 24; M.halfZ = 17; M.floors = [0];
-    setupLightsAndEnv(wg, 0x162033, 0.010, 1.25, 1.05);
-    addSlabWithHole(wg, 0, new THREE.MeshStandardMaterial({ map: getEnvTex("super_floor", 18, 14), roughness: 0.68 }), null);
-    addPerimeterWalls(wg, 0, 5.8, new THREE.MeshStandardMaterial({ map: getEnvTex("school_wall", 10, 1), roughness: 0.78 }));
-    addCeilingFixtures(wg, 0, 5.8, 4, 2, 0xe0f2fe);
-    addEmergencyBeacon(wg, 14.5, 4.0, -9.5, 0x38bdf8);
+    setupLightsAndEnv(wg, 0x0f172a, 0.011, 0.92, 0.82);
 
+    // Dos superficies diferenciadas: Asfalto oscuro en la gasolinera (x < -8.5) y Linoleo en el Supermercado (x >= -8.5)
+    const extFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(15.6, 0.36, M.halfZ * 2),
+      new THREE.MeshStandardMaterial({ map: getEnvTex("asphalt", 8, 12), roughness: 0.92 })
+    );
+    extFloor.position.set(-16.2, -0.18, 0);
+    const intFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(32.6, 0.36, M.halfZ * 2),
+      new THREE.MeshStandardMaterial({ map: getEnvTex("super_floor", 14, 14), roughness: 0.62 })
+    );
+    intFloor.position.set(7.7, -0.18, 0);
+    wg.add(extFloor, intFloor);
+
+    // Muros perimetrales con textura de supermercado + techo interior
+    addPerimeterWalls(wg, 0, 5.8, new THREE.MeshStandardMaterial({ map: getEnvTex("super_wall", 12, 1), roughness: 0.72 }));
+    const roofInt = new THREE.Mesh(
+      new THREE.BoxGeometry(32.5, 0.25, M.halfZ * 2),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+    );
+    roofInt.position.set(7.75, 5.85, 0);
+    wg.add(roofInt);
+
+    // Marquesina / techo de la Gasolinera exterior + 4 pilares + luces calidas + rotulo
+    const steelM = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.38 });
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.55, 20.5), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+    canopy.position.set(-15.5, 4.95, 0);
+    const canopyTrim = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.22, 20.7), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    canopyTrim.position.set(-15.5, 4.72, 0);
+    wg.add(canopy, canopyTrim);
+    [[-19.5, -9.2], [-11.5, -9.2], [-19.5, 9.2], [-11.5, 9.2]].forEach(([px, pz]) => {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.45, 4.8, 0.45), steelM);
+      pil.position.set(px, 2.4, pz); wg.add(pil); addCol(0, px, pz, 0.55, 0.55);
+    });
+    const gasGlow = new THREE.PointLight(0xfde68a, 1.35, 22); gasGlow.position.set(-15.5, 4.2, 0); wg.add(gasGlow);
+    addSignBanner(wg, "THRAX FUEL · 24H", "#7f1d1d", "#fef08a", 6.8, 1.0, -10.55, 4.95, 0, Math.PI / 2);
+
+    // Camioneta 4x4 sin gasolina + surtidores detallados + mesa de suministros
     addVehicleProp(wg, "truck", 0, -17.5, 0);
-    [-7.5, 7.5].forEach(pz => {
-      addBoxProp(wg, 0, -14.0, pz, 1.3, 2.2, 1.2, 0xdc2626, true);
-      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.7), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-      scr.position.set(-13.3, 1.55, pz); wg.add(scr);
-    });
-    addArsenalStation(wg, 0, -10.5, -12.5, "Suministros de Gasolinera [E]");
+    addGasPump(wg, 0, -13.6, -6.8);
+    addGasPump(wg, 0, -13.6,  6.8);
+    addArsenalStation(wg, 0, -16.2, -13.6, "Suministros de Gasolinera [E]");
 
-    addBoxProp(wg, 0, -8.5, -10.5, 0.6, 5.2, 11.0, 0x334155, true);
-    addBoxProp(wg, 0, -8.5,  10.5, 0.6, 5.2, 11.0, 0x334155, true);
+    // Fachada acristalada del Supermercado (x = -8.5) con entrada central amplia y cartel
+    const wallSuperM = new THREE.MeshStandardMaterial({ map: getEnvTex("super_wall", 4, 1), roughness: 0.72 });
+    const winGlassM  = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.26, roughness: 0.1, metalness: 0.6 });
+    [-10.8, 10.8].forEach(wz => {
+      const lowW = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 11.4), wallSuperM); lowW.position.set(-8.5, 0.725, wz);
+      const topW = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.40, 11.4), wallSuperM); topW.position.set(-8.5, 5.10, wz);
+      const gls  = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.00, 10.6), winGlassM);  gls.position.set(-8.5, 2.95, wz);
+      const mull = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.00, 0.22), steelM);     mull.position.set(-8.5, 2.95, wz);
+      wg.add(lowW, topW, gls, mull);
+      addCol(0, -8.5, wz, 0.65, 11.4);
+    });
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.60, 1.55, 10.4), wallSuperM); lintel.position.set(-8.5, 5.02, 0); wg.add(lintel);
+    addSignBanner(wg, "SUPERMERCADO BEEDRHOKP", "#0c4a6e", "#38bdf8", 7.8, 1.05, -8.85, 5.0, 0, -Math.PI / 2);
+
+    // Iluminacion fluorescente interior + pasillos con gondolas detalladas y carritos reales
+    addCeilingFixtures(wg, 0, 5.8, 3, 1, 0xf8fafc);
+    const aisleLight = new THREE.PointLight(0xe0f2fe, 0.95, 26); aisleLight.position.set(2.5, 4.9, 0); wg.add(aisleLight);
     [-3.5, 2.5, 8.5].forEach((sx, i) => {
-      addShelfUnit(wg, 0, sx, -6.5, 7.2);
-      addShelfUnit(wg, 0, sx,  6.5, 7.2);
-      addBoxProp(wg, 0, sx + 2.2, i % 2 === 0 ? 0.5 : -1.5, 1.0, 0.85, 1.5, 0x94a3b8, true);
+      addShelfUnit(wg, 0, sx, -6.8, 7.2);
+      addShelfUnit(wg, 0, sx,  6.8, 7.2);
+      addShoppingCart(wg, 0, sx + 2.4, i % 2 === 0 ? 0.9 : -1.4, i * 0.8 + 0.4);
     });
-    addBoxProp(wg, 0, 15.0, -9.5, 0.6, 5.2, 12.0, 0x0284c7, true);
-    addBoxProp(wg, 0, 15.0,  9.5, 0.6, 5.2, 12.0, 0x0284c7, true);
 
-    const cans = addBoxProp(wg, 0, 20.5, 0, 1.4, 0.9, 1.4, 0xdc2626, false);
-    cans.visible = false; M.flags.gasCansMesh = cans;
+    // Camara frigorifica al fondo (x = 15.0) con textura metalica fria, cristales y luz azul helada
+    const frzWallM = new THREE.MeshStandardMaterial({ map: getEnvTex("freezer_wall", 4, 1), roughness: 0.48, metalness: 0.55 });
+    [-10.2, 10.2].forEach(fz => {
+      const fw = new THREE.Mesh(new THREE.BoxGeometry(0.55, 5.6, 12.6), frzWallM); fw.position.set(15.0, 2.8, fz);
+      wg.add(fw); addCol(0, 15.0, fz, 0.65, 12.6);
+    });
+    const frzLint = new THREE.Mesh(new THREE.BoxGeometry(0.60, 1.5, 8.2), frzWallM); frzLint.position.set(15.0, 5.05, 0); wg.add(frzLint);
+    addSignBanner(wg, "CÁMARA FRIGORÍFICA", "#082f49", "#7dd3fc", 6.2, 0.92, 14.62, 4.95, 0, -Math.PI / 2);
+    const coldLight = new THREE.PointLight(0x38bdf8, 1.55, 16); coldLight.position.set(19.5, 4.2, 0); wg.add(coldLight);
+    addEmergencyBeacon(wg, 14.6, 4.0, -4.6, 0x38bdf8);
+
+    // Bidones de gasolina 3D esculpidos (activos tras derrotar al Gigante Frigorifico)
+    const cans = makeGasCansCluster(0, 20.5, 0);
+    cans.visible = false; wg.add(cans); M.flags.gasCansMesh = cans;
+
     M.interactables.push({
       id: "ch2_gas", y: 0, x: 20.5, z: 0, rad: 3.6, prompt: "Recoger Bidones de Gasolina [E]", active: false,
       fn: () => {
