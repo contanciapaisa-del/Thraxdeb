@@ -725,6 +725,11 @@
           </svg>
           <span id="thrax-gift-badge" class="thrax-sym-badge hidden">0</span>
         </button>
+        <button id="btn-lobby-beastkill" type="button" class="thrax-sym-btn" style="border-right-color:#ef4444;" title="Modo BEASTKILL (Emparejamiento)">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round">
+            <path d="M5 4l3 15M12 3l1 17M19 5l-3 14"/>
+          </svg>
+        </button>
       </div>
 
       <!-- Modal de Bandeja de Correo, Regalos e Historial (30 dias) -->
@@ -1470,7 +1475,7 @@
 
   function ensureDefaultWeaponsInMatch() {
     const st = gSt(), weps = E().getWeapons ? E().getWeapons() : null;
-    if (!st || !weps || st.mode !== "PLAYING") return;
+    if (!st || !weps || st.mode !== "PLAYING" || (window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive())) return;
     const [pCfg, sCfg] = getEquippedLoadoutConfigs();
     let shopWep = weps.find(w => w && w.shopWeaponId) || null;
     weps.length = 0;
@@ -1568,6 +1573,7 @@
     mountUI();
     document.getElementById("btn-lobby-armamento").addEventListener("click", (e) => { e.stopPropagation(); openArmamentoModal(); });
     document.getElementById("btn-lobby-gift").addEventListener("click", (e) => { e.stopPropagation(); openGiftModal(); });
+    const bkBtn = document.getElementById("btn-lobby-beastkill"); if (bkBtn) bkBtn.addEventListener("click", (e) => { e.stopPropagation(); if (window.BeastKillMode) window.BeastKillMode.enterSpawn(); });
     document.getElementById("btn-arm-close").addEventListener("click", closeArmamentoModal);
     document.getElementById("btn-gift-close").addEventListener("click", () => {
       document.getElementById("modal-thrax-gift").classList.add("hidden");

@@ -128,6 +128,34 @@
     const accM = new THREE.MeshStandardMaterial({ color: accHex, roughness: 0.38, metalness: 0.55 });
     const glowM = new THREE.MeshBasicMaterial({ color: accHex });
 
+    if (cls === "bow") {
+      const limb = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.026, 8, 18, Math.PI * 1.05), MAT.wood);
+      limb.rotation.set(0, Math.PI / 2, -Math.PI / 2); limb.position.set(0, 0.02, -0.18);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 8), MAT.gunDark);
+      grip.position.set(0, 0.02, -0.58);
+      const strM = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      const str  = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.84, 5), strM);
+      str.position.set(0, 0.02, -0.16);
+      const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.78, 6), MAT.copper);
+      arrow.rotation.x = Math.PI / 2; arrow.position.set(0.03, 0.04, -0.45);
+      const head  = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.12, 5), glowM);
+      head.rotation.x = -Math.PI / 2; head.position.set(0.03, 0.04, -0.88);
+      g.add(limb, grip, str, arrow, head);
+      return g;
+    }
+
+    if (cls === "claws") {
+      const paw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0x1a0b0e, roughness: 0.75 }));
+      paw.position.set(0, -0.02, 0.05);
+      g.add(paw);
+      [-0.08, 0, 0.08].forEach(cx => {
+        const cl = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.44, 6), glowM);
+        cl.rotation.x = -Math.PI / 2 + 0.18; cl.position.set(cx, 0.01, -0.26);
+        g.add(cl);
+      });
+      return g;
+    }
+
     if (cls === "melee") {
       const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.30, 10), MAT.gunDark);
       hilt.rotation.x = Math.PI / 2; hilt.position.set(0, 0, 0.24);
@@ -320,6 +348,10 @@
   function resolveActiveHeldSpec() {
     const st = gSt();
     if (!st || st.mode !== "PLAYING" || !st.player) return null;
+    if (window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) {
+      const bkSpec = window.BeastKillMode.getHeldSpec();
+      return (bkSpec && !bkSpec.hidden) ? bkSpec : null;
+    }
 
     if (window.ThraxSurvivalSys && window.ThraxSurvivalSys.isDowned && window.ThraxSurvivalSys.isDowned()) {
       return { sig: "downed_pistol", cls: "pistol", id: "downed_pistol", col: "#facc15", reloading: false };
