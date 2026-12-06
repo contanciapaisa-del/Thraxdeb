@@ -378,6 +378,7 @@
     pendingQueue: [], spawnGates: [], queueTimer: 0, graceT: 0,
     enemyShots: [],
     enemyProjs: [],
+    enemyGrenades: [],
     playerThrowables: [],
     smokeClouds: [],
     empZones: [],
@@ -468,13 +469,18 @@
   }
 
   // ==================== 6. COLISIONES, LOS Y NAVEGACIÓN ====================
-  function addCol(floorY, cx, cz, w, d) {
-    M.colliders.push({ y: floorY, xMin: cx - w * 0.5, xMax: cx + w * 0.5, zMin: cz - d * 0.5, zMax: cz + d * 0.5 });
+  function addCol(floorY, cx, cz, w, d, h) {
+    M.colliders.push({
+      y: floorY,
+      h: h || 2.75,
+      xMin: cx - w * 0.5, xMax: cx + w * 0.5,
+      zMin: cz - d * 0.5, zMax: cz + d * 0.5
+    });
   }
   function resolveCols(pos, radius) {
     for (let i = 0; i < M.colliders.length; i++) {
       const c = M.colliders[i];
-      if (Math.abs(pos.y - c.y) > 2.6) continue;
+      if (pos.y < c.y - 0.5 || pos.y >= c.y + (c.h || 2.75) - 0.15) continue;
       const a = c.xMin - radius, b = c.xMax + radius, d0 = c.zMin - radius, d1 = c.zMax + radius;
       if (pos.x > a && pos.x < b && pos.z > d0 && pos.z < d1) {
         const m = Math.min(pos.x - a, b - pos.x, pos.z - d0, d1 - pos.z);
@@ -485,29 +491,42 @@
       }
     }
   }
-  function isBlockedXZ(x, z, y, rad) {
-    if (x < -M.halfX + 0.9 || x > M.halfX - 0.9 || z < -M.halfZ + 0.9 || z > M.halfZ - 0.9) return true;
+  function isBlocked3D(x, y, z, rad) {
+    if (x < -M.halfX + 0.65 || x > M.halfX - 0.65 || z < -M.halfZ + 0.65 || z > M.halfZ - 0.65) return true;
     for (let i = 0; i < M.colliders.length; i++) {
       const c = M.colliders[i];
-      if (Math.abs(y - c.y) > 2.6) continue;
+      const topY = c.y + (c.h || 2.75);
+      if (y < c.y - 0.10 || y > topY - 0.04) continue;
       if (x > c.xMin - rad && x < c.xMax + rad && z > c.zMin - rad && z < c.zMax + rad) return true;
     }
     return false;
   }
-  function hasLOS(x1, z1, x2, z2, y) {
-    // El humo bloquea la línea de visión de los mercenarios
+  function isBlockedXZ(x, z, y, rad) {
+    if (x < -M.halfX + 0.9 || x > M.halfX - 0.9 || z < -M.halfZ + 0.9 || z > M.halfZ - 0.9) return true;
+    for (let i = 0; i < M.colliders.length; i++) {
+      const c = M.colliders[i];
+      const topY = c.y + (c.h || 2.75);
+      if (y < c.y - 0.5 || y >= topY - 0.15) continue;
+      if (x > c.xMin - rad && x < c.xMax + rad && z > c.zMin - rad && z < c.zMax + rad) return true;
+    }
+    return false;
+  }
+  function hasLOS(x1, z1, x2, z2, y1, y2) {
+    const sy1 = (y1 || 0) + 1.42;
+    const sy2 = (y2 != null ? y2 : (y1 || 0)) + 1.18;
+    const midY = (sy1 + sy2) * 0.5;
     for (let s = 0; s < M.smokeClouds.length; s++) {
       const sm = M.smokeClouds[s];
-      if (Math.abs(sm.y - y) > 3.2) continue;
+      if (Math.abs((sm.y + 1.2) - midY) > 3.8) continue;
       const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
       if (Math.hypot(sm.x - mx, sm.z - mz) < 4.4 || Math.hypot(sm.x - x2, sm.z - z2) < 3.6) return false;
     }
     const dist = Math.hypot(x2 - x1, z2 - z1);
-    if (dist < 1.0) return true;
-    const steps = Math.min(24, Math.max(3, Math.ceil(dist / 1.0)));
+    if (dist < 1.1) return true;
+    const steps = Math.min(28, Math.max(4, Math.ceil(dist / 0.85)));
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
-      if (isBlockedXZ(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t, y, 0.06)) return false;
+      if (isBlocked3D(x1 + (x2 - x1) * t, sy1 + (sy2 - sy1) * t, z1 + (z2 - z1) * t, 0.05)) return false;
     }
     return true;
   }
@@ -595,7 +614,7 @@
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col, roughness: 0.72 }));
     m.position.set(x, y + h * 0.5, z);
     wg.add(m);
-    if (solid) addCol(y, x, z, w, d);
+    if (solid) addCol(y, x, z, w, d, h);
     return m;
   }
 
@@ -871,7 +890,7 @@
     const l = new THREE.PointLight(0xfef08a, 1.9, 14); l.position.set(0, 2.25, 0.35);
     g.add(top, pad, shelf, hood, led, l);
     wg.add(g);
-    addCol(y, x, z, 8.5, 2.1);
+    addCol(y, x, z, 8.5, 2.1, 1.12);
 
     // 4 Armas 3D fisicas sobre la mesa seleccionables directamente al apuntar con el cursor
     const benchGuns = M.chapter >= 5
@@ -1304,13 +1323,19 @@
     }
   }
 
-  function raycastObstaclesDist(origin, dir, maxDist, floorY) {
-    const step = 0.65;
-    for (let d = 0.8; d < maxDist; d += step) {
+  function raycastObstaclesDist(origin, dir, maxDist, playerPos) {
+    let dStart = 0.65;
+    if (playerPos && typeof playerPos === "object") {
+      const toP = (playerPos.x - origin.x) * dir.x + ((playerPos.y + 1.35) - origin.y) * dir.y + (playerPos.z - origin.z) * dir.z;
+      if (toP > 0.4) dStart = Math.max(0.65, toP + 0.12);
+    }
+    const step = 0.35;
+    for (let d = dStart; d < maxDist; d += step) {
       const sx = origin.x + dir.x * d;
       const sy = origin.y + dir.y * d;
       const sz = origin.z + dir.z * d;
-      if (Math.abs(sy - floorY) < 3.8 && isBlockedXZ(sx, sz, floorY, 0.04)) return d;
+      if (sy < 0.02) return d;
+      if (isBlocked3D(sx, sy, sz, 0.03)) return d;
     }
     return maxDist;
   }
@@ -1864,6 +1889,11 @@
       abilityCd: 2.5 + Math.random() * 2, stunT: 0, burrowT: 0,
       jumpVy: 0, baseFloorY: sy,
       hitFlash: 0, flinch: 0, recoilKick: 0,
+      homeX: cfg.x, homeZ: cfg.z,
+      aimPitch: 0, crouchAmt: 0, crouchTarget: 0,
+      burstLeft: 0, burstPause: 0.35 + Math.random() * 0.55,
+      telegraphT: 0, attackAnimT: 0, throwAnimT: 0,
+      combatPhaseT: 1.4 + Math.random() * 1.6,
       strafeDir: Math.random() < 0.5 ? -1 : 1, strafeT: 1.4,
       animPhase: Math.random() * 6, muzzleT: 0,
       rewardCoins: cfg.rewardCoins || 25, _deadHandled: false
@@ -2338,7 +2368,7 @@
         });
       }
     }
-    wg.add(g); addCol(y, x, z, 1.44, lenZ);
+    wg.add(g); addCol(y, x, z, 1.44, lenZ, 2.40);
   }
 
   function addShoppingCart(wg, y, x, z, rotY) {
@@ -2355,7 +2385,7 @@
       const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8), darkM); wh.rotation.z = Math.PI / 2; wh.position.set(wx, 0.09, wz); g.add(wh);
     });
     g.add(base, bask, rim, hdl); wg.add(g);
-    addCol(y, x, z, 0.9, 1.25);
+    addCol(y, x, z, 0.9, 1.25, 0.95);
   }
 
   function addGasPump(wg, y, x, z) {
@@ -2442,7 +2472,7 @@
     const frameT = new THREE.Mesh(new THREE.BoxGeometry(4.26, 0.16, 2.48), ribM); frameT.position.y = 2.74;
     const frameB = frameT.clone(); frameB.position.y = 0.08;
     g.add(frameT, frameB); wg.add(g);
-    addCol(y, x, z, 4.2, 2.4);
+    addCol(y, x, z, 4.2, 2.4, 2.75);
   }
 
   function addSubwayCar(wg, y, x, z) {
@@ -2455,7 +2485,7 @@
     }
     const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 1.8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); hl.position.set(-3.82, 1.0, 0);
     g.add(hull, stripe, hl); wg.add(g);
-    addCol(y, x, z, 7.6, 2.8);
+    addCol(y, x, z, 7.6, 2.8, 3.00);
   }
 
   function addFactoryMachine(wg, y, x, z) {
@@ -2467,7 +2497,7 @@
     const lava = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 1.8), new THREE.MeshBasicMaterial({ color: 0xf97316 })); lava.position.y = 2.80;
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.2, 10), steel); pipe.position.set(-1.1, 3.5, 0.9);
     g.add(base, core, lava, pipe); wg.add(g);
-    addCol(y, x, z, 3.6, 3.2);
+    addCol(y, x, z, 3.6, 3.2, 2.80);
   }
 
   function addMilitaryBarricade(wg, y, x, z) {
@@ -2479,7 +2509,7 @@
       const bag = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), bagM);
       bag.scale.set(1.2, 0.65, 1.15); bag.position.set(0, 1.38, s); g.add(bag);
     }
-    wg.add(g); addCol(y, x, z, 1.7, 4.3);
+    wg.add(g); addCol(y, x, z, 1.7, 4.3, 1.45);
   }
 
   // ---- CAPÍTULO 1: EDIFICIO ESTUDIANTIL DE 5 PISOS + CALLE ----
@@ -3352,7 +3382,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
   // ==================== 15. INICIO, LIMPIEZA Y BUCLE PRINCIPAL ====================
   function clearEntities() {
     const wg = gWorld();
-    [M.enemyShots, M.enemyProjs, M.playerThrowables, M.smokeClouds, M.empZones].forEach(arr => {
+    [M.enemyShots, M.enemyProjs, M.enemyGrenades, M.playerThrowables, M.smokeClouds, M.empZones].forEach(arr => {
       arr.forEach(o => { try { if (wg && o.mesh) wg.remove(o.mesh); } catch (_) {} });
       arr.length = 0;
     });
@@ -3604,7 +3634,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
         const e = M.enemies[ei];
         if (!e.alive || Math.abs(e.pos.y - a.pos.y) > 4.2) continue;
         const d = Math.hypot(e.pos.x - a.pos.x, e.pos.z - a.pos.z);
-        if (d < bestD && hasLOS(a.pos.x, a.pos.z, e.pos.x, e.pos.z, a.pos.y)) { bestD = d; tgt = e; }
+        if (d < bestD && hasLOS(a.pos.x, a.pos.z, e.pos.x, e.pos.z, a.pos.y, e.pos.y)) { bestD = d; tgt = e; }
       }
       let mx = 0, mz = 0, spd = 5.1;
       const distP = Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
@@ -3802,122 +3832,118 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
       }
 
       if (e.isMerc) {
-        // Verificar linea de vision real (para elevados tambien comprueba muros altos como la bahia segura)
-        const losFloorY = e.elevated ? 0 : e.pos.y;
-        const los = hasLOS(e.pos.x, e.pos.z, tgt.pos.x, tgt.pos.z, losFloorY);
-        e.aiTimer = (e.aiTimer || 0) - dt;
-        if (e.aiTimer <= 0) {
-          e.aiTimer = 1.8 + Math.random() * 1.8;
-          e.strafeDir = Math.random() < 0.5 ? -1 : 1;
-          if (!los) e.aiState = "advance";
-          else if (dist < 7.5) e.aiState = "cover";
-          else e.aiState = (Math.random() < 0.55) ? "flank" : "peek";
+        const los = hasLOS(e.pos.x, e.pos.z, tgt.pos.x, tgt.pos.z, e.pos.y, tgt.pos.y);
+        const dyAim = (e.pos.y + 1.38) - (tgt.pos.y + 1.05);
+        const wantPitch = Math.atan2(dyAim, Math.max(1.2, dist));
+        e.aimPitch = (e.aimPitch || 0) + (wantPitch - (e.aimPitch || 0)) * Math.min(1, dt * 8);
+
+        e.combatPhaseT = (e.combatPhaseT || 1.5) - dt;
+        if (e.combatPhaseT <= 0) {
+          e.combatPhaseT = 1.3 + Math.random() * 1.6;
+          e.strafeDir = (Math.random() < 0.5 ? -1 : 1);
+          e.crouchTarget = (los && dist < 24 && Math.random() < 0.45) ? 0.65 : 0;
         }
 
-        const wantCrouch = (e.reloadCd > 0 || e.aiState === "cover" || (e.burstPause > 0.35 && los)) ? 1 : 0;
-        e.crouchAmt = (e.crouchAmt || 0) + (wantCrouch - (e.crouchAmt || 0)) * Math.min(1, dt * 8);
-
-        if (!e.elevated) {
-          const nx = dx / dist, nz = dz / dist;
-          let mvx = 0, mvz = 0, spdMul = 1.0;
-          if (e.reloadCd > 0 || e.aiState === "cover") {
-            // Retroceder lateralmente buscando cobertura mientras recarga o esta herido
-            mvx = -nx * 0.55 + (-nz) * e.strafeDir * 0.85;
-            mvz = -nz * 0.55 + (nx) * e.strafeDir * 0.85;
-            spdMul = 0.78;
-          } else if (!los || dist > 14.5) {
-            mvx = nx * 0.88 + (-nz) * e.strafeDir * 0.32;
-            mvz = nz * 0.88 + (nx) * e.strafeDir * 0.32;
-          } else if (dist < 6.5) {
-            mvx = -nx * 0.75 + (-nz) * e.strafeDir * 0.65;
-            mvz = -nz * 0.75 + (nx) * e.strafeDir * 0.65;
-            spdMul = 0.85;
-          } else if (e.aiState === "flank") {
-            mvx = (-nz) * e.strafeDir * 0.92 + nx * 0.25;
-            mvz = (nx) * e.strafeDir * 0.92 + nz * 0.25;
-            spdMul = 0.84;
+        const nx = dx / dist, nz = dz / dist;
+        if (e.elevated) {
+          if (e.reloadCd <= 0 && los) {
+            const pX = e.pos.x + (-nz) * e.strafeDir * 1.15 * dt;
+            const pZ = e.pos.z + (nx) * e.strafeDir * 1.15 * dt;
+            if (Math.abs(pX - e.homeX) < 1.35) e.pos.x = pX; else e.strafeDir *= -1;
+            if (Math.abs(pZ - e.homeZ) < 0.65) e.pos.z = pZ;
           }
-          const mLen = Math.hypot(mvx, mvz);
-          if (mLen > 0.08) {
-            const [sx, sz] = steer(e, mvx / mLen, mvz / mLen);
-            e.pos.x += sx * e.speed * spdMul * dt;
-            e.pos.z += sz * e.speed * spdMul * dt;
+        } else {
+          if (!los || dist > 13.5) {
+            e.crouchTarget = 0;
+            const [sx, sz] = steer(e, nx, nz);
+            e.pos.x += sx * e.speed * dt; e.pos.z += sz * e.speed * dt;
+          } else if (dist < 5.2) {
+            const [sx, sz] = steer(e, -nx * 0.75 - nz * e.strafeDir * 0.65, -nz * 0.75 + nx * e.strafeDir * 0.65);
+            e.pos.x += sx * (e.speed * 0.72) * dt; e.pos.z += sz * (e.speed * 0.72) * dt;
+          } else if (e.crouchTarget < 0.2) {
+            const strSpd = e.speed * (e.burstLeft > 0 ? 0.48 : 0.76);
+            const [sx, sz] = steer(e, -nz * e.strafeDir, nx * e.strafeDir);
+            e.pos.x += sx * strSpd * dt; e.pos.z += sz * strSpd * dt;
           }
           resolveCols(e.pos, 0.50);
         }
 
-        // Disparo humano en rafagas controladas de 4-5 balas, SOLO mirando de frente y con LOS limpio
-        const aimErr = Math.abs(Math.atan2(Math.sin(wantYaw - e.mesh.rotation.y), Math.cos(wantYaw - e.mesh.rotation.y)));
         if (e.reloadCd > 0) {
           e.reloadCd = Math.max(0, e.reloadCd - dt);
-        } else if (e.burstPause > 0) {
-          e.burstPause = Math.max(0, e.burstPause - dt);
-        } else if (los && aimErr < 0.38 && dist < 29) {
-          e.fireCd -= dt;
-          if (e.fireCd <= 0 && e.magAmmo > 0) {
-            e.magAmmo -= 1;
-            e.burstLeft = (e.burstLeft || 4) - 1;
-            e.fireCd = 0.145;
-            e.muzzleT = 0.05;
-            e.recoilKick = 0.85;
-            if (pts && pts.muzzle) pts.muzzle.visible = true;
-            const bm = new THREE.Mesh(GEO.shot, new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-            const shootY = e.pos.y + (e.crouchAmt > 0.5 ? 1.08 : 1.38);
-            bm.position.set(e.pos.x, shootY, e.pos.z); wg.add(bm);
-            const spread = 0.42 + (e.elevated ? 0.12 : 0);
-            const dir = new THREE.Vector3(
-              tgt.pos.x - e.pos.x + (Math.random() - 0.5) * spread,
-              (tgt.pos.y + 1.05) - shootY,
-              tgt.pos.z - e.pos.z + (Math.random() - 0.5) * spread
-            ).normalize();
-            M.enemyShots.push({ mesh: bm, vel: dir.multiplyScalar(27), dmg: e.dmg, age: 0, y: losFloorY });
-            if (e.magAmmo <= 0) {
-              e.magAmmo = 15; e.reloadCd = 2.3; e.burstLeft = 4;
-            } else if (e.burstLeft <= 0) {
-              e.burstLeft = 4 + Math.floor(Math.random() * 2);
-              e.burstPause = 0.85 + Math.random() * 0.55;
+          e.telegraphT = 0; e.burstLeft = 0;
+        } else if (los && dist < 40) {
+          e.grenadeCd = (e.grenadeCd || 6.5) - dt;
+          if (e.grenadeCd <= 0 && dist > 6.0 && dist < 24.0 && M.enemyGrenades.length < 3) {
+            e.grenadeCd = 9.0 + Math.random() * 5.0;
+            e.throwAnimT = 0.45;
+            const gOrb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+            gOrb.position.set(e.pos.x, e.pos.y + 1.65, e.pos.z);
+            const warnMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+            const warnRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 3.6, 24), warnMat);
+            warnRing.rotation.x = -Math.PI / 2; warnRing.position.set(tgt.pos.x, tgt.pos.y + 0.06, tgt.pos.z);
+            wg.add(gOrb, warnRing);
+            const flightT = Math.max(0.75, Math.min(1.35, dist / 14));
+            const vx = (tgt.pos.x - e.pos.x) / flightT;
+            const vz = (tgt.pos.z - e.pos.z) / flightT;
+            const vy = ((tgt.pos.y + 0.25) - (e.pos.y + 1.65) + 0.5 * 14 * flightT * flightT) / flightT;
+            M.enemyGrenades.push({ mesh: gOrb, ring: warnRing, ringMat: warnMat, vel: new THREE.Vector3(vx, vy, vz), floorY: tgt.pos.y, fuse: flightT + 0.55 });
+          }
+
+          if (e.burstLeft <= 0) {
+            if (e.telegraphT > 0) {
+              e.telegraphT -= dt;
+              if (e.telegraphT <= 0) { e.burstLeft = Math.min(e.magAmmo, 4 + (Math.random() < 0.5 ? 1 : 0)); e.fireCd = 0; }
+            } else {
+              e.burstPause = (e.burstPause || 0) - dt;
+              if (e.burstPause <= 0) e.telegraphT = 0.22;
+            }
+          } else {
+            e.fireCd -= dt;
+            if (e.fireCd <= 0 && e.magAmmo > 0) {
+              e.magAmmo -= 1; e.burstLeft -= 1;
+              e.fireCd = 0.115; e.muzzleT = 0.06; e.recoilKick = 1.0;
+              if (pts && pts.muzzle) pts.muzzle.visible = true;
+              const muzzlePos = new THREE.Vector3(e.pos.x, e.pos.y + (e.crouchAmt > 0.3 ? 1.15 : 1.40), e.pos.z);
+              const spread = e.crouchAmt > 0.3 ? 0.34 : 0.52;
+              const aimPt = new THREE.Vector3(
+                tgt.pos.x + (Math.random() - 0.5) * spread,
+                tgt.pos.y + 1.05 + (Math.random() - 0.5) * 0.28,
+                tgt.pos.z + (Math.random() - 0.5) * spread
+              );
+              const dir = aimPt.clone().sub(muzzlePos).normalize();
+              const bm = new THREE.Mesh(GEO.shot, new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+              bm.position.copy(muzzlePos); wg.add(bm);
+              M.enemyShots.push({ mesh: bm, vel: dir.multiplyScalar(32), dmg: e.dmg, age: 0 });
+              spawnTracer(muzzlePos, muzzlePos.clone().addScaledVector(dir, Math.min(dist, 7.5)), 0xfacc15);
+              spawnShellCasing(muzzlePos, new THREE.Vector3(Math.cos(e.mesh.rotation.y), 0, -Math.sin(e.mesh.rotation.y)), "rifle", false);
+              if (!M._lastMercSfx || performance.now() - M._lastMercSfx > 110) {
+                if (dist < 28) { M._lastMercSfx = performance.now(); playSfx("lmg"); }
+              }
+              if (e.magAmmo <= 0) { e.magAmmo = 15; e.reloadCd = 2.1; e.burstLeft = 0; e.burstPause = 0.45; }
+              else if (e.burstLeft <= 0) { e.burstPause = 0.65 + Math.random() * 0.55; }
             }
           }
         }
       } else {
-        // Zombis rabiosos: embestidas ferales con grunido al acercarse (< 8.5m)
-        if (e.lungeT > 0) e.lungeT = Math.max(0, e.lungeT - dt);
-        else {
-          e.lungeCd = (e.lungeCd || 2.5) - dt;
-          if (e.lungeCd <= 0 && dist < 8.5 && dist > 2.2) {
-            e.lungeT = 0.95;
-            e.lungeCd = 3.2 + Math.random() * 2.2;
-            playRabidGrowl(cam ? cam.position.distanceTo(e.pos) : dist);
-          }
-        }
-        const zSpd = e.speed * (e.lungeT > 0 ? 1.42 : 1.0);
-        if (dist > 1.52) {
-          const zig = e.lungeT > 0 ? Math.sin(elapsed * 11 + e.animPhase) * 0.25 : 0;
-          const vx = (dx / dist) - (dz / dist) * zig, vz = (dz / dist) + (dx / dist) * zig;
-          const vl = Math.hypot(vx, vz) || 1;
-          const [sx, sz] = steer(e, vx / vl, vz / vl);
-          e.pos.x += sx * zSpd * dt; e.pos.z += sz * zSpd * dt;
-          resolveCols(e.pos, 0.48);
+        e.aimPitch = 0;
+        const reach = e.boss ? 2.15 : 1.65;
+        if (dist > reach) {
+          const flank = (dist < 8 && dist > 2.2) ? (e.strafeDir * 0.28) : 0;
+          const fx = (dx / dist) - (dz / dist) * flank;
+          const fz = (dz / dist) + (dx / dist) * flank;
+          const flen = Math.hypot(fx, fz) || 1;
+          const [sx, sz] = steer(e, fx / flen, fz / flen);
+          e.pos.x += sx * e.speed * dt; e.pos.z += sz * e.speed * dt;
+          resolveCols(e.pos, 0.50);
         } else {
           e.meleeCd -= dt;
           if (e.meleeCd <= 0) {
-            e.meleeCd = e.special === "claws" ? 0.52 : (e.lungeT > 0 ? 0.62 : 0.80);
-            if (tgt.isP) damagePlayer(e.dmg); else dmgAlly(tgt.a, e.dmg);
-          }
-        }
-      }
-
-      // Separacion fisica entre enemigos para que actuen en escuadra/manada sin apilarse
-      if (!e.elevated) {
-        const minSep = e.isMerc ? 1.65 : 0.96;
-        for (let oj = i - 1; oj >= 0; oj--) {
-          const o = M.enemies[oj];
-          if (!o.alive || o.elevated || Math.abs(o.pos.y - e.pos.y) > 2.0) continue;
-          const sdx = e.pos.x - o.pos.x, sdz = e.pos.z - o.pos.z;
-          const sd = Math.hypot(sdx, sdz);
-          if (sd > 0.01 && sd < minSep) {
-            const push = (minSep - sd) * 0.35;
-            e.pos.x += (sdx / sd) * push; e.pos.z += (sdz / sd) * push;
+            e.meleeCd = e.special === "claws" ? 0.62 : 0.92;
+            e.attackAnimT = 0.48;
+            e.pos.x += (dx / dist) * 0.28; e.pos.z += (dz / dist) * 0.28;
+            resolveCols(e.pos, 0.50);
+            if (tgt.isP) { damagePlayer(e.dmg); playSfx("reload"); }
+            else dmgAlly(tgt.a, e.dmg);
           }
         }
       }
@@ -3938,10 +3964,53 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     // Actualizar balas y rocas/metal fundido enemigos (bloqueados por paredes)
     for (let i = M.enemyShots.length - 1; i >= 0; i--) {
       const s = M.enemyShots[i]; s.age += dt; s.mesh.position.addScaledVector(s.vel, dt);
-      let hit = isBlockedXZ(s.mesh.position.x, s.mesh.position.z, s.y, 0.08); if (hit) spawnImpactBurst(s.mesh.position.clone(), "wall", s.vel.clone().normalize());
-      if (!hit && Math.hypot(s.mesh.position.x - p.pos.x, s.mesh.position.z - p.pos.z) < 0.78 && Math.abs(s.mesh.position.y - (p.pos.y + 1.0)) < 1.15) { damagePlayer(s.dmg); hit = true; }
-      if (!hit) { for (let ai = 0; ai < M.allies.length; ai++) { const a = M.allies[ai]; if (a.alive && Math.hypot(s.mesh.position.x - a.pos.x, s.mesh.position.z - a.pos.z) < 0.78) { dmgAlly(a, s.dmg); hit = true; break; } } }
-      if (hit || s.age > 2.0) { try { wg.remove(s.mesh); } catch (_) {} M.enemyShots.splice(i, 1); }
+      const sp = s.mesh.position;
+      let hit = isBlocked3D(sp.x, sp.y, sp.z, 0.05) || sp.y < 0.05;
+      if (hit) spawnImpactBurst(sp.clone(), "wall", s.vel.clone().normalize());
+      if (!hit && Math.hypot(sp.x - p.pos.x, sp.z - p.pos.z) < 0.78 && Math.abs(sp.y - (p.pos.y + 1.0)) < 1.15) {
+        damagePlayer(s.dmg);
+        if (st.player) st.player.recoil = Math.max(st.player.recoil || 0, 0.12);
+        hit = true;
+      }
+      if (!hit) {
+        for (let ai = 0; ai < M.allies.length; ai++) {
+          const a = M.allies[ai];
+          if (a.alive && Math.hypot(sp.x - a.pos.x, sp.z - a.pos.z) < 0.78 && Math.abs(sp.y - (a.pos.y + 1.0)) < 1.15) {
+            dmgAlly(a, s.dmg); hit = true; break;
+          }
+        }
+      }
+      if (hit || s.age > 2.2) { try { wg.remove(s.mesh); } catch (_) {} M.enemyShots.splice(i, 1); }
+    }
+    for (let i = M.enemyGrenades.length - 1; i >= 0; i--) {
+      const g = M.enemyGrenades[i];
+      g.fuse -= dt; g.vel.y -= 14 * dt; g.mesh.position.addScaledVector(g.vel, dt);
+      if (g.mesh.position.y < g.floorY + 0.18) {
+        g.mesh.position.y = g.floorY + 0.18; g.vel.y *= -0.32; g.vel.x *= 0.55; g.vel.z *= 0.55;
+      }
+      if (g.ring) {
+        g.ring.position.set(g.mesh.position.x, g.floorY + 0.06, g.mesh.position.z);
+        g.ringMat.opacity = 0.25 + 0.45 * Math.abs(Math.sin(elapsed * 14));
+      }
+      if (g.fuse <= 0) {
+        const bp = g.mesh.position.clone();
+        if (E().spawnExplosion) E().spawnExplosion(bp, 0xf97316, 4.4);
+        spawnFloorDecal(bp.x, bp.y, bp.z, "scorch", 2.2);
+        playSfx("launcher");
+        const dp = Math.hypot(bp.x - p.pos.x, bp.z - p.pos.z);
+        if (dp < 4.2 && Math.abs(bp.y - p.pos.y) < 2.6 && hasLOS(bp.x, bp.z, p.pos.x, p.pos.z, g.floorY, p.pos.y)) {
+          damagePlayer(Math.round(36 * (1 - dp / 4.8)));
+        }
+        M.allies.forEach(a => {
+          if (!a.alive) return;
+          const da = Math.hypot(bp.x - a.pos.x, bp.z - a.pos.z);
+          if (da < 4.2 && Math.abs(bp.y - a.pos.y) < 2.6 && hasLOS(bp.x, bp.z, a.pos.x, a.pos.z, g.floorY, a.pos.y)) {
+            dmgAlly(a, Math.round(30 * (1 - da / 4.8)));
+          }
+        });
+        try { wg.remove(g.mesh); if (g.ring) wg.remove(g.ring); g.ringMat.dispose(); } catch (_) {}
+        M.enemyGrenades.splice(i, 1);
+      }
     }
     for (let i = M.enemyProjs.length - 1; i >= 0; i--) {
       const pr = M.enemyProjs[i]; pr.age += dt; pr.mesh.position.addScaledVector(pr.vel, dt); pr.mesh.rotation.x += dt * 5;
@@ -4011,35 +4080,52 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     const colHex = parseInt(cfg.col.replace("#", ""), 16) || 0xfacc15;
 
     const pellets = cfg.pellets || 1;
+    const effRange = pellets > 1 ? Math.max(cfg.range || 30, 44) : Math.max((cfg.range || 65) + 18, 92);
+    const effSpread = pellets > 1 ? (cfg.spread || 0.08) : ((cfg.spread || 0.018) * 0.42);
     for (let p = 0; p < pellets; p++) {
       const dir = fwd.clone();
-      dir.x += (Math.random() - 0.5) * cfg.spread;
-      dir.y += (Math.random() - 0.5) * cfg.spread;
-      dir.z += (Math.random() - 0.5) * cfg.spread;
-      dir.normalize();
+      if (effSpread > 0) {
+        dir.x += (Math.random() - 0.5) * effSpread;
+        dir.y += (Math.random() - 0.5) * effSpread;
+        dir.z += (Math.random() - 0.5) * effSpread;
+        dir.normalize();
+      }
 
-      let bestDist = cfg.range;
+      const wallDist = raycastObstaclesDist(origin, dir, effRange, st.player.pos);
+      let bestDist = Math.min(effRange, wallDist);
       const hits = [];
-      st.monsters.forEach(m => {
-        if (!m || !m.alive || !m.activeTurn) return;
-        const center = new THREE.Vector3(m.pos.x, m.pos.y + (m.height || 2.0) * 0.52, m.pos.z);
-        const toM = center.clone().sub(origin);
-        const proj = toM.dot(dir);
-        if (proj < 0.2 || proj > cfg.range) return;
-        const perpSq = toM.lengthSq() - proj * proj;
-        const rad = m.boss ? 1.55 : 0.98;
-        if (perpSq <= rad * rad) hits.push({ m, dist: proj, hitY: origin.y + dir.y * proj });
-      });
+      const hLenSq = dir.x * dir.x + dir.z * dir.z;
+
+      for (let mi = 0; mi < st.monsters.length; mi++) {
+        const m = st.monsters[mi];
+        if (!m || !m.alive || !m.activeTurn) continue;
+        const mH = m.height || 2.0;
+        const yMin = m.pos.y - 0.12;
+        const yMax = m.pos.y + mH + 0.28;
+        const t = hLenSq > 0.0001
+          ? (((m.pos.x - origin.x) * dir.x + (m.pos.z - origin.z) * dir.z) / hLenSq)
+          : (((m.pos.y + mH * 0.5) - origin.y) / (dir.y || 0.001));
+        if (t < 0.35 || t > effRange || t > wallDist + 0.45) continue;
+
+        const rx = origin.x + dir.x * t;
+        const ry = origin.y + dir.y * t;
+        const rz = origin.z + dir.z * t;
+        const hSq = (rx - m.pos.x) * (rx - m.pos.x) + (rz - m.pos.z) * (rz - m.pos.z);
+        const dy = ry < yMin ? (yMin - ry) : (ry > yMax ? (ry - yMax) : 0);
+        const baseRad = m.boss ? 1.38 : 0.76;
+        const rad = baseRad + Math.min(0.45, Math.max(0, t - 12) * 0.015);
+        if (hSq + dy * dy <= rad * rad) {
+          hits.push({ m, dist: t, hitY: Math.max(yMin, Math.min(yMax, ry)) });
+        }
+      }
       hits.sort((a, b) => a.dist - b.dist);
 
-      const wallDist = raycastObstaclesDist(origin, dir, cfg.range, st.player.pos.y);
-      const validHits = hits.filter(h => h.dist < wallDist);
-      if (validHits.length > 0) {
-        const list = cfg.pierce ? validHits.slice(0, 3) : [validHits[0]];
+      if (hits.length > 0) {
+        const list = cfg.pierce ? hits.slice(0, 3) : [hits[0]];
         bestDist = list[list.length - 1].dist;
         list.forEach(h => {
           let dmg = cfg.dmg;
-          const isHead = h.hitY >= h.m.pos.y + (h.m.height || 2.0) * 0.74;
+          const isHead = h.hitY >= h.m.pos.y + (h.m.height || 2.0) * 0.72;
           if (isHead) dmg = Math.round(dmg * 1.8);
           let blockedByShield = false;
           if (h.m.special === "shield" && !cfg.blast) {
@@ -4048,15 +4134,16 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
           }
           const impactPt = origin.clone().addScaledVector(dir, h.dist);
           spawnImpactBurst(impactPt, blockedByShield ? "metal" : (h.m.isMerc ? "flesh" : "zombie"), dir);
-          if (!blockedByShield && Math.random() < 0.55) spawnFloorDecal(h.m.pos.x + (Math.random() - 0.5) * 0.6, h.m.pos.y, h.m.pos.z + (Math.random() - 0.5) * 0.6, h.m.isMerc ? "blood" : "ichor", 0.72);
+          if (!blockedByShield && Math.random() < 0.55) {
+            spawnFloorDecal(h.m.pos.x + (Math.random() - 0.5) * 0.6, h.m.pos.y, h.m.pos.z + (Math.random() - 0.5) * 0.6, h.m.isMerc ? "blood" : "ichor", 0.72);
+          }
           h.m.hitFlash = 0.12;
           h.m.flinch = isHead ? 1.0 : 0.65;
           if (p === 0) { triggerHitmarker(isHead); playHitTickSfx(isHead, blockedByShield); }
           const push = dir.clone().setY(0).normalize().multiplyScalar(cfg.blast ? 1.8 : 0.75);
           if (E().damageMonster) E().damageMonster(h.m, dmg, push, { isLocal: true });
         });
-      } else if (wallDist < cfg.range) {
-        bestDist = wallDist;
+      } else if (wallDist < effRange) {
         if (p === 0) spawnImpactBurst(origin.clone().addScaledVector(dir, wallDist), "wall", dir);
       }
 
