@@ -147,9 +147,9 @@
     style.id = "bk-css";
     style.textContent = `
       #bk-top-hud {
-        position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+        position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
         z-index: 64; min-width: min(360px, 82vw); max-width: 520px;
-        padding: 7px 14px; background: rgba(8, 10, 18, 0.90);
+        padding: 5px 14px; background: rgba(8, 10, 18, 0.92);
         border: 1px solid rgba(239, 68, 68, 0.58); border-top: 2.5px solid #ef4444;
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px);
         color: #f8fafc; text-align: center; pointer-events: none; user-select: none;
@@ -174,7 +174,7 @@
 
       /* Botones de accion BeastKill (PC + Celular) */
       #bk-action-dock {
-        position: fixed; right: 12px; bottom: 122px; z-index: 62;
+        position: fixed; right: 14px; bottom: 118px; z-index: 65;
         display: grid; grid-template-columns: repeat(2, auto); justify-items: end; gap: 6px;
         user-select: none;
       }
@@ -223,6 +223,13 @@
       body.thrax-bk-active #hud-tower-banner,
       body.thrax-bk-active #hud-combat-stats { display: none !important; }
       body.thrax-bk-active #interact-prompt { bottom: 144px !important; z-index: 66 !important; }
+      body.thrax-bk-active #thrax-global-combat-btns,
+      body.thrax-bk-active #thrax-inj-hotbar,
+      body.thrax-bk-active #thrax-inj-hand-hud,
+      body.thrax-bk-active #beedrhokp-hud,
+      body.thrax-bk-active #beedrhokp-gear-top,
+      body.thrax-bk-active #bd-aim-card,
+      body.thrax-bk-active #btn-medkit, body.thrax-bk-active #hud-medkit-btn, body.thrax-bk-active #thrax-medkit-actions, body.thrax-bk-active #thrax-medkit-btn, body.thrax-bk-active #thrax-medkit-dock, body.thrax-bk-active #thrax-medkit-hud, body.thrax-bk-active #thrax-medkit-sub, body.thrax-bk-active #thrax-medkit-title { display: none !important; }
     `;
     document.head.appendChild(style);
 
@@ -613,208 +620,240 @@
 
   // ==================== 7. CONSTRUIR EL TERRITORIO OSCURO + BASE ====================
   function makeGroundTex() {
-    const c = document.createElement("canvas"); c.width = 64; c.height = 64;
-    const x = c.getContext("2d");
-    x.fillStyle = "#16201a"; x.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 140; i++) {
-      x.fillStyle = i % 3 === 0 ? "rgba(15,23,18,0.55)" : (i % 3 === 1 ? "rgba(42,56,40,0.35)" : "rgba(55,44,32,0.32)");
-      x.fillRect((i * 19 + 5) % 62, (i * 31 + 7) % 62, 3, 3);
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(22, 22);
-    return t;
-  }
+const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+const x = c.getContext("2d");
+x.fillStyle = "#2b3f33"; x.fillRect(0, 0, 64, 64);
+x.fillStyle = "#24362b"; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32);
+for (let i = 0; i < 140; i++) {
+x.fillStyle = i % 3 === 0 ? "rgba(18,28,22,0.45)" : (i % 3 === 1 ? "rgba(74,104,80,0.42)" : "rgba(92,76,56,0.36)");
+x.fillRect((i * 19 + 5) % 62, (i * 31 + 7) % 62, 3, 3);
+}
+const t = new THREE.CanvasTexture(c);
+t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(22, 22);
+return t;
+}
 
-  function buildBeastTerritory() {
-    const wg = gWorld(), sc = gScene();
-    clearSceneData();
+function addPathLantern(wg, x, z, colHex) {
+const postM = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.45 });
+const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.2, 8), postM); post.position.set(x, 1.6, z);
+const cap  = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.25, 6), postM); cap.position.set(x, 3.35, z);
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: colHex || 0xfde68a })); bulb.position.set(x, 3.12, z);
+const pl   = new THREE.PointLight(colHex || 0xfde68a, 1.45, 16, 1.2); pl.position.set(x, 3.0, z);
+wg.add(post, cap, bulb, pl);
+}
 
-    const isBeastView = (BK.playerRole === "beast");
-    const bgCol = isBeastView ? 0x16070a : 0x050810;
-    if (sc) {
-      sc.background = new THREE.Color(bgCol);
-      sc.fog = new THREE.FogExp2(bgCol, isBeastView ? 0.022 : 0.042);
-    }
+function buildBeastTerritory() {
+const wg = gWorld(), sc = gScene();
+clearSceneData();
+if (wg) wg.visible = true;
 
-    const amb = new THREE.HemisphereLight(isBeastView ? 0xfca5a5 : 0x64748b, 0x090d16, isBeastView ? 0.92 : 0.36);
-    const moon = new THREE.DirectionalLight(isBeastView ? 0xef4444 : 0x93c5fd, isBeastView ? 0.72 : 0.42);
-    moon.position.set(-18, 38, 16);
-    BK.flashLight = new THREE.SpotLight(0xfffbeb, isBeastView ? 0 : 4.2, 30, Math.PI * 0.25, 0.45, 1.0);
-    BK.flashTarget = new THREE.Object3D();
-    wg.add(amb, moon, BK.flashLight, BK.flashTarget);
-    BK.flashLight.target = BK.flashTarget;
+const isBeastView = (BK.playerRole === "beast");
+const bgCol = isBeastView ? 0x220c12 : 0x152238;
+if (sc) {
+sc.background = new THREE.Color(bgCol);
+sc.fog = new THREE.FogExp2(bgCol, isBeastView ? 0.012 : 0.015);
+}
 
-    // Suelo oscuro de bosque/tierra + muros perimetrales rocosos
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(HALF * 2, HALF * 2),
-      new THREE.MeshStandardMaterial({ map: makeGroundTex(), roughness: 0.94 })
-    );
-    ground.rotation.x = -Math.PI / 2; wg.add(ground);
+// Iluminacion lunar clara (mantiene ambiente nocturno tenso con visibilidad completa)
+const amb = new THREE.HemisphereLight(isBeastView ? 0xfca5a5 : 0xcbd5e1, 0x283548, isBeastView ? 1.45 : 1.32);
+const moon = new THREE.DirectionalLight(isBeastView ? 0xf87171 : 0xe2e8f0, isBeastView ? 1.05 : 1.02);
+moon.position.set(-18, 38, 22);
+BK.flashLight = new THREE.SpotLight(0xfffbeb, isBeastView ? 0 : 5.2, 42, Math.PI * 0.28, 0.45, 0.65);
+BK.flashTarget = new THREE.Object3D();
+wg.add(amb, moon, BK.flashLight, BK.flashTarget);
+BK.flashLight.target = BK.flashTarget;
 
-    const wallM = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.92 });
-    const wN = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, 7.5, 1.2), wallM); wN.position.set(0, 3.75, -HALF);
-    const wS = wN.clone(); wS.position.z = HALF;
-    const wW = new THREE.Mesh(new THREE.BoxGeometry(1.2, 7.5, HALF * 2), wallM); wW.position.set(-HALF, 3.75, 0);
-    const wE = wW.clone(); wE.position.x = HALF;
-    wg.add(wN, wS, wW, wE);
+// Suelo solido de bosque lunar + senderos de piedra hacia los objetivos
+const ground = new THREE.Mesh(
+new THREE.BoxGeometry(HALF * 2, 0.4, HALF * 2),
+new THREE.MeshStandardMaterial({ map: makeGroundTex(), roughness: 0.90 })
+);
+ground.position.y = -0.2;
+wg.add(ground);
 
-    // 1. BOSQUE TENEBROSO (arboles oscuros + arbustos de ocultacion)
-    const trunkM = new THREE.MeshStandardMaterial({ color: 0x2b1d14, roughness: 0.92 });
-    const leafM  = new THREE.MeshStandardMaterial({ color: 0x0f2418, roughness: 0.90 });
-    const bushM  = new THREE.MeshStandardMaterial({ color: 0x143321, roughness: 0.92, transparent: true, opacity: 0.88 });
-    const trees = [
-      [-18, 22], [-10, 18], [-4, 24], [6, 20], [16, 22], [22, 14],
-      [-22, 10], [-12, 8], [12, 10], [20, 4], [-14, -4], [14, -6], [-8, 12], [8, 15]
-    ];
-    trees.forEach(([tx, tz]) => {
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 5.2, 8), trunkM); tr.position.set(tx, 2.6, tz);
-      const top1 = new THREE.Mesh(new THREE.ConeGeometry(2.3, 4.2, 7), leafM); top1.position.set(tx, 5.6, tz);
-      const top2 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 7), leafM); top2.position.set(tx, 7.4, tz);
-      wg.add(tr, top1, top2);
-      addCol(tx, tz, 1.15, 1.15);
-    });
+const pathM = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 });
+const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 44), pathM); mainRoad.position.set(0, 0.02, 4);
+const westRoad = new THREE.Mesh(new THREE.BoxGeometry(24, 0.05, 3.6), pathM); westRoad.position.set(-12, 0.02, -3);
+const eastRoad = new THREE.Mesh(new THREE.BoxGeometry(24, 0.05, 3.6), pathM); eastRoad.position.set(12, 0.02, -5);
+wg.add(mainRoad, westRoad, eastRoad);
 
-    const bushPts = [[-14, 20], [-2, 16], [10, 18], [-18, 4], [16, 0], [-6, -2], [6, 6], [-20, -10], [18, -11]];
-    bushPts.forEach(([bx, bz]) => {
-      const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), bushM);
-      b.scale.set(1.2, 0.85, 1.2); b.position.set(bx, 0.95, bz);
-      wg.add(b);
-      BK.bushes.push({ x: bx, z: bz, rad: 1.85 });
-    });
+// Faroles guia a lo largo de los senderos (referencia visual inmediata al aparecer)
+addPathLantern(wg, -3.5, 21.5, 0xfde68a);
+addPathLantern(wg,  3.5, 13.5, 0xfde68a);
+addPathLantern(wg, -11.5, -0.5, 0xfca5a5);
+addPathLantern(wg,  11.5, -2.5, 0x7dd3fc);
+addPathLantern(wg, -4.5, -16.2, 0x4ade80);
+addPathLantern(wg,  4.5, -16.2, 0x4ade80);
 
-    // 2. TUNELES ABANDONADOS (Oeste x = -24..-18, z = -14..8)
-    const concM = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.86 });
-    const tunRoof = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.5, 22), concM); tunRoof.position.set(-22, 4.6, -3);
-    const tunWallIn = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.6, 15), concM); tunWallIn.position.set(-17.8, 2.3, -3);
-    const tunLight = new THREE.PointLight(0xef4444, 1.3, 14); tunLight.position.set(-22, 3.8, -3);
-    wg.add(tunRoof, tunWallIn, tunLight);
-    addCol(-17.8, -3, 0.9, 15);
+// Muros perimetrales de roca y acero
+const wallM = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.86 });
+const wN = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, 7.5, 1.2), wallM); wN.position.set(0, 3.75, -HALF);
+const wS = wN.clone(); wS.position.z = HALF;
+const wW = new THREE.Mesh(new THREE.BoxGeometry(1.2, 7.5, HALF * 2), wallM); wW.position.set(-HALF, 3.75, 0);
+const wE = wW.clone(); wE.position.x = HALF;
+wg.add(wN, wS, wW, wE);
 
-    // 3. CUEVAS DE PIEDRA (Este x = 18..28, z = -14..8)
-    const rockM = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.94 });
-    [[18, -6], [22, -12], [26, -2], [19, 4], [25, 6]].forEach(([rx, rz]) => {
-      const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 0), rockM);
-      rk.scale.set(1.1, 1.4, 1.0); rk.position.set(rx, 2.2, rz);
-      wg.add(rk); addCol(rx, rz, 3.6, 3.4);
-    });
-    const caveGlow = new THREE.PointLight(0x38bdf8, 1.2, 14); caveGlow.position.set(22, 3.2, -5); wg.add(caveGlow);
+// 1. BOSQUE TENEBROSO (arboles con contraste real + arbustos de sigilo)
+const trunkM = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.90 });
+const leafM  = new THREE.MeshStandardMaterial({ color: 0x1e4d34, roughness: 0.86 });
+const bushM  = new THREE.MeshStandardMaterial({ color: 0x266341, roughness: 0.88, transparent: true, opacity: 0.92 });
+const trees = [
+[-18, 22], [-10, 18], [-5, 23], [6, 20], [16, 22], [22, 14],
+[-22, 10], [-12, 8], [12, 10], [20, 4], [-14, -8], [14, -9], [-8, 12], [8, 15]
+];
+trees.forEach(([tx, tz]) => {
+const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 5.2, 8), trunkM); tr.position.set(tx, 2.6, tz);
+const top1 = new THREE.Mesh(new THREE.ConeGeometry(2.3, 4.2, 7), leafM); top1.position.set(tx, 5.6, tz);
+const top2 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 7), leafM); top2.position.set(tx, 7.4, tz);
+wg.add(tr, top1, top2);
+addCol(tx, tz, 1.15, 1.15);
+});
 
-    // 4. ESTRUCTURAS MISTERIOSAS / RUINAS CENTRALES
-    [[-4, 4, 4.5, 0.8], [4, -4, 4.5, 0.8], [0, 0, 1.6, 1.6]].forEach(([rx, rz, rw, rd]) => {
-      const ru = new THREE.Mesh(new THREE.BoxGeometry(rw, 3.6, rd), concM); ru.position.set(rx, 1.8, rz);
-      wg.add(ru); addCol(rx, rz, rw + 0.1, rd + 0.1);
-    });
+const bushPts = [[-14, 20], [-3.2, 16], [10, 18], [-18, 4], [16, 0], [-6, -2], [6, 6], [-20, -10], [18, -11]];
+bushPts.forEach(([bx, bz]) => {
+const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), bushM);
+b.scale.set(1.2, 0.85, 1.2); b.position.set(bx, 0.95, bz);
+wg.add(b);
+BK.bushes.push({ x: bx, z: bz, rad: 1.85 });
+});
 
-    // 5. LOS 3 INTERRUPTORES PARA DESBLOQUEAR LA BASE (Tunel, Cueva, Ruinas)
-    const swSpecs = [
-      { id: "sw_tunnel", name: "Generador del Túnel", x: -23.5, z: -3.0 },
-      { id: "sw_cave",   name: "Relé de la Cueva",    x:  23.2, z: -6.0 },
-      { id: "sw_ruins",  name: "Consola de Ruinas",   x:   0.0, z:  2.2 }
-    ];
-    swSpecs.forEach(s => {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.75, 0.75), concM); box.position.set(s.x, 0.88, s.z);
-      const ledMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), ledMat); led.position.set(s.x, 1.95, s.z);
-      const pl  = new THREE.PointLight(0xf59e0b, 1.25, 10); pl.position.set(s.x, 2.2, s.z);
-      wg.add(box, led, pl);
-      addCol(s.x, s.z, 1.1, 0.9);
-      BK.switches.push({ id: s.id, name: s.name, x: s.x, z: s.z, done: false, ledMat, light: pl });
-    });
+// 2. TUNELES ABANDONADOS (Oeste)
+const concM = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82 });
+const tunRoof = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.5, 22), concM); tunRoof.position.set(-22, 4.6, -3);
+const tunWallIn = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.6, 15), concM); tunWallIn.position.set(-17.8, 2.3, -3);
+const tunLight = new THREE.PointLight(0xef4444, 1.8, 18, 1.1); tunLight.position.set(-22, 3.8, -3);
+wg.add(tunRoof, tunWallIn, tunLight);
+addCol(-17.8, -3, 0.9, 15);
 
-    // 6. LA BASE DE ARMAMENTO (Zona Norte z = -31 a -18) + PORTON + CAMINO SECRETO
-    const baseWallM = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.52 });
-    const baseFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 13), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
-    baseFloor.rotation.x = -Math.PI / 2; baseFloor.position.set(0, 0.03, -24.5); wg.add(baseFloor);
+// 3. CUEVAS DE PIEDRA (Este)
+const rockM = new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.90 });
+[[18, -6], [22, -12], [26, -2], [19, 4], [25, 6]].forEach(([rx, rz]) => {
+const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 0), rockM);
+rk.scale.set(1.1, 1.4, 1.0); rk.position.set(rx, 2.2, rz);
+wg.add(rk); addCol(rx, rz, 3.6, 3.4);
+});
+const caveGlow = new THREE.PointLight(0x38bdf8, 1.8, 18, 1.1); caveGlow.position.set(22, 3.2, -5); wg.add(caveGlow);
 
-    // Muros de la Base (Porton central en x=-3..3, z=-18; Camino Secreto en muro oeste x=-12, z=-22)
-    const bWL = new THREE.Mesh(new THREE.BoxGeometry(9.0, 5.2, 0.8), baseWallM); bWL.position.set(-7.5, 2.6, -18);
-    const bWR = bWL.clone(); bWR.position.x = 7.5;
-    const bSideE = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.2, 13.5), baseWallM); bSideE.position.set(12, 2.6, -24.5);
-    const bSideW1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.2, 6.2), baseWallM); bSideW1.position.set(-12, 2.6, -28.0);
-    const bSideW2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.2, 3.2), baseWallM); bSideW2.position.set(-12, 2.6, -19.6);
-    wg.add(bWL, bWR, bSideE, bSideW1, bSideW2);
-    addCol(-7.5, -18, 9.2, 1.0); addCol(7.5, -18, 9.2, 1.0);
-    addCol(12, -24.5, 1.0, 13.6); addCol(-12, -28.0, 1.0, 6.3); addCol(-12, -19.6, 1.0, 3.3);
+// 4. RUINAS CENTRALES
+[[-4.2, 4, 4.2, 0.8], [4.2, -4, 4.2, 0.8], [0, 0, 1.6, 1.6]].forEach(([rx, rz, rw, rd]) => {
+const ru = new THREE.Mesh(new THREE.BoxGeometry(rw, 3.6, rd), concM); ru.position.set(rx, 1.8, rz);
+wg.add(ru); addCol(rx, rz, rw + 0.1, rd + 0.1);
+});
 
-    // Camino secreto oculto (roca agrietada en x=-12, z=-23.1)
-    BK.secretWallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.4, 3.6), new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.95 }));
-    BK.secretWallMesh.position.set(-12, 2.2, -23.1);
-    wg.add(BK.secretWallMesh);
-    BK.secretWallCol = addCol(-12, -23.1, 1.1, 3.7, "secret");
+// 5. LOS 3 INTERRUPTORES CON BALIZAS LUMINOSAS VERTICALES VISIBLES A DISTANCIA
+const swSpecs = [
+{ id: "sw_tunnel", name: "Generador del Túnel", x: -23.5, z: -3.0 },
+{ id: "sw_cave",   name: "Relé de la Cueva",    x:  23.2, z: -6.0 },
+{ id: "sw_ruins",  name: "Consola de Ruinas",   x:   0.0, z:  2.2 }
+];
+swSpecs.forEach(s => {
+const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.75, 0.75), concM); box.position.set(s.x, 0.88, s.z);
+const ledMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+const led = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), ledMat); led.position.set(s.x, 1.98, s.z);
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.22, depthWrite: false });
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 12, 8, 1, true), beamMat); beam.position.set(s.x, 6.2, s.z);
+const pl  = new THREE.PointLight(0xf59e0b, 1.8, 14, 1.1); pl.position.set(s.x, 2.4, s.z);
+wg.add(box, led, beam, pl);
+addCol(s.x, s.z, 1.1, 0.9);
+BK.switches.push({ id: s.id, name: s.name, x: s.x, z: s.z, done: false, ledMat, beamMat, light: pl });
+});
 
-    // Porton Blindado principal (z = -18, x = -3..3)
-    const gateM = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, metalness: 0.78, roughness: 0.35 });
-    BK.gateLeft  = new THREE.Mesh(new THREE.BoxGeometry(3.0, 4.8, 0.55), gateM); BK.gateLeft.position.set(-1.5, 2.4, -18);
-    BK.gateRight = new THREE.Mesh(new THREE.BoxGeometry(3.0, 4.8, 0.55), gateM); BK.gateRight.position.set( 1.5, 2.4, -18);
-    const baseLight = new THREE.PointLight(0x22c55e, 1.6, 20); baseLight.position.set(0, 4.2, -24.5);
-    wg.add(BK.gateLeft, BK.gateRight, baseLight);
-    BK.gateCollider = addCol(0, -18, 6.2, 1.0, "gate");
+// 6. LA BASE DE ARMAMENTO (Zona Norte) + CARTEL + PORTON + CAMINO SECRETO
+const baseWallM = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.48 });
+const baseFloor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 13), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72 }));
+baseFloor.position.set(0, 0.04, -24.5); wg.add(baseFloor);
 
-    // 4 Baules / Cofres fisicos 3D dentro de la Base (Espadas, Arcos con Flechas, Botiquin, Stamina)
-    makeChest3D(wg, -6.5, -26.5, "sword",   "⚔️ BAÚL DE ESPADAS",  0x38bdf8);
-    makeChest3D(wg, -2.2, -27.5, "bow",     "🏹 ARCOS Y FLECHAS",  0xf59e0b);
-    makeChest3D(wg,  2.2, -27.5, "medkit",  "🩹 BOTIQUÍN 100%",    0x22c55e);
-    makeChest3D(wg,  6.5, -26.5, "stamina", "⚡ STAMINA RÁPIDA",   0xa855f7);
+const bWL = new THREE.Mesh(new THREE.BoxGeometry(9.0, 5.2, 0.8), baseWallM); bWL.position.set(-7.5, 2.6, -18);
+const bWR = bWL.clone(); bWR.position.x = 7.5;
+const bSideE = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.2, 13.5), baseWallM); bSideE.position.set(12, 2.6, -24.5);
+const bSideW1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.2, 6.2), baseWallM); bSideW1.position.set(-12, 2.6, -28.0);
+const bSideW2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.2, 3.2), baseWallM); bSideW2.position.set(-12, 2.6, -19.6);
+wg.add(bWL, bWR, bSideE, bSideW1, bSideW2);
+addCol(-7.5, -18, 9.2, 1.0); addCol(7.5, -18, 9.2, 1.0);
+addCol(12, -24.5, 1.0, 13.6); addCol(-12, -28.0, 1.0, 6.3); addCol(-12, -19.6, 1.0, 3.3);
 
-    // 4 Trampas iniciales de La Bestia repartidas por caminos clave
-    [[-14, 10], [10, 8], [-15, -10], [12, -10]].forEach(([tx, tz]) => spawnTrap3D(tx, tz));
+// Cartel luminoso sobre el porton de la Base
+const scCanvas = document.createElement("canvas"); scCanvas.width = 512; scCanvas.height = 96;
+const scx = scCanvas.getContext("2d");
+scx.fillStyle = "#090d16"; scx.fillRect(0, 0, 512, 96);
+scx.strokeStyle = "#22c55e"; scx.lineWidth = 6; scx.strokeRect(4, 4, 504, 88);
+scx.fillStyle = "#4ade80"; scx.font = "900 42px sans-serif"; scx.textAlign = "center";
+scx.fillText("BASE DE ARMAMENTO", 256, 63);
+const signBoard = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.15, 0.25), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scCanvas) }));
+signBoard.position.set(0, 5.4, -17.8); wg.add(signBoard);
 
-    // Spawns de bots y Bestia segun rol aleatorio elegido
-    const survSpawns = [[-5, 24], [5, 24], [-8, 21], [8, 21]];
-    const botRoster = [
-      { name: "Valkiria", shirt: 0x0284c7, css: "#38bdf8", roleAI: "objective" },
-      { name: "Sombra",   shirt: 0x7c3aed, css: "#c084fc", roleAI: "distract"  },
-      { name: "Ragnar",   shirt: 0x059669, css: "#34d399", roleAI: "objective" },
-      { name: "Nyx",      shirt: 0xd97706, css: "#fb923c", roleAI: "support"   }
-    ];
+BK.secretWallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.4, 3.6), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.92 }));
+BK.secretWallMesh.position.set(-12, 2.2, -23.1);
+wg.add(BK.secretWallMesh);
+BK.secretWallCol = addCol(-12, -23.1, 1.1, 3.7, "secret");
 
-    if (BK.playerRole === "beast") {
-      // El jugador es LA BESTIA -> los 4 bots son supervivientes muy entrenados
-      botRoster.forEach((b, i) => {
-        const [sx, sz] = survSpawns[i];
-        const m = makeSurvivorBotMesh(b.name, b.shirt, b.css);
-        m.position.set(sx, 0, sz); wg.add(m);
-        const bot = {
-          name: b.name, roleAI: b.roleAI, alive: true, hp: 100, maxHp: 100,
-          pos: new THREE.Vector3(sx, 0, sz), mesh: m,
-          weapon: "", arrows: 24, attackCd: 0, trappedT: 0, avoidSign: i % 2 ? 1 : -1,
-          animPhase: i * 1.5, hidden: false, pingCd: 0
-        };
-        refreshBotTag(bot);
-        BK.bots.push(bot);
-      });
-    } else {
-      // El jugador es Superviviente -> 3 bots aliados entrenados + 1 Bot Bestia letal
-      const beastIdx = Math.max(0, botRoster.findIndex(b => b.name === BK.beastName));
-      let sIdx = 0;
-      botRoster.forEach((b, i) => {
-        if (i === beastIdx) return;
-        const [sx, sz] = survSpawns[sIdx++];
-        const m = makeSurvivorBotMesh(b.name, b.shirt, b.css);
-        m.position.set(sx, 0, sz); wg.add(m);
-        const bot = {
-          name: b.name, roleAI: b.roleAI, alive: true, hp: 100, maxHp: 100,
-          pos: new THREE.Vector3(sx, 0, sz), mesh: m,
-          weapon: "", arrows: 24, attackCd: 0, trappedT: 0, avoidSign: sIdx % 2 ? 1 : -1,
-          animPhase: sIdx * 1.5, hidden: false, pingCd: 0
-        };
-        refreshBotTag(bot);
-        BK.bots.push(bot);
-      });
+const gateM = new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.72, roughness: 0.35 });
+BK.gateLeft  = new THREE.Mesh(new THREE.BoxGeometry(3.0, 4.8, 0.55), gateM); BK.gateLeft.position.set(-1.5, 2.4, -18);
+BK.gateRight = new THREE.Mesh(new THREE.BoxGeometry(3.0, 4.8, 0.55), gateM); BK.gateRight.position.set( 1.5, 2.4, -18);
+const baseLight = new THREE.PointLight(0x4ade80, 2.2, 24, 1.0); baseLight.position.set(0, 4.2, -24.5);
+wg.add(BK.gateLeft, BK.gateRight, baseLight);
+BK.gateCollider = addCol(0, -18, 6.2, 1.0, "gate");
 
-      const bMesh = makeBeast3DMesh();
-      bMesh.position.set(0, 0, -8); wg.add(bMesh);
-      BK.beastBot = {
-        name: BK.beastName, alive: true, hp: BK.beastMaxHp, maxHp: BK.beastMaxHp,
-        pos: new THREE.Vector3(0, 0, -8), mesh: bMesh,
-        speed: 6.4, attackCd: 0, trapCd: 11, roarCd: 14,
-        patrolIdx: 0, investigatePos: null, investigateT: 0,
-        avoidSign: 1, animPhase: 0, hitFlash: 0
-      };
-    }
-  }
+makeChest3D(wg, -6.5, -26.5, "sword",   "⚔️ BAÚL DE ESPADAS",  0x38bdf8);
+makeChest3D(wg, -2.2, -27.5, "bow",     "🏹 ARCOS Y FLECHAS",  0xf59e0b);
+makeChest3D(wg,  2.2, -27.5, "medkit",  "🩹 BOTIQUÍN 100%",    0x22c55e);
+makeChest3D(wg,  6.5, -26.5, "stamina", "⚡ STAMINA RÁPIDA",   0xa855f7);
 
-  // ==================== 8. FLUJO DE PARTIDA: SPAWN -> SORTEO -> CACERÍA -> LOBBY ====================
+[[-14, 10], [10, 8], [-15, -10], [12, -10]].forEach(([tx, tz]) => spawnTrap3D(tx, tz));
+
+const survSpawns = [[-5, 24], [5, 24], [-8, 21], [8, 21]];
+const botRoster = [
+{ name: "Valkiria", shirt: 0x0284c7, css: "#38bdf8", roleAI: "objective" },
+{ name: "Sombra",   shirt: 0x7c3aed, css: "#c084fc", roleAI: "distract"  },
+{ name: "Ragnar",   shirt: 0x059669, css: "#34d399", roleAI: "objective" },
+{ name: "Nyx",      shirt: 0xd97706, css: "#fb923c", roleAI: "support"   }
+];
+
+if (BK.playerRole === "beast") {
+botRoster.forEach((b, i) => {
+const [sx, sz] = survSpawns[i];
+const m = makeSurvivorBotMesh(b.name, b.shirt, b.css);
+m.position.set(sx, 0, sz); wg.add(m);
+const bot = {
+name: b.name, roleAI: b.roleAI, alive: true, hp: 100, maxHp: 100,
+pos: new THREE.Vector3(sx, 0, sz), mesh: m,
+weapon: "", arrows: 24, attackCd: 0, trappedT: 0, avoidSign: i % 2 ? 1 : -1,
+animPhase: i * 1.5, hidden: false, pingCd: 0
+};
+refreshBotTag(bot);
+BK.bots.push(bot);
+});
+} else {
+const beastIdx = Math.max(0, botRoster.findIndex(b => b.name === BK.beastName));
+let sIdx = 0;
+botRoster.forEach((b, i) => {
+if (i === beastIdx) return;
+const [sx, sz] = survSpawns[sIdx++];
+const m = makeSurvivorBotMesh(b.name, b.shirt, b.css);
+m.position.set(sx, 0, sz); wg.add(m);
+const bot = {
+name: b.name, roleAI: b.roleAI, alive: true, hp: 100, maxHp: 100,
+pos: new THREE.Vector3(sx, 0, sz), mesh: m,
+weapon: "", arrows: 24, attackCd: 0, trappedT: 0, avoidSign: sIdx % 2 ? 1 : -1,
+animPhase: sIdx * 1.5, hidden: false, pingCd: 0
+};
+refreshBotTag(bot);
+BK.bots.push(bot);
+});
+
+const bMesh = makeBeast3DMesh();
+bMesh.position.set(0, 0, -8); wg.add(bMesh);
+BK.beastBot = {
+name: BK.beastName, alive: true, hp: BK.beastMaxHp, maxHp: BK.beastMaxHp,
+pos: new THREE.Vector3(0, 0, -8), mesh: bMesh,
+speed: 6.4, attackCd: 0, trapCd: 11, roarCd: 14,
+patrolIdx: 0, investigatePos: null, investigateT: 0,
+avoidSign: 1, animPhase: 0, hitFlash: 0
+};
+}
+}
+
+// ==================== 8. FLUJO DE PARTIDA: SPAWN -> SORTEO -> CACERÍA -> LOBBY ====================
   function restoreMobileTouchHUD() {
     const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 1024);
     if (!isTouch) return;
@@ -921,6 +960,7 @@
     document.getElementById("bk-action-dock").classList.add("hidden");
     document.getElementById("bk-boss-wrap").classList.add("hidden");
     document.getElementById("bk-fullscreen-banner").classList.add("hidden");
+    ["bk-act-spec", "bk-act-med", "bk-act-stam"].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
     updateSpawnRosterUI();
     gToast("🩸 Bienvenido al Spawn de BEASTKILL. Emparejando supervivientes...", 3000);
   }
@@ -1476,7 +1516,7 @@
     if (BK.flashLight && cam) {
       const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd);
       BK.flashLight.position.set(p.pos.x, p.pos.y + 1.5, p.pos.z);
-      BK.flashTarget.position.copy(BK.flashLight.position).addScaledVector(fwd, 14);
+      BK.flashTarget.position.set(BK.flashLight.position.x + fwd.x * 14, Math.max(0.15, BK.flashLight.position.y + (fwd.y - 0.14) * 14), BK.flashLight.position.z + fwd.z * 14);
     }
 
     // Ruido y ocultacion en arbustos (si eres superviviente)
@@ -1523,7 +1563,7 @@
         if (!sw.done && Math.hypot(p.pos.x - sw.x, p.pos.z - sw.z) < 2.9) {
           promptTxt = "Activar " + sw.name + " [E]";
           promptFn = () => {
-            sw.done = true; sw.ledMat.color.setHex(0x22c55e); sw.light.color.setHex(0x22c55e);
+            sw.done = true; sw.ledMat.color.setHex(0x22c55e); if (sw.beamMat) sw.beamMat.color.setHex(0x22c55e); sw.light.color.setHex(0x22c55e);
             BK.switchesDone += 1;
             playBkSfx("switch");
             emitSoundPing(sw.x, sw.z, 0.9, 0x38bdf8);
@@ -1653,7 +1693,7 @@
           if (pendSw) {
             goalX = pendSw.x; goalZ = pendSw.z + 1.2; spd = 4.7; wantGoal = true;
             if (Math.hypot(bot.pos.x - pendSw.x, bot.pos.z - pendSw.z) < 2.6) {
-              pendSw.done = true; pendSw.ledMat.color.setHex(0x22c55e); pendSw.light.color.setHex(0x22c55e);
+              pendSw.done = true; pendSw.ledMat.color.setHex(0x22c55e); if (pendSw.beamMat) pendSw.beamMat.color.setHex(0x22c55e); pendSw.light.color.setHex(0x22c55e);
               BK.switchesDone += 1;
               playBkSfx("switch");
               emitSoundPing(pendSw.x, pendSw.z, 0.9, 0x38bdf8);

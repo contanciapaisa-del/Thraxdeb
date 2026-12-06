@@ -4305,7 +4305,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
       patchScenarioModal();
       const wrap = document.getElementById("thrax-global-combat-btns");
       const st = gSt();
-      if (wrap) wrap.classList.toggle("hidden", !(st && st.mode === "PLAYING" && !st.modalOpen));
+      if (wrap) wrap.classList.toggle("hidden", !(M.active && st && st.mode === "PLAYING" && !st.modalOpen));
     }, 300);
   }
 

@@ -1342,7 +1342,7 @@
     const bar = document.getElementById("thrax-inj-hotbar");
     const st = gSt();
     if (!bar) return;
-    const inFight = !!(st && st.mode === "PLAYING" && !st.modalOpen);
+    const inFight = !!(st && st.mode === "PLAYING" && !st.modalOpen && !(window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()));
     const activeInjs = INJECTORS.filter(inj => data.equippedInjectors.includes(inj.id) && (data.stock[inj.id] || 0) > 0);
     if (!inFight || activeInjs.length === 0) {
       bar.classList.add("hidden");
