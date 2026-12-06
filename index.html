@@ -3701,7 +3701,7 @@
         const portalDefs = [
           { id: 'kill_flako', title: 'KILL FLAKO', subtitle: 'MODO ACTIVO • 3 ESCENARIOS', color: 0xa855f7, css: '#c084fc', x: -12, z: -8 },
           { id: 'david',      title: 'JUGANDO CON DAVID', subtitle: 'PRÓXIMAMENTE (INACTIVO)', color: 0xeab308, css: '#facc15', x: -4,  z: -14 },
-          { id: 'exit',       title: 'BEASTKILL', subtitle: 'ESCAPE DE LA BESTIA • BLOQUEADO', color: 0x22c55e, css: '#4ade80', x: 4,   z: -14 },
+          { id: 'exit',       title: 'BEASTKILL', subtitle: 'ESCAPE DE LA BESTIA • ACTIVO · [E]', color: 0x22c55e, css: '#4ade80', x: 4,   z: -14 },
           { id: 'config',     title: 'SKYWAR', subtitle: 'PRÓXIMAMENTE (BLOQUEADO)', color: 0xef4444, css: '#f87171', x: 12,  z: -8 }
         ];
 
@@ -7971,7 +7971,7 @@
       }
       /* FLAKO_SHOP_ACTIVATE_END */
       if (id === 'kill_flako') {
-        openModal('modal-scenarios');
+        /* THRAX_BK_PORTAL_REDIRECT */ if (window.BeastKillMode && window.BeastKillMode.isNearOfficialPortal && window.BeastKillMode.isNearOfficialPortal()) { window.BeastKillMode.enterSpawn(); return; } openModal('modal-scenarios');
       } else {
         const lockedInfo = {
           david: {
@@ -18740,6 +18740,6 @@
     <script src="loadout_injectors.js?v=15"></script>
   <script src="menu_tactical.js?v=15"></script>
   <script src="weapons_pedestals_pro.js?v=15"></script>
-  <script src="beastkill.js?v=15"></script>
+  <script src="beastkill.js?v=17"></script>
 </body>
 </html>

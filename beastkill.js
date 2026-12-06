@@ -133,7 +133,7 @@
     secretWallCol: null,
     flashLight: null,
     flashTarget: null,
-    lobbyPortal: null,
+    officialPortalPos: { x: 4.0, z: -14.0 }, nearOfficialPortal: false,
     channel: null,
     remotePeers: {},
     lastHeartbeat: 0,
@@ -1799,6 +1799,12 @@
 
   // Atajos de teclado globales en BeastKill
   window.addEventListener("keydown", (e) => {
+    const stNow = gSt();
+    if (stNow && stNow.mode === "LOBBY" && !stNow.modalOpen && BK.nearOfficialPortal && e.code === "KeyE") {
+      e.preventDefault(); e.stopImmediatePropagation();
+      enterSpawn();
+      return;
+    }
     if (!BK.active || BK.phase !== "PLAYING") return;
     const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea") return;
@@ -1808,11 +1814,12 @@
     else if (e.code === "KeyX") useStaminaPack();
     else if (e.code === "KeyG") triggerBeastLunge();
     else if (e.code === "KeyV") placeBeastTrapByPlayer();
-  });
+  }, true);
 
   window.BeastKillMode = {
     isActive: () => BK.active,
     isPlayerBeast: () => BK.active && BK.playerRole === "beast",
+    isNearOfficialPortal: () => !!BK.nearOfficialPortal,
     enterSpawn,
     cleanup,
     postUpdatePlayer,
