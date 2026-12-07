@@ -1187,6 +1187,32 @@
 </style>
 <!-- FLAKO_OPT_UI_CSS_END -->
 
+<!-- THRAX_CANVAS_TAGGER_START -->
+<script>
+(function () {
+const proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype;
+if (!proto || proto._thraxWrappedFillText) return;
+proto._thraxWrappedFillText = true;
+const origFill = proto.fillText;
+const CANVAS_CLEAN = [
+["🪙", "CR"], ["💎", "◆"], ["🛡️", "◈"], ["🛡", "◈"],
+["⚔️", "✦"], ["⚔", "✦"], ["🏹", "»"], ["🩹", "+"],
+["⚡", "▲"], ["🩸", "◆"], ["☠️", "×"], ["☠", "×"],
+["🔦", "•"], ["🔒", "■"], ["🔓", "◇"], ["🏆", "★"]
+];
+proto.fillText = function (text, x, y, maxW) {
+let s = String(text == null ? "" : text);
+if (this.canvas) {
+this.canvas._thraxTxt = ((this.canvas._thraxTxt || "") + " " + s).slice(-500);
+}
+for (let i = 0; i < CANVAS_CLEAN.length; i++) {
+if (s.indexOf(CANVAS_CLEAN[i][0]) !== -1) s = s.split(CANVAS_CLEAN[i][0]).join(CANVAS_CLEAN[i][1]);
+}
+return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(this, s, x, y);
+};
+})();
+</script>
+<!-- THRAX_CANVAS_TAGGER_END -->
 </head>
 <body>
 
@@ -18738,10 +18764,11 @@
 })();
 </script>
 <!-- THRAX_SURVIVAL_MOD_END -->
-  <script src="beedrhokp.js?v=20"></script>
-    <script src="loadout_injectors.js?v=20"></script>
-  <script src="menu_tactical.js?v=20"></script>
-  <script src="weapons_pedestals_pro.js?v=20"></script>
-    <script src="beastkill_pro.js?v=23"></script>
+  <script src="beedrhokp.js?v=24"></script>
+    <script src="loadout_injectors.js?v=24"></script>
+  <script src="menu_tactical.js?v=24"></script>
+  <script src="weapons_pedestals_pro.js?v=24"></script>
+    <script src="beastkill_pro.js?v=24"></script>
+  <script src="thrax_brand_avatars.js?v=24"></script>
 </body>
 </html>
