@@ -1329,7 +1329,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
         <!-- Contador de monstruos (solo en Kill Flako) -->
         <div id="hud-combat-stats" class="hidden flex-wrap items-center gap-2">
           <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5 border-red-500/35">
-            <span class="text-red-400 font-bold text-sm">☠</span>
+            <span class="text-red-400 font-bold text-sm"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="7,4 17,4 20,8 19,15 16,17 16,20 8,20 8,17 5,15 4,8" fill="rgba(239,68,68,0.20)"/><rect x="8" y="9.5" width="2.4" height="2.4" fill="#ef4444" stroke="none"/><rect x="13.6" y="9.5" width="2.4" height="2.4" fill="#ef4444" stroke="none"/><path d="M10.5 16.5v3.5M13.5 16.5v3.5"/></svg></span></span>
             <div class="text-xs sm:text-sm font-bold text-white">
               MONSTRUOS: <span id="hud-monsters-left" class="text-red-400 text-base">7</span><span class="text-slate-400">/7</span>
             </div>
@@ -1348,12 +1348,12 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       <!-- Derecha: Botón Cámara F5 y Pausa/Configuración -->
       <div class="flex items-center gap-2 pointer-events-auto">
         <button id="btn-hud-camera" title="Cambiar Cámara (F5 / V)" class="glass-panel hover:bg-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-cyan-300 flex items-center gap-1.5 transition">
-          <span>🎥</span>
+          <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="7" width="13" height="10" fill="rgba(148,163,184,0.18)"/><polygon points="16,10 21,7.5 21,16.5 16,14"/><circle cx="9.5" cy="12" r="2.2" stroke="#38bdf8"/></svg></span></span>
           <span id="hud-cam-label" class="hidden sm:inline">3ª Persona</span>
         </button>
 
         <button id="btn-hud-settings" title="Configuración (P / Esc)" class="glass-panel hover:bg-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 transition">
-          <span>⚙</span>
+          <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 15,5 19,5 20,9 22,12 20,15 19,19 15,19 12,21 9,19 5,19 4,15 2,12 4,9 5,5 9,5" fill="rgba(148,163,184,0.18)"/><circle cx="12" cy="12" r="3.2" stroke="#38bdf8"/></svg></span></span>
           <span class="hidden sm:inline">Menú</span>
         </button>
       </div>
@@ -1367,7 +1367,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     <!-- Aviso de Pointer Lock para PC (clic para controlar cámara) -->
     <div id="pointer-lock-banner" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-24 pointer-events-auto">
       <button id="btn-resume-lock" class="glass-panel px-6 py-3 rounded-2xl border-purple-400/60 text-white font-semibold text-sm shadow-2xl hover:scale-105 transition">
-        🖱 Haz clic aquí para activar el control de ratón
+        <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="5.5" fill="rgba(148,163,184,0.16)"/><path d="M12 3v6M12 6.5v2" stroke="#38bdf8"/></svg></span> Haz clic aquí para activar el control de ratón
       </button>
     </div>
 
@@ -1427,7 +1427,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
             <span>SALTAR</span>
           </button>
           <button id="btn-touch-fire" class="w-20 h-20 rounded-full bg-gradient-to-br from-red-500 to-rose-700 border-2 border-white/40 shadow-[0_0_24px_rgba(239,68,68,0.65)] text-white font-extrabold text-xs flex flex-col items-center justify-center active:scale-90 transition">
-            <span class="text-xl">🎯</span>
+            <span class="text-xl"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="rgba(239,68,68,0.16)"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="2" fill="#facc15" stroke="none"/></svg></span></span>
             <span>ATACAR</span>
           </button>
         </div>
@@ -1560,7 +1560,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
   <div id="modal-settings" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="glass-panel rounded-3xl w-full max-w-md p-6 border-red-400/30">
       <div class="flex items-center justify-between mb-5">
-        <h2 class="font-display text-2xl font-bold text-white">⚙ CONFIGURACIÓN</h2>
+        <h2 class="font-display text-2xl font-bold text-white"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 15,5 19,5 20,9 22,12 20,15 19,19 15,19 12,21 9,19 5,19 4,15 2,12 4,9 5,5 9,5" fill="rgba(148,163,184,0.18)"/><circle cx="12" cy="12" r="3.2" stroke="#38bdf8"/></svg></span> CONFIGURACIÓN</h2>
         <button data-close-modal="modal-settings" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
       </div>
 
@@ -1568,7 +1568,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
         <!-- Volumen -->
         <div>
           <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
-            <span>🔊 Volumen Maestro</span>
+            <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="4,9 9,9 14,5 14,19 9,15 4,15" fill="rgba(56,189,248,0.20)"/><path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12"/></svg></span> Volumen Maestro</span>
             <span id="setting-volume-val" class="text-purple-300">75%</span>
           </div>
           <input id="setting-volume" type="range" min="0" max="100" value="75" class="w-full accent-purple-500" />
@@ -1577,7 +1577,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
         <!-- Sensibilidad -->
         <div>
           <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
-            <span>🎯 Sensibilidad de Cámara</span>
+            <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="rgba(239,68,68,0.16)"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="2" fill="#facc15" stroke="none"/></svg></span> Sensibilidad de Cámara</span>
             <span id="setting-sens-val" class="text-cyan-300">1.0x</span>
           </div>
           <input id="setting-sens" type="range" min="4" max="22" value="10" class="w-full accent-cyan-400" />
@@ -1595,7 +1595,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 
         <!-- Cámara -->
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-2">🎥 Perspectiva de Cámara</label>
+          <label class="block text-xs font-semibold text-slate-300 mb-2"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="7" width="13" height="10" fill="rgba(148,163,184,0.18)"/><polygon points="16,10 21,7.5 21,16.5 16,14"/><circle cx="9.5" cy="12" r="2.2" stroke="#38bdf8"/></svg></span> Perspectiva de Cámara</label>
           <div class="grid grid-cols-2 gap-2">
             <button data-cam-mode="third" class="cam-mode-btn py-2.5 rounded-xl text-xs font-bold border border-white/15 bg-white/5 text-slate-300">3ª Persona (F5)</button>
             <button data-cam-mode="first" class="cam-mode-btn py-2.5 rounded-xl text-xs font-bold border border-white/15 bg-white/5 text-slate-300">1ª Persona (FPS)</button>
@@ -1621,7 +1621,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
   <!-- Modal: Fin de Partida (Victoria / Derrota) -->
   <div id="modal-endgame" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-panel rounded-3xl w-full max-w-md p-7 text-center">
-      <div id="endgame-icon" class="text-5xl mb-3">🏆</div>
+      <div id="endgame-icon" class="text-5xl mb-3"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="rgba(250,204,21,0.20)"/><path d="M7 6H4v2.5A3.5 3.5 0 0 0 7.5 12M17 6h3v2.5A3.5 3.5 0 0 1 16.5 12M12 14v5M8 20h8"/><polygon points="12,6.2 13.5,9.2 10.5,9.2" fill="#facc15" stroke="none"/></svg></span></div>
       <h2 id="endgame-title" class="font-display text-4xl font-bold text-white">¡VICTORIA!</h2>
       <p id="endgame-desc" class="text-sm text-slate-300 mt-2">Has derrotado a Flako y a sus 6 aliados.</p>
 
@@ -3027,7 +3027,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       }
     }
 
-    function applyPlayerAvatar(gender) {
+    function applyPlayerAvatar(gender) { /* THRAX_APP_AVPRO */ if (window.ThraxAvatarsPro && typeof playerRig !== "undefined") window.ThraxAvatarsPro.applyToRig(playerRig, gender); 
       const g = gender === "female" ? "female" : "male";
       try { localStorage.setItem("flako_avatar_gender", g); } catch (_) {}
       if (typeof playerRig !== "undefined" && playerRig) {
@@ -3060,7 +3060,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       }
     }
 
-    function openAvatarSelector() {
+    function openAvatarSelector() { /* THRAX_OPEN_AVPRO */ if (window.ThraxAvatarsPro && window.ThraxAvatarsPro.openSelector) { window.ThraxAvatarsPro.openSelector(); return; } 
       const m = document.getElementById("modal-avatar-select");
       if (!m) return;
       updateAvatarModalUI(getSavedAvatarGender());
@@ -3576,6 +3576,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       function buildLobby() {
       /* FLAKO_SHOP_BRIDGE_START */
       window.__flakoEngine = {
+        getSavedAvatarGender: () => (typeof getSavedAvatarGender === "function" ? getSavedAvatarGender() : "male"),
         getState: () => (typeof state !== "undefined" ? state : null),
         getScene: () => (typeof scene !== "undefined" ? scene : null),
         getWorldGroup: () => (typeof worldGroup !== "undefined" ? worldGroup : null),
@@ -9561,10 +9562,10 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 <!-- FLAKO_ACCOUNTS_HTML_START -->
 <div id="flako-acc-bar" class="fixed top-3 right-3 z-[75] flex flex-wrap items-center gap-2 select-none">
   <button id="btn-flako-community" type="button" class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold shadow-lg backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-    <span>🏆</span><span>Logros y Actividad</span>
+    <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="rgba(250,204,21,0.20)"/><path d="M7 6H4v2.5A3.5 3.5 0 0 0 7.5 12M17 6h3v2.5A3.5 3.5 0 0 1 16.5 12M12 14v5M8 20h8"/><polygon points="12,6.2 13.5,9.2 10.5,9.2" fill="#facc15" stroke="none"/></svg></span></span><span>Logros y Actividad</span>
   </button>
   <button id="btn-flako-account" type="button" class="px-3 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-300/50 text-white text-xs sm:text-sm font-bold shadow-lg backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-    <span>👤</span><span id="flako-acc-btn-label">Cuenta / Entrar</span>
+    <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 16.5,5.5 16.5,10 12,12.5 7.5,10 7.5,5.5" fill="rgba(147,197,253,0.26)"/><path d="M4.5 20.5v-2.5l3.5-3h8l3.5 3v2.5"/><path d="M9.5 7.8h5" stroke="#38bdf8"/></svg></span></span><span id="flako-acc-btn-label">Cuenta / Entrar</span>
   </button>
   <!-- FLAKO_TOOLS_START -->
   <div id="flako-tools-wrap" class="relative">
@@ -9592,7 +9593,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       </button>
       <!-- FLAKO_AVATAR_BTN_END -->
       <button id="btn-tool-settings" type="button" class="w-full text-left px-3 py-2 rounded-lg hover:bg-indigo-600/30 text-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
-        <span>⚙️</span><span>Configuración</span>
+        <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 15,5 19,5 20,9 22,12 20,15 19,19 15,19 12,21 9,19 5,19 4,15 2,12 4,9 5,5 9,5" fill="rgba(148,163,184,0.18)"/><circle cx="12" cy="12" r="3.2" stroke="#38bdf8"/></svg></span></span><span>Configuración</span>
       </button>
       <button id="btn-tool-exit" type="button" class="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-600/30 text-rose-200 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
         <span>🚪</span><span>Salir al menú</span>
@@ -9613,8 +9614,8 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     </div>
 
     <div class="px-4 pt-3 pb-2 bg-slate-900/80 border-b border-slate-800 flex flex-wrap gap-2">
-      <button type="button" data-ftab="cuenta" class="flako-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer bg-indigo-600 text-white">👤 Mi Cuenta</button>
-      <button type="button" data-ftab="logros" class="flako-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer bg-slate-800 text-slate-300 hover:bg-slate-700">🏆 Logros (Todos)</button>
+      <button type="button" data-ftab="cuenta" class="flako-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer bg-indigo-600 text-white"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 16.5,5.5 16.5,10 12,12.5 7.5,10 7.5,5.5" fill="rgba(147,197,253,0.26)"/><path d="M4.5 20.5v-2.5l3.5-3h8l3.5 3v2.5"/><path d="M9.5 7.8h5" stroke="#38bdf8"/></svg></span> Mi Cuenta</button>
+      <button type="button" data-ftab="logros" class="flako-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer bg-slate-800 text-slate-300 hover:bg-slate-700"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="rgba(250,204,21,0.20)"/><path d="M7 6H4v2.5A3.5 3.5 0 0 0 7.5 12M17 6h3v2.5A3.5 3.5 0 0 1 16.5 12M12 14v5M8 20h8"/><polygon points="12,6.2 13.5,9.2 10.5,9.2" fill="#facc15" stroke="none"/></svg></span> Logros (Todos)</button>
       <button type="button" data-ftab="actividad" class="flako-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer bg-slate-800 text-slate-300 hover:bg-slate-700">🌍 Actividad</button>
       <button type="button" data-ftab="ranking" class="flako-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer bg-slate-800 text-slate-300 hover:bg-slate-700">📊 Ranking y Récords</button>
     </div>
@@ -9727,7 +9728,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
               <div id="fp-mapas" class="flex flex-wrap gap-1.5 text-xs"></div>
             </div>
             <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2">🎁 Futuras Recompensas Acumuladas</h4>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="8" width="18" height="4" fill="rgba(250,204,21,0.18)"/><path d="M5 12v8.5h14V12M12 8v12.5"/><path d="M12 8L8 4.5h3L12 8Zm0 0l4-3.5h-3L12 8Z" stroke="#f97316"/></svg></span> Futuras Recompensas Acumuladas</h4>
               <div id="fp-recompensas" class="flex flex-wrap gap-1.5 text-xs"></div>
             </div>
           </div>
@@ -9747,14 +9748,14 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       <section id="ftab-logros" class="flako-tab-panel hidden space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-amber-300">🏆 Logros Desbloqueados por la Comunidad</h3>
+            <h3 class="text-sm font-bold text-amber-300"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="rgba(250,204,21,0.20)"/><path d="M7 6H4v2.5A3.5 3.5 0 0 0 7.5 12M17 6h3v2.5A3.5 3.5 0 0 1 16.5 12M12 14v5M8 20h8"/><polygon points="12,6.2 13.5,9.2 10.5,9.2" fill="#facc15" stroke="none"/></svg></span> Logros Desbloqueados por la Comunidad</h3>
             <p class="text-xs text-slate-400">Lectura pública de todos los usuarios y sus premios futuros.</p>
           </div>
           <button type="button" class="btn-flako-refresh-pub px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">↻ Actualizar</button>
         </div>
         <div id="pub-logros-list" class="space-y-2"></div>
         <div class="pt-2 border-t border-slate-800">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">🎯 Catálogo de Logros y Futuras Recompensas</h4>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="rgba(239,68,68,0.16)"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="2" fill="#facc15" stroke="none"/></svg></span> Catálogo de Logros y Futuras Recompensas</h4>
           <div id="pub-logros-catalog" class="grid sm:grid-cols-2 gap-2"></div>
         </div>
       </section>
@@ -9797,7 +9798,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       <span class="text-xs font-extrabold tracking-wide text-cyan-200 group-hover:text-white uppercase">Guarda tus progresos</span>
     </div>
     <p class="text-[11px] text-slate-300 mt-1 leading-snug">Crea tu cuenta o inicia sesión para guardar récords y desbloquear <span class="text-sky-300 font-bold">Correr + 3 Barras</span>.</p>
-    <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/50 text-[10px] font-bold text-cyan-200">👤 Crear cuenta / Entrar →</div>
+    <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/50 text-[10px] font-bold text-cyan-200"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 16.5,5.5 16.5,10 12,12.5 7.5,10 7.5,5.5" fill="rgba(147,197,253,0.26)"/><path d="M4.5 20.5v-2.5l3.5-3h8l3.5 3v2.5"/><path d="M9.5 7.8h5" stroke="#38bdf8"/></svg></span> Crear cuenta / Entrar →</div>
     <span class="absolute left-1/2 -bottom-2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-slate-950 border-r-2 border-b-2 border-cyan-400/80"></span>
   </button>
 </div>
@@ -10132,7 +10133,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 
 <!-- FLAKO_FRONTVIEW_UI_START -->
 <button id="btn-hold-front-view" type="button" title="Mantén presionado (o tecla C) para ver tu avatar de frente" class="hidden fixed right-4 bottom-36 z-[45] px-3.5 py-2.5 rounded-2xl bg-slate-950/90 hover:bg-sky-950/90 active:bg-sky-600 border-2 border-sky-400/75 shadow-[0_0_18px_rgba(56,189,248,0.35)] backdrop-blur-md text-sky-100 text-xs font-extrabold tracking-wide select-none cursor-pointer transition">
-  👁️ DE FRENTE [C]
+  <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="2.5,12 7.5,6.5 16.5,6.5 21.5,12 16.5,17.5 7.5,17.5" fill="rgba(56,189,248,0.18)"/><circle cx="12" cy="12" r="2.6" fill="#38bdf8" stroke="none"/></svg></span> DE FRENTE [C]
 </button>
 <script>
 (function bindHoldFrontView() {
@@ -10487,7 +10488,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     <div class="p-5 space-y-4">
       <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-2">
         <div class="flex items-center justify-between text-xs">
-          <span id="mm-status-text" class="font-bold text-sky-200">🔍 Uniendo con sobrevivientes...</span>
+          <span id="mm-status-text" class="font-bold text-sky-200"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="rgba(56,189,248,0.16)"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span> Uniendo con sobrevivientes...</span>
           <span id="mm-count-badge" class="font-mono font-extrabold text-emerald-300">1 / 5</span>
         </div>
         <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -10504,7 +10505,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <button id="btn-mm-cancel" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold cursor-pointer">✕ Cancelar</button>
         <button id="btn-mm-force-start" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg cursor-pointer transition">
-          ⚡ Iniciar
+          <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="13.5,2 4.5,13.5 11.2,13.5 9.8,22 19.5,10.2 12.8,10.2" fill="rgba(250,204,21,0.28)"/></svg></span> Iniciar
         </button>
       </div>
     </div>
@@ -10512,7 +10513,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 </div>
 
 <!-- Boton de Mensajes Predeterminados + Drawer + Feed -->
-<button id="btn-flako-qmsg" type="button" class="hidden" title="Mensajes rápidos">💬</button>
+<button id="btn-flako-qmsg" type="button" class="hidden" title="Mensajes rápidos"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="3,4 21,4 21,16 10,16 5,20.5 5,16 3,16" fill="rgba(56,189,248,0.18)"/><path d="M7.5 9h9M7.5 12.5h5.5" stroke="#e2e8f0"/></svg></span></button>
 <div id="flako-qmsg-drawer" class="hidden"></div>
 <div id="flako-msg-feed"></div>
 <div id="flako-emote-stage"></div>
@@ -13605,25 +13606,25 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 <!-- Botones de Lobby: Amistades, mssg, Reclamar Regalo Nivel 5 -->
 <div id="flako-lobby-social-bar" class="hidden">
   <button id="btn-open-friends" type="button" class="flako-soc-btn is-cyan">
-    <span>👥</span><span>Amistades</span>
+    <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="9,4 12.5,6 12.5,9.5 9,11.5 5.5,9.5 5.5,6" fill="rgba(56,189,248,0.22)"/><path d="M3.5 19.5v-2.2l2.5-2.3h6l2.5 2.3v2.2"/><polygon points="16.5,5.5 19,7 19,9.8 16.5,11.2 14,9.8 14,7" stroke="#94a3b8"/><path d="M15.5 15.2h3.5l2 1.8v2.5" stroke="#94a3b8"/></svg></span></span><span>Amistades</span>
     <span id="badge-friend-reqs" class="flako-soc-badge hidden">0</span>
   </button>
   <button id="btn-open-mssg" type="button" class="flako-soc-btn">
-    <span>💬</span><span>mssg</span>
+    <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="3,4 21,4 21,16 10,16 5,20.5 5,16 3,16" fill="rgba(56,189,248,0.18)"/><path d="M7.5 9h9M7.5 12.5h5.5" stroke="#e2e8f0"/></svg></span></span><span>mssg</span>
     <span id="badge-unread-mssg" class="flako-soc-badge hidden">0</span>
   </button>
   <button id="btn-claim-shop-gift" type="button" class="flako-soc-btn is-gold hidden">
-    <span>🎁</span><span>Reclamar +1,000 🪙</span>
+    <span><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="8" width="18" height="4" fill="rgba(250,204,21,0.18)"/><path d="M5 12v8.5h14V12M12 8v12.5"/><path d="M12 8L8 4.5h3L12 8Zm0 0l4-3.5h-3L12 8Z" stroke="#f97316"/></svg></span></span><span>Reclamar +1,000 <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8" fill="rgba(250,204,21,0.20)"/><polygon points="12,7 16,12 12,17 8,12" fill="#facc15" stroke="none"/></svg></span></span>
   </button>
 </div>
 
 <!-- Barra superior exclusiva dentro de la Tienda 3D -->
 <div id="flako-shop-topbar" class="hidden">
   <span>🏪 TIENDA OFICIAL</span>
-  <span class="font-mono text-amber-300" id="shop-top-coins">0 🪙</span>
-  <span class="font-mono text-cyan-300" id="shop-top-gems">0 💎</span>
+  <span class="font-mono text-amber-300" id="shop-top-coins">0 <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8" fill="rgba(250,204,21,0.20)"/><polygon points="12,7 16,12 12,17 8,12" fill="#facc15" stroke="none"/></svg></span></span>
+  <span class="font-mono text-cyan-300" id="shop-top-gems">0 <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="6,4 18,4 22,10 12,21 2,10" fill="rgba(56,189,248,0.24)"/><path d="M2 10h20M12 4l-3 6 3 11 3-11-3-6Z"/></svg></span></span>
   <button id="btn-shop-open-catalog" type="button" class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[10.5px] cursor-pointer">📋 Catálogo</button>
-  <button id="btn-shop-exit-lobby" type="button" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-[10.5px] cursor-pointer">🏛️ Lobby</button>
+  <button id="btn-shop-exit-lobby" type="button" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-[10.5px] cursor-pointer"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 21,8 3,8" fill="rgba(56,189,248,0.22)"/><path d="M5.5 8v10M10 8v10M14 8v10M18.5 8v10M3 20h18"/></svg></span> Lobby</button>
 </div>
 
 <!-- Boton tactil especial en partida (Garras Runicas [G] / Martillo Roca) -->
@@ -13634,7 +13635,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 
 <!-- Notificacion rapida de amistad entrante -->
 <div id="flako-friend-req-toast" class="hidden">
-  <div class="font-extrabold text-emerald-300 text-xs">🤝 Solicitud de Amistad</div>
+  <div class="font-extrabold text-emerald-300 text-xs"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3.5 11.5l4-4 4.5 3 4.5-3 4 4-4 4.5-4.5-2.5L7.5 16l-4-4.5Z" fill="rgba(56,189,248,0.18)"/></svg></span> Solicitud de Amistad</div>
   <div id="fr-toast-msg" class="text-[11px] text-slate-200 mt-0.5">Un jugador quiere ser tu amigo.</div>
   <div class="flex items-center gap-2 mt-2">
     <button id="btn-fr-accept" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] cursor-pointer">Aceptar</button>
@@ -13651,8 +13652,8 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
         <h2 id="shop-modal-title" class="text-base font-extrabold text-white">Catálogo Oficial</h2>
       </div>
       <div class="flex items-center gap-2">
-        <span id="shop-bal-coins" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 font-mono text-xs font-extrabold">0 🪙</span>
-        <span id="shop-bal-gems" class="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-mono text-xs font-extrabold">0 💎</span>
+        <span id="shop-bal-coins" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 font-mono text-xs font-extrabold">0 <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8" fill="rgba(250,204,21,0.20)"/><polygon points="12,7 16,12 12,17 8,12" fill="#facc15" stroke="none"/></svg></span></span>
+        <span id="shop-bal-gems" class="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-mono text-xs font-extrabold">0 <span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="6,4 18,4 22,10 12,21 2,10" fill="rgba(56,189,248,0.24)"/><path d="M2 10h20M12 4l-3 6 3 11 3-11-3-6Z"/></svg></span></span>
         <button id="btn-close-shop-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">✕</button>
       </div>
     </div>
@@ -13667,7 +13668,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
       <div>
         <div class="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Plataforma Social</div>
-        <h2 class="text-base font-extrabold text-white">👥 Amistades</h2>
+        <h2 class="text-base font-extrabold text-white"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="9,4 12.5,6 12.5,9.5 9,11.5 5.5,9.5 5.5,6" fill="rgba(56,189,248,0.22)"/><path d="M3.5 19.5v-2.2l2.5-2.3h6l2.5 2.3v2.2"/><polygon points="16.5,5.5 19,7 19,9.8 16.5,11.2 14,9.8 14,7" stroke="#94a3b8"/><path d="M15.5 15.2h3.5l2 1.8v2.5" stroke="#94a3b8"/></svg></span> Amistades</h2>
       </div>
       <button id="btn-close-friends-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">✕</button>
     </div>
@@ -13686,7 +13687,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
       <div>
         <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Mensajes Respetuosos Predeterminados</div>
-        <h2 class="text-base font-extrabold text-white">💬 mssg</h2>
+        <h2 class="text-base font-extrabold text-white"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="3,4 21,4 21,16 10,16 5,20.5 5,16 3,16" fill="rgba(56,189,248,0.18)"/><path d="M7.5 9h9M7.5 12.5h5.5" stroke="#e2e8f0"/></svg></span> mssg</h2>
       </div>
       <button id="btn-close-mssg-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">✕</button>
     </div>
@@ -17370,7 +17371,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     return lv;
   }
 
-  function isAvatarLockedByLevel7() {
+  function isAvatarLockedByLevel7() { /* THRAX_AV_UNLOCK */ return false; 
     if (getGlobalLevelNow() >= 7) {
       try {
         if (!localStorage.getItem(LV7_LOCK_KEY)) {
@@ -17399,7 +17400,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
     return null;
   }
 
-  function enforceAvatarLevel7Rule() {
+  function enforceAvatarLevel7Rule() { /* THRAX_AV_UNLOCK */ return; 
     const locked = isAvatarLockedByLevel7();
     if (!locked) return;
 
@@ -17991,14 +17992,14 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 
 <!-- Barra de Jefe del Piso -->
 <div id="thrax-lv1-boss-bar" class="hidden">
-  <div id="lv1-boss-name">☠️ MOB ESPECIAL</div>
+  <div id="lv1-boss-name"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="7,4 17,4 20,8 19,15 16,17 16,20 8,20 8,17 5,15 4,8" fill="rgba(239,68,68,0.20)"/><rect x="8" y="9.5" width="2.4" height="2.4" fill="#ef4444" stroke="none"/><rect x="13.6" y="9.5" width="2.4" height="2.4" fill="#ef4444" stroke="none"/><path d="M10.5 16.5v3.5M13.5 16.5v3.5"/></svg></span> MOB ESPECIAL</div>
   <div class="lv1-boss-track"><div id="lv1-boss-fill"></div></div>
 </div>
 
 <!-- HUD de Estado Herido / Padecimiento -->
 <div id="thrax-downed-vignette" class="hidden"></div>
 <div id="thrax-downed-hud" class="hidden">
-  <div id="thrax-downed-title" class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">🩸 HERIDO EN EL SUELO · SOLO PISTOLA [R]</div>
+  <div id="thrax-downed-title" class="text-xs font-extrabold text-rose-300 uppercase tracking-wider"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5.5 4l3 16M12 3l.8 18M18.5 4.5l-3 15.5" stroke-width="2.4"/></svg></span> HERIDO EN EL SUELO · SOLO PISTOLA [R]</div>
   <div id="thrax-downed-sub" class="text-[11px] text-rose-100 mt-0.5">Quédate quieto para desangrarte lento — tus compañeros vienen a levantarte</div>
   <div class="thrax-bleed-track"><div id="thrax-bleed-fill"></div></div>
   <div id="thrax-revive-status" class="text-[11px] font-extrabold text-emerald-300 mt-1 hidden"></div>
@@ -18006,15 +18007,15 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 
 <!-- HUD de Paquete de Curacion en mano (5 segundos, 1 uso) -->
 <div id="thrax-medkit-hud" class="hidden">
-  <div id="thrax-medkit-title" class="text-xs font-extrabold text-emerald-300">🩹 PAQUETE DE CURACIÓN EN MANO (1 USO · 5s)</div>
+  <div id="thrax-medkit-title" class="text-xs font-extrabold text-emerald-300"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="3.5,7 20.5,7 20.5,19.5 3.5,19.5" fill="rgba(34,197,94,0.18)"/><path d="M9 7V4.5h6V7M12 10v6.5M8.8 13.2h6.4" stroke="#4ade80"/></svg></span> PAQUETE DE CURACIÓN EN MANO (1 USO · 5s)</div>
   <div id="thrax-medkit-sub" class="text-[11px] text-emerald-100 mt-0.5">Clic Derecho: Curarme · Clic Izquierdo mirando compañero: Curarlo · [H] Guardar</div>
   <div id="thrax-heal-bar-wrap" class="hidden">
     <div class="thrax-heal-track"><div id="thrax-heal-fill"></div></div>
     <div id="thrax-heal-sec" class="text-[11px] font-extrabold text-emerald-200 mt-1">Curando... 0.0 / 5.0s (armas bloqueadas)</div>
   </div>
   <div id="thrax-medkit-actions" class="flex items-center justify-center gap-2 mt-2">
-    <button id="btn-thrax-heal-self" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">🩹 Curarme (5s)</button>
-    <button id="btn-thrax-heal-ally" type="button" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">🤝 Curar Compañero</button>
+    <button id="btn-thrax-heal-self" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold cursor-pointer"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="3.5,7 20.5,7 20.5,19.5 3.5,19.5" fill="rgba(34,197,94,0.18)"/><path d="M9 7V4.5h6V7M12 10v6.5M8.8 13.2h6.4" stroke="#4ade80"/></svg></span> Curarme (5s)</button>
+    <button id="btn-thrax-heal-ally" type="button" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold cursor-pointer"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3.5 11.5l4-4 4.5 3 4.5-3 4 4-4 4.5-4.5-2.5L7.5 16l-4-4.5Z" fill="rgba(56,189,248,0.18)"/></svg></span> Curar Compañero</button>
     <button id="btn-thrax-heal-cancel" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-bold cursor-pointer">Guardar</button>
   </div>
 </div>
@@ -18022,7 +18023,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 <!-- Selector de Espectador al morir -->
 <div id="thrax-spec-selector" class="hidden">
   <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
-    <div class="text-xs font-extrabold text-sky-300">👁️ ESPECTANDO A: <span id="thrax-spec-cur-name" class="text-white">—</span></div>
+    <div class="text-xs font-extrabold text-sky-300"><span class="tx-ico"><svg class="tx-svg" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="2.5,12 7.5,6.5 16.5,6.5 21.5,12 16.5,17.5 7.5,17.5" fill="rgba(56,189,248,0.18)"/><circle cx="12" cy="12" r="2.6" fill="#38bdf8" stroke="none"/></svg></span> ESPECTANDO A: <span id="thrax-spec-cur-name" class="text-white">—</span></div>
     <div class="flex items-center gap-1.5">
       <button id="btn-thrax-spec-prev" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold cursor-pointer">◀</button>
       <button id="btn-thrax-spec-next" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold cursor-pointer">▶</button>
@@ -18764,11 +18765,60 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 })();
 </script>
 <!-- THRAX_SURVIVAL_MOD_END -->
-  <script src="beedrhokp.js?v=25"></script>
-    <script src="loadout_injectors.js?v=25"></script>
-  <script src="menu_tactical.js?v=25"></script>
-  <script src="weapons_pedestals_pro.js?v=25"></script>
-    <script src="beastkill_pro.js?v=25"></script>
-    <script src="thrax_brand_avatars.js?v=25"></script>
+  <script src="beedrhokp.js?v=27"></script>
+    <script src="loadout_injectors.js?v=27"></script>
+  <script src="menu_tactical.js?v=27"></script>
+  <script src="weapons_pedestals_pro.js?v=27"></script>
+    <script src="beastkill_pro.js?v=27"></script>
+    <!-- THRAX_ICONS_V27_START -->
+<style>.tx-ico{display:inline-flex;align-items:center;justify-content:center;width:1.18em;height:1.18em;vertical-align:-0.20em;flex-shrink:0;pointer-events:none;}.tx-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px rgba(15,23,42,0.55));}</style>
+<script>
+(function initThraxInlineIconsV27() {
+  const ICONS = {"trophy": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0V4Z\" fill=\"rgba(250,204,21,0.20)\"/><path d=\"M7 6H4v2.5A3.5 3.5 0 0 0 7.5 12M17 6h3v2.5A3.5 3.5 0 0 1 16.5 12M12 14v5M8 20h8\"/><polygon points=\"12,6.2 13.5,9.2 10.5,9.2\" fill=\"#facc15\" stroke=\"none\"/></svg></span>", "friends": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"9,4 12.5,6 12.5,9.5 9,11.5 5.5,9.5 5.5,6\" fill=\"rgba(56,189,248,0.22)\"/><path d=\"M3.5 19.5v-2.2l2.5-2.3h6l2.5 2.3v2.2\"/><polygon points=\"16.5,5.5 19,7 19,9.8 16.5,11.2 14,9.8 14,7\" stroke=\"#94a3b8\"/><path d=\"M15.5 15.2h3.5l2 1.8v2.5\" stroke=\"#94a3b8\"/></svg></span>", "chat": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"3,4 21,4 21,16 10,16 5,20.5 5,16 3,16\" fill=\"rgba(56,189,248,0.18)\"/><path d=\"M7.5 9h9M7.5 12.5h5.5\" stroke=\"#e2e8f0\"/></svg></span>", "user": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e2e8f0\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,3 16.5,5.5 16.5,10 12,12.5 7.5,10 7.5,5.5\" fill=\"rgba(147,197,253,0.26)\"/><path d=\"M4.5 20.5v-2.5l3.5-3h8l3.5 3v2.5\"/><path d=\"M9.5 7.8h5\" stroke=\"#38bdf8\"/></svg></span>", "coin": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8\" fill=\"rgba(250,204,21,0.20)\"/><polygon points=\"12,7 16,12 12,17 8,12\" fill=\"#facc15\" stroke=\"none\"/></svg></span>", "gem": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"6,4 18,4 22,10 12,21 2,10\" fill=\"rgba(56,189,248,0.24)\"/><path d=\"M2 10h20M12 4l-3 6 3 11 3-11-3-6Z\"/></svg></span>", "pack": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M8 7V4.5h8V7\"/><polygon points=\"5,7 19,7 20.5,20.5 3.5,20.5\" fill=\"rgba(56,189,248,0.18)\"/><path d=\"M4.5 13h15M9 13v3.5M15 13v3.5\" stroke=\"#f97316\"/></svg></span>", "gift": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" fill=\"rgba(250,204,21,0.18)\"/><path d=\"M5 12v8.5h14V12M12 8v12.5\"/><path d=\"M12 8L8 4.5h3L12 8Zm0 0l4-3.5h-3L12 8Z\" stroke=\"#f97316\"/></svg></span>", "fire": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M12.5 2.5L17 9l-1.5 1.5L19 14l-4.5 7.5h-5L5 14l3.5-4.5L9.5 11 12.5 2.5Z\" fill=\"rgba(249,115,22,0.28)\"/><polygon points=\"12,11.5 14.5,16 12,19 9.5,16\" fill=\"#facc15\" stroke=\"none\"/></svg></span>", "heart": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#4ade80\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,20.5 3.5,12 3.5,7.5 7,4.5 10.5,5.5 12,7.5 13.5,5.5 17,4.5 20.5,7.5 20.5,12\" fill=\"rgba(74,222,128,0.24)\"/><path d=\"M7.5 12h2.2l1.3-2.5 2 5 1.3-2.5h2.2\" stroke=\"#f8fafc\" stroke-width=\"1.6\"/></svg></span>", "heartRed": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,20.5 3.5,12 3.5,7.5 7,4.5 10.5,5.5 12,7.5 13.5,5.5 17,4.5 20.5,7.5 20.5,12\" fill=\"rgba(239,68,68,0.28)\"/></svg></span>", "drop": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M12 2.5L18.5 12.5A6.5 6.5 0 1 1 5.5 12.5L12 2.5Z\" fill=\"rgba(56,189,248,0.26)\"/><path d=\"M9.5 14a2.8 2.8 0 0 0 2.8 2.5\" stroke=\"#e0f2fe\"/></svg></span>", "bolt": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"13.5,2 4.5,13.5 11.2,13.5 9.8,22 19.5,10.2 12.8,10.2\" fill=\"rgba(250,204,21,0.28)\"/></svg></span>", "medkit": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#22c55e\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"3.5,7 20.5,7 20.5,19.5 3.5,19.5\" fill=\"rgba(34,197,94,0.18)\"/><path d=\"M9 7V4.5h6V7M12 10v6.5M8.8 13.2h6.4\" stroke=\"#4ade80\"/></svg></span>", "syringe": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#4ade80\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M17.5 3.5l3 3M15.5 5.5l3 3M6.5 14.5l8-8 3 3-8 8-3-3Z\" fill=\"rgba(74,222,128,0.22)\"/><path d=\"M6.5 14.5L3 21l6.5-3.5M10.5 10.5l2 2\"/></svg></span>", "gun": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e2e8f0\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M3 10.5h15.5l2.5 1.5v2h-6.5l-1 4.5H10l.8-4.5H7.2L5.5 17H3v-6.5Z\" fill=\"rgba(148,163,184,0.22)\"/><path d=\"M10 8h5\" stroke=\"#38bdf8\"/></svg></span>", "sword": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M19.5 4.5L10 14M19.5 4.5L15 5l-5.5 5.5L13.5 14.5 19 9l.5-4.5Z\" fill=\"rgba(56,189,248,0.24)\"/><path d=\"M7.5 12.5l4 4M5 19l3.5-3.5M4 17l3 3\" stroke=\"#f8fafc\"/></svg></span>", "bow": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M7 4c6.5 2 10 6 10 8s-3.5 6-10 8\"/><path d=\"M7 4v16\" stroke=\"#94a3b8\" stroke-width=\"1.3\"/><path d=\"M4 12h16M16.5 9l3.5 3-3.5 3\" stroke=\"#facc15\"/></svg></span>", "bomb": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,7 17.5,10 17.5,16.5 12,19.5 6.5,16.5 6.5,10\" fill=\"rgba(249,115,22,0.24)\"/><path d=\"M12 7V4.5h3.5M17.5 4.5l2-1.5\" stroke=\"#facc15\"/></svg></span>", "smoke": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 15.5h11a3.5 3.5 0 0 0 0-7h-1a4.5 4.5 0 0 0-8.5 1.5\"/><path d=\"M7 19h11\" stroke=\"#38bdf8\"/></svg></span>", "shield": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,2.5 20,6 20,13.5 12,21.5 4,13.5 4,6\" fill=\"rgba(56,189,248,0.20)\"/><path d=\"M9 12l2.2 2.2L15.5 9.8\" stroke=\"#f8fafc\"/></svg></span>", "beast": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M5.5 4l3 16M12 3l.8 18M18.5 4.5l-3 15.5\" stroke-width=\"2.4\"/></svg></span>", "skull": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f87171\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"7,4 17,4 20,8 19,15 16,17 16,20 8,20 8,17 5,15 4,8\" fill=\"rgba(239,68,68,0.20)\"/><rect x=\"8\" y=\"9.5\" width=\"2.4\" height=\"2.4\" fill=\"#ef4444\" stroke=\"none\"/><rect x=\"13.6\" y=\"9.5\" width=\"2.4\" height=\"2.4\" fill=\"#ef4444\" stroke=\"none\"/><path d=\"M10.5 16.5v3.5M13.5 16.5v3.5\"/></svg></span>", "lock": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" fill=\"rgba(148,163,184,0.18)\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5\"/></svg></span>", "unlock": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#4ade80\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" fill=\"rgba(74,222,128,0.20)\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 7.6-1.6M12 14.5v2.5\"/></svg></span>", "flash": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 10h9l3.5-2.5v9L13 14H4v-4Z\" fill=\"rgba(250,204,21,0.20)\"/><path d=\"M19 8.5l2.5-1M19 12h3M19 15.5l2.5 1\" stroke=\"#fde68a\"/></svg></span>", "stealth": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,3 20,9 18,19 6,19 4,9\" fill=\"rgba(56,189,248,0.18)\"/><path d=\"M7.5 12h9\" stroke=\"#38bdf8\" stroke-width=\"2.4\"/><path d=\"M9.5 12h1.5M13 12h1.5\" stroke=\"#ffffff\"/></svg></span>", "trap": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"3,13 7,8 12,12 17,8 21,13 18,18 6,18\" fill=\"rgba(245,158,11,0.20)\"/><circle cx=\"12\" cy=\"14.5\" r=\"2\" fill=\"#ef4444\" stroke=\"none\"/></svg></span>", "cam": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e2e8f0\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><rect x=\"3\" y=\"7\" width=\"13\" height=\"10\" fill=\"rgba(148,163,184,0.18)\"/><polygon points=\"16,10 21,7.5 21,16.5 16,14\"/><circle cx=\"9.5\" cy=\"12\" r=\"2.2\" stroke=\"#38bdf8\"/></svg></span>", "eye": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e2e8f0\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"2.5,12 7.5,6.5 16.5,6.5 21.5,12 16.5,17.5 7.5,17.5\" fill=\"rgba(56,189,248,0.18)\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"#38bdf8\" stroke=\"none\"/></svg></span>", "mouse": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><rect x=\"6.5\" y=\"3\" width=\"11\" height=\"18\" rx=\"5.5\" fill=\"rgba(148,163,184,0.16)\"/><path d=\"M12 3v6M12 6.5v2\" stroke=\"#38bdf8\"/></svg></span>", "base": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,3 21,8 3,8\" fill=\"rgba(56,189,248,0.22)\"/><path d=\"M5.5 8v10M10 8v10M14 8v10M18.5 8v10M3 20h18\"/></svg></span>", "refresh": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M19.5 9A7.8 7.8 0 0 0 6.2 6.2L4 8.5M4.5 15a7.8 7.8 0 0 0 13.3 2.8L20 15.5\"/><path d=\"M4 4.5v4h4M20 19.5v-4h-4\"/></svg></span>", "warn": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,3 21.5,19.5 2.5,19.5\" fill=\"rgba(250,204,21,0.20)\"/><path d=\"M12 9.5v4.8M12 17.2v.4\" stroke=\"#facc15\" stroke-width=\"2.4\"/></svg></span>", "check": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#4ade80\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,2.5 21.5,12 12,21.5 2.5,12\" fill=\"rgba(74,222,128,0.20)\"/><path d=\"M8 12.2l2.8 2.8L16.5 9.2\" stroke=\"#4ade80\" stroke-width=\"2.3\"/></svg></span>", "crate": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"4,7 12,3 20,7 20,17 12,21 4,17\" fill=\"rgba(250,204,21,0.16)\"/><path d=\"M4 7l8 4 8-4M12 11v10\"/></svg></span>", "fuel": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"6,7 14,7 18,11 18,20 6,20\" fill=\"rgba(239,68,68,0.22)\"/><path d=\"M9 7V4.5h4V7M9.5 12l5 5M14.5 12l-5 5\" stroke=\"#facc15\"/></svg></span>", "zoom": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\" fill=\"rgba(56,189,248,0.16)\"/><path d=\"M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6\"/></svg></span>", "mail": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" fill=\"rgba(56,189,248,0.16)\"/><path d=\"M3 6.5l9 6.5 9-6.5\"/></svg></span>", "leaf": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#4ade80\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M19.5 4.5C12 4.5 6 8.5 5 18.5c9.5-.8 14.5-6.2 14.5-14Z\" fill=\"rgba(74,222,128,0.24)\"/><path d=\"M5 18.5L13.5 10\"/></svg></span>", "coop": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M3.5 11.5l4-4 4.5 3 4.5-3 4 4-4 4.5-4.5-2.5L7.5 16l-4-4.5Z\" fill=\"rgba(56,189,248,0.18)\"/></svg></span>", "star": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#facc15\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,3 14.8,9 21,9.8 16.2,14 17.5,20.5 12,17.2 6.5,20.5 7.8,14 3,9.8 9.2,9\" fill=\"rgba(250,204,21,0.26)\"/></svg></span>", "sprint": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M5 12h9M10 7l5 5-5 5\" stroke=\"#38bdf8\" stroke-width=\"2.3\"/><path d=\"M15 7l5 5-5 5\" stroke=\"#facc15\" stroke-width=\"2.3\"/></svg></span>", "gear": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"12,3 15,5 19,5 20,9 22,12 20,15 19,19 15,19 12,21 9,19 5,19 4,15 2,12 4,9 5,5 9,5\" fill=\"rgba(148,163,184,0.18)\"/><circle cx=\"12\" cy=\"12\" r=\"3.2\" stroke=\"#38bdf8\"/></svg></span>", "target": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f87171\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"7.5\" fill=\"rgba(239,68,68,0.16)\"/><path d=\"M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"#facc15\" stroke=\"none\"/></svg></span>", "sound": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"4,9 9,9 14,5 14,19 9,15 4,15\" fill=\"rgba(56,189,248,0.20)\"/><path d=\"M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12\"/></svg></span>", "mute": "<span class=\"tx-ico\"><svg class=\"tx-svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><polygon points=\"4,9 9,9 14,5 14,19 9,15 4,15\" fill=\"rgba(148,163,184,0.16)\"/><path d=\"M17 9l5 6M22 9l-5 6\" stroke=\"#ef4444\"/></svg></span>"};
+  const MAP = {"🏆": "trophy", "👥": "friends", "💬": "chat", "👤": "user", "🪙": "coin", "💎": "gem", "🎒": "pack", "🎁": "gift", "🔥": "fire", "❤️": "heartRed", "❤": "heartRed", "💚": "heart", "💧": "drop", "⚡": "bolt", "🩹": "medkit", "💉": "syringe", "🔫": "gun", "⚔️": "sword", "⚔": "sword", "🏹": "bow", "💣": "bomb", "💨": "smoke", "🛡️": "shield", "🛡": "shield", "🩸": "beast", "☠️": "skull", "☠": "skull", "🔒": "lock", "🔓": "unlock", "🔦": "flash", "🥷": "stealth", "🪤": "trap", "🎥": "cam", "👁️": "eye", "👁": "eye", "🖱️": "mouse", "🖱": "mouse", "🏛️": "base", "🏛": "base", "🔄": "refresh", "⚠️": "warn", "⚠": "warn", "✅": "check", "📦": "crate", "⛽": "fuel", "🔍": "zoom", "📨": "mail", "🌿": "leaf", "🤝": "coop", "⭐": "star", "🏃‍♂️": "sprint", "🏃‍♀️": "sprint", "🏃": "sprint", "⚙️": "gear", "⚙": "gear", "🎯": "target", "🔊": "sound", "🔇": "mute"};
+  const RX = new RegExp("🏃‍♂️|🏃‍♀️|❤️|⚔️|🛡️|☠️|👁️|🖱️|🏛️|⚠️|⚙️|🏆|👥|💬|👤|🪙|💎|🎒|🎁|🔥|❤|💚|💧|⚡|🩹|💉|🔫|⚔|🏹|💣|💨|🛡|🩸|☠|🔒|🔓|🔦|🥷|🪤|🎥|👁|🖱|🏛|🔄|⚠|✅|📦|⛽|🔍|📨|🌿|🤝|⭐|🏃|⚙|🎯|🔊|🔇", "g");
+  function scan(root) {
+    if (!root || root.nodeType === 8) return;
+    try {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(n) {
+          const p = n.parentElement; if (!p) return NodeFilter.FILTER_REJECT;
+          const t = p.tagName;
+          if (t === "SCRIPT" || t === "STYLE" || t === "TEXTAREA" || t === "INPUT" || t === "SVG") return NodeFilter.FILTER_REJECT;
+          if (p.classList && p.classList.contains("tx-ico")) return NodeFilter.FILTER_REJECT;
+          const v = n.nodeValue; if (!v) return NodeFilter.FILTER_REJECT;
+          RX.lastIndex = 0; const ok = RX.test(v); RX.lastIndex = 0;
+          return ok ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        }
+      });
+      const list = []; let cur; while ((cur = w.nextNode())) list.push(cur);
+      list.forEach(tn => {
+        const val = tn.nodeValue || ""; RX.lastIndex = 0;
+        const frag = document.createDocumentFragment(); let last = 0, m;
+        while ((m = RX.exec(val)) !== null) {
+          if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+          const tmp = document.createElement("span"); tmp.innerHTML = ICONS[MAP[m[0]]] || "";
+          if (tmp.firstChild) frag.appendChild(tmp.firstChild);
+          last = m.index + m[0].length;
+        }
+        if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+        if (tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+      });
+    } catch (_) {}
+  }
+  let q = false;
+  function run() {
+    scan(document.body);
+    try {
+      new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; scan(document.body); }); })
+        .observe(document.body, { childList: true, characterData: true, subtree: true });
+    } catch (_) {}
+  }
+  window.ThraxIcons = { ICONS, scan };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+})();
+</script>
+<!-- THRAX_ICONS_V27_END -->
+  <script src="avatars_pro.js?v=27"></script>
 </body>
 </html>

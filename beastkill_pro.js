@@ -1018,7 +1018,7 @@
     if (BK.role === "beast" && BK.phase === "PLAYING") {
       BK.playerRig = makeBeastRig3D();
     } else {
-      BK.playerRig = (window.ThraxAvatars && window.ThraxAvatars.buildAvatar3D) ? window.ThraxAvatars.buildAvatar3D() : makeSurvivorRig3D({ name: getPlayerName(), shirt: 0xe2e8f0, hair: 0x38bdf8, css: "#38bdf8", showTag: false });
+      BK.playerRig = (window.ThraxAvatarsPro && window.ThraxAvatarsPro.buildProAvatar3D) ? window.ThraxAvatarsPro.buildProAvatar3D(window.ThraxAvatarsPro.getSavedGender()) : makeSurvivorRig3D({ name: getPlayerName(), shirt: 0xe2e8f0, hair: 0x38bdf8, css: "#38bdf8", showTag: false });
     }
     BK.playerRig.position.copy(BK.pos);
     BK.scene.add(BK.playerRig);
