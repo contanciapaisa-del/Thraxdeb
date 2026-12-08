@@ -157,19 +157,29 @@
   }
 
   function buildAllTextures() {
-    // 1. Suelo de bosque humedo con musgo, tierra y guijarros
+    // 1. Suelo de bosque organico sin rayas diagonales (PRNG determinista + musgo y hojas)
     makeTexPair("forest_ground", (x, bx) => {
-      x.fillStyle = "#223328"; x.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 900; i++) {
-        const px = (i * 73 + 17) % 256, py = (i * 139 + 29) % 256;
-        const r = 2 + (i % 5);
-        if (i % 4 === 0) { x.fillStyle = "rgba(20, 32, 24, 0.55)"; bx.fillStyle = "#555555"; }
-        else if (i % 4 === 1) { x.fillStyle = "rgba(52, 78, 56, 0.45)"; bx.fillStyle = "#9e9e9e"; }
-        else if (i % 4 === 2) { x.fillStyle = "rgba(68, 52, 36, 0.42)"; bx.fillStyle = "#707070"; }
-        else { x.fillStyle = "rgba(88, 96, 82, 0.25)"; bx.fillStyle = "#b8b8b8"; }
-        x.fillRect(px, py, r, r); bx.fillRect(px, py, r, r);
+      let s = 133791;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      x.fillStyle = "#223428"; x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 42; i++) {
+        const cx = rnd() * 256, cy = rnd() * 256, r = 14 + rnd() * 26;
+        const col = i % 3 === 0 ? "rgba(31,52,36,0.42)" : (i % 3 === 1 ? "rgba(48,42,31,0.34)" : "rgba(22,36,27,0.40)");
+        x.fillStyle = col;
+        x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
       }
-    }, 18, 18);
+      for (let i = 0; i < 1200; i++) {
+        const px = Math.floor(rnd() * 256), py = Math.floor(rnd() * 256);
+        const w = 1 + Math.floor(rnd() * 3), h = 1 + Math.floor(rnd() * 3);
+        const pick = i % 5;
+        if (pick === 0) { x.fillStyle = "rgba(18,28,21,0.52)"; bx.fillStyle = "#5c5c5c"; }
+        else if (pick === 1) { x.fillStyle = "rgba(56,88,60,0.46)"; bx.fillStyle = "#a8a8a8"; }
+        else if (pick === 2) { x.fillStyle = "rgba(74,58,40,0.40)"; bx.fillStyle = "#727272"; }
+        else if (pick === 3) { x.fillStyle = "rgba(42,68,48,0.45)"; bx.fillStyle = "#949494"; }
+        else { x.fillStyle = "rgba(96,104,92,0.24)"; bx.fillStyle = "#bcbcbc"; }
+        x.fillRect(px, py, w, h); bx.fillRect(px, py, w, h);
+      }
+    }, 16, 16);
 
     // 2. Sendero de adoquines de piedra desgastada
     makeTexPair("cobble_road", (x, bx) => {
@@ -412,22 +422,24 @@
 
   function makeSurvivorRig3D(cfg) {
     const root = new THREE.Group();
-    const shirtM = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.62 });
-    const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 });
-    const vestM  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.54, metalness: 0.32 });
-    const skinM  = new THREE.MeshStandardMaterial({ color: 0xeab992, roughness: 0.62 });
-    const hairM  = new THREE.MeshStandardMaterial({ color: cfg.hair || 0x1e293b, roughness: 0.72 });
+    const shirtM = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.60 });
+    const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.76 });
+    const vestM  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.54, metalness: 0.30 });
+    const skinM  = new THREE.MeshStandardMaterial({ color: 0xeab992, roughness: 0.60 });
+    const hairM  = new THREE.MeshStandardMaterial({ color: cfg.hair || 0x1e293b, roughness: 0.70 });
 
     const makeLeg = (sx) => {
-      const hip = new THREE.Group(); hip.position.set(sx, 0.86, 0);
-      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.082, 0.43, 10), pantsM); th.position.y = -0.215; th.castShadow = true;
-      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.38, 10), pantsM); sh.position.y = -0.62; sh.castShadow = true;
-      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.13, 0.27), vestM); bt.position.set(0, -0.80, 0.045);
-      hip.add(th, sh, bt); return hip;
+      const hip = new THREE.Group(); hip.position.set(sx, 0.88, 0);
+      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.082, 0.44, 10), pantsM); th.position.y = -0.22; th.castShadow = true;
+      const knee = new THREE.Group(); knee.position.y = -0.44;
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.064, 0.38, 10), pantsM); sh.position.y = -0.19; sh.castShadow = true;
+      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.13, 0.27), vestM); bt.position.set(0, -0.38, 0.045);
+      knee.add(sh, bt); hip.add(th, knee);
+      return { hip, knee };
     };
     const legL = makeLeg(-0.135), legR = makeLeg(0.135);
 
-    const upper = new THREE.Group(); upper.position.y = 0.90;
+    const upper = new THREE.Group(); upper.position.y = 0.92;
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.20, 0.60, 12), shirtM); torso.position.y = 0.30; torso.scale.set(1.16, 1.0, 0.72); torso.castShadow = true;
     const vest  = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.44, 0.36), vestM); vest.position.y = 0.32;
     const pack  = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.18), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })); pack.position.set(0, 0.34, -0.26);
@@ -445,14 +457,16 @@
 
     const makeArm = (sx) => {
       const sh = new THREE.Group(); sh.position.set(sx, 0.52, 0);
-      const a = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.58, 10), shirtM); a.position.y = -0.29; a.castShadow = true;
-      const h = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.10), vestM); h.position.y = -0.60;
-      sh.add(a, h); return sh;
+      const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.30, 10), shirtM); ua.position.y = -0.15; ua.castShadow = true;
+      const elbow = new THREE.Group(); elbow.position.y = -0.30;
+      const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.28, 10), shirtM); fa.position.y = -0.14; fa.castShadow = true;
+      const h  = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.085, 0.095), vestM); h.position.y = -0.29;
+      elbow.add(fa, h); sh.add(ua, elbow);
+      return { sh, elbow };
     };
     const armL = makeArm(-0.31), armR = makeArm(0.31);
-    upper.add(armL, armR);
+    upper.add(armL.sh, armR.sh);
 
-    // Armas visibles en 3a persona (se activan al recoger en baules)
     const swordM = makeRunicSword3D();
     swordM.scale.setScalar(0.88); swordM.position.set(0.32, 0.25, 0.42); swordM.rotation.y = Math.PI; swordM.visible = false;
     const bowM = makeCompositeBow3D();
@@ -468,9 +482,15 @@
       root.add(spr);
     }
 
-    root.add(legL, legR, upper);
-    root.userData.parts = { legL, legR, upper, armL, armR, head, swordM, bowM, ctx, tex, spr, css: cfg.css || "#38bdf8", name: cfg.name || "Bot" };
+    root.add(legL.hip, legR.hip, upper);
+    root.userData.parts = { legL, legR, upper, armL, armR, headGrp: head, swordM, bowM, ctx, tex, spr, css: cfg.css || "#38bdf8", name: cfg.name || "Bot" };
     return root;
+  }
+
+  function lerpAngle(a, b, t) {
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
   }
 
   function refreshBotTag(bot) {
@@ -518,7 +538,7 @@
     pitch: -0.10,
     hp: 100,
     maxHp: 100,
-    stamina: 100,
+    stamina: 100, staminaExhausted: false, sprintToggle: false, sprintingNow: false,
     crouching: false,
     hiddenInBush: false,
     noise: 0,
@@ -822,6 +842,7 @@
 
       <div id="bk-pro-actions" class="bk-hide">
         <button id="bk-act-atk"   type="button" class="bk-pro-btn is-red ${isTouch ? "" : "bk-hide"}">⚔️ ATACAR</button>
+        <button id="bk-act-run"   type="button" class="bk-pro-btn">⚡ Correr [Shift]</button>
         <button id="bk-act-crch"  type="button" class="bk-pro-btn">🥷 Sigilo [C]</button>
         <button id="bk-act-flsh"  type="button" class="bk-pro-btn is-on">🔦 Luz [F]</button>
         <button id="bk-act-med"   type="button" class="bk-pro-btn is-green bk-hide">🩹 Cura [H]</button>
@@ -852,6 +873,7 @@
     root.querySelector("#bk-pro-cam-btn").onclick = toggleCameraView;
     root.querySelector("#bk-pro-prompt").onclick = () => { if (BK.promptFn) BK.promptFn(); };
     root.querySelector("#bk-act-atk").onclick = performPlayerAttack;
+    root.querySelector("#bk-act-run").onclick = () => { BK.sprintToggle = !BK.sprintToggle; if (BK.sprintToggle) { BK.crouching = false; const cb = BK.rootEl.querySelector("#bk-act-crch"); if (cb) cb.classList.remove("is-on"); } const rb = BK.rootEl.querySelector("#bk-act-run"); if (rb) rb.classList.toggle("is-on", BK.sprintToggle); };
     root.querySelector("#bk-act-crch").onclick = toggleCrouch;
     root.querySelector("#bk-act-flsh").onclick = toggleFlashlight;
     root.querySelector("#bk-act-med").onclick = useMedkit;
@@ -1017,8 +1039,19 @@
   function attachPlayer3DRig() {
     if (BK.role === "beast" && BK.phase === "PLAYING") {
       BK.playerRig = makeBeastRig3D();
+    } else if (window.ThraxAvatarsPro && window.ThraxAvatarsPro.buildProAvatar3D) {
+      BK.playerRig = window.ThraxAvatarsPro.buildProAvatar3D(window.ThraxAvatarsPro.getSavedGender());
+      const pts = BK.playerRig.userData.parts;
+      if (pts && pts.upper && !pts.swordM) {
+        const swordM = makeRunicSword3D();
+        swordM.scale.setScalar(0.88); swordM.position.set(0.32, 0.26, 0.42); swordM.rotation.y = Math.PI; swordM.visible = false;
+        const bowM = makeCompositeBow3D();
+        bowM.scale.setScalar(0.85); bowM.position.set(-0.26, 0.30, 0.40); bowM.rotation.y = Math.PI; bowM.visible = false;
+        pts.upper.add(swordM, bowM);
+        pts.swordM = swordM; pts.bowM = bowM;
+      }
     } else {
-      BK.playerRig = (window.ThraxAvatarsPro && window.ThraxAvatarsPro.buildProAvatar3D) ? window.ThraxAvatarsPro.buildProAvatar3D(window.ThraxAvatarsPro.getSavedGender()) : makeSurvivorRig3D({ name: getPlayerName(), shirt: 0xe2e8f0, hair: 0x38bdf8, css: "#38bdf8", showTag: false });
+      BK.playerRig = makeSurvivorRig3D({ name: getPlayerName(), shirt: 0xe2e8f0, hair: 0x38bdf8, css: "#38bdf8", showTag: false });
     }
     BK.playerRig.position.copy(BK.pos);
     BK.scene.add(BK.playerRig);
@@ -1820,8 +1853,9 @@
       if (pt.mesh.position.y > 7.5) pt.mesh.position.y = 0.4;
     });
 
-    // Movimiento del jugador (en SPAWN y PLAYING)
+    // Movimiento del jugador (Sprint REAL 9.4 m/s + FOV dinamico + articulacion completa)
     let speedNow = 0;
+    BK.sprintingNow = false;
     if ((BK.phase === "SPAWN" || (BK.phase === "PLAYING" && BK.alive)) && BK.trappedT <= 0) {
       let ix = 0, iz = 0;
       if (BK.keys.KeyW || BK.keys.ArrowUp) iz += 1;
@@ -1831,14 +1865,43 @@
       if (BK.joy.active) { ix += BK.joy.x; iz -= BK.joy.y; }
 
       const mag = Math.hypot(ix, iz);
+      if (BK.staminaExhausted && BK.stamina >= 22) BK.staminaExhausted = false;
+
       if (mag > 0.08) {
         ix /= Math.max(1, mag); iz /= Math.max(1, mag);
-        const wantSprint = (BK.keys.ShiftLeft || BK.keys.ShiftRight) && BK.stamina > 4 && !BK.crouching;
-        let baseSpd = BK.role === "beast" && BK.phase === "PLAYING" ? (BK.lungeActiveT > 0 ? 10.6 : 7.4) : 5.2;
-        if (BK.crouching) baseSpd = 2.85;
-        else if (BK.speedBoostT > 0) baseSpd = 7.8;
-        else if (wantSprint) { baseSpd = 7.1; BK.stamina = Math.max(0, BK.stamina - 22 * dt); }
-        else BK.stamina = Math.min(100, BK.stamina + 14 * dt);
+        const shiftHeld = !!(BK.keys.ShiftLeft || BK.keys.ShiftRight || BK.sprintToggle);
+        if (shiftHeld && BK.crouching) {
+          BK.crouching = false;
+          const cb = BK.rootEl ? BK.rootEl.querySelector("#bk-act-crch") : null;
+          if (cb) cb.classList.remove("is-on");
+        }
+        const canSprint = shiftHeld && !BK.staminaExhausted && BK.stamina > 1 && !BK.crouching;
+
+        let baseSpd = 4.8;
+        if (BK.role === "beast" && BK.phase === "PLAYING") {
+          baseSpd = BK.lungeActiveT > 0 ? 11.4 : (canSprint ? 9.2 : 7.2);
+          if (canSprint) { BK.sprintingNow = true; BK.stamina = Math.max(0, BK.stamina - 16 * dt); }
+          else BK.stamina = Math.min(100, BK.stamina + 16 * dt);
+        } else if (BK.crouching) {
+          baseSpd = 2.8;
+          BK.stamina = Math.min(100, BK.stamina + 18 * dt);
+        } else if (BK.speedBoostT > 0) {
+          baseSpd = shiftHeld ? 11.2 : 8.2;
+          BK.sprintingNow = shiftHeld;
+          BK.stamina = 100;
+        } else if (canSprint) {
+          baseSpd = 9.4;
+          BK.sprintingNow = true;
+          BK.stamina = Math.max(0, BK.stamina - 22 * dt);
+          if (BK.stamina <= 0.5) {
+            BK.staminaExhausted = true;
+            BK.sprintToggle = false;
+            const rb = BK.rootEl ? BK.rootEl.querySelector("#bk-act-run") : null;
+            if (rb) rb.classList.remove("is-on");
+          }
+        } else {
+          BK.stamina = Math.min(100, BK.stamina + 15 * dt);
+        }
 
         const sinY = Math.sin(BK.yaw), cosY = Math.cos(BK.yaw);
         const wx = (-sinY * iz) + (cosY * ix);
@@ -1849,25 +1912,61 @@
         speedNow = baseSpd;
 
         const prevStep = Math.floor(BK.stepPhase / Math.PI);
-        BK.stepPhase += dt * baseSpd * 1.9;
+        BK.stepPhase += dt * baseSpd * 1.95;
         if (Math.floor(BK.stepPhase / Math.PI) !== prevStep && !BK.crouching) playSfx("step");
       } else {
-        BK.stamina = Math.min(100, BK.stamina + 18 * dt);
+        BK.stamina = Math.min(100, BK.stamina + 20 * dt);
       }
     } else if (BK.trappedT > 0) {
       BK.trappedT = Math.max(0, BK.trappedT - dt);
     }
 
-    // Animar rig del jugador en 3a persona
+    if (BK.camera) {
+      const wantFov = BK.sprintingNow ? 78 : (BK.crouching ? 63 : 68);
+      if (Math.abs(BK.camera.fov - wantFov) > 0.08) {
+        BK.camera.fov += (wantFov - BK.camera.fov) * Math.min(1, dt * 8.5);
+        BK.camera.updateProjectionMatrix();
+      }
+    }
+
     if (BK.playerRig) {
       BK.playerRig.position.copy(BK.pos);
       BK.playerRig.rotation.y = BK.yaw + Math.PI;
-      BK.playerRig.scale.y = BK.crouching ? 0.78 : 1.0;
+      BK.playerRig.scale.y = BK.crouching ? 0.80 : 1.0;
       const pts = BK.playerRig.userData.parts;
       if (pts && pts.legL) {
-        const sw = speedNow > 0.2 ? Math.sin(BK.stepPhase) * 0.65 : 0;
-        pts.legL.rotation.x = sw; pts.legR.rotation.x = -sw;
-        pts.armL.rotation.x = -sw * 0.5; pts.armR.rotation.x = sw * 0.5 - (BK.attackAnimT > 0 ? 1.2 : 0);
+        const isArt = !!(pts.legL.hip && pts.armL && pts.armL.sh);
+        if (speedNow > 0.25) {
+          const ph = BK.stepPhase;
+          const sw = Math.sin(ph) * (BK.sprintingNow ? 0.88 : 0.64);
+          if (isArt) {
+            pts.legL.hip.rotation.x  = sw;
+            pts.legL.knee.rotation.x = Math.max(0, -Math.cos(ph)) * (BK.sprintingNow ? 1.05 : 0.72);
+            pts.legR.hip.rotation.x  = -sw;
+            pts.legR.knee.rotation.x = Math.max(0, Math.cos(ph)) * (BK.sprintingNow ? 1.05 : 0.72);
+            pts.armL.sh.rotation.x   = -sw * (BK.sprintingNow ? 0.82 : 0.56);
+            pts.armL.elbow.rotation.x = (BK.sprintingNow ? -0.78 : -0.28) - Math.max(0, -sw) * 0.35;
+            pts.armR.sh.rotation.x   = (BK.attackAnimT > 0 ? -1.45 : sw * (BK.sprintingNow ? 0.82 : 0.56));
+            pts.armR.elbow.rotation.x = (BK.sprintingNow ? -0.78 : -0.28) - Math.max(0, sw) * 0.35;
+            if (pts.upper) pts.upper.rotation.x = BK.sprintingNow ? 0.24 : 0.08;
+          } else {
+            pts.legL.rotation.x = sw; pts.legR.rotation.x = -sw;
+            pts.armL.rotation.x = -sw * 0.55; pts.armR.rotation.x = sw * 0.55 - (BK.attackAnimT > 0 ? 1.2 : 0);
+          }
+          BK.playerRig.position.y = Math.abs(Math.sin(ph)) * (BK.sprintingNow ? 0.085 : 0.048);
+        } else {
+          if (isArt) {
+            pts.legL.hip.rotation.x *= 0.78; pts.legL.knee.rotation.x *= 0.78;
+            pts.legR.hip.rotation.x *= 0.78; pts.legR.knee.rotation.x *= 0.78;
+            pts.armL.sh.rotation.x  *= 0.78; pts.armL.elbow.rotation.x *= 0.78;
+            pts.armR.sh.rotation.x  = BK.attackAnimT > 0 ? -1.45 : pts.armR.sh.rotation.x * 0.78;
+            pts.armR.elbow.rotation.x *= 0.78;
+            if (pts.upper) pts.upper.rotation.x *= 0.80;
+          } else {
+            pts.legL.rotation.x *= 0.80; pts.legR.rotation.x *= 0.80;
+            pts.armL.rotation.x *= 0.80; pts.armR.rotation.x *= 0.80;
+          }
+        }
       }
     }
 
@@ -2001,13 +2100,16 @@
         if (pg.age >= pg.maxAge) { BK.scene.remove(pg.mesh); pg.mat.dispose(); BK.pings.splice(i, 1); }
       }
 
-      // IA de bots supervivientes entrenados
+      // IA y locomocion fluida avanzada de los companeros bots (giro suave, separacion, antiatascos y articulacion)
       const beastPos = BK.role === "beast" ? BK.pos : (BK.beastBot && BK.beastBot.alive ? BK.beastBot.pos : null);
       BK.bots.forEach((bot, idx) => {
         if (!bot.alive) return;
         if (bot.trappedT > 0) { bot.trappedT = Math.max(0, bot.trappedT - dt); return; }
         if (bot.attackCd > 0) bot.attackCd -= dt;
+        if (bot.attackAnimT > 0) bot.attackAnimT = Math.max(0, bot.attackAnimT - dt);
         if (bot.pingCd > 0) bot.pingCd -= dt;
+        if (bot.vx === undefined) { bot.vx = 0; bot.vz = 0; bot.stuckT = 0; bot.lastCheckPos = bot.pos.clone(); }
+
         BK.traps.forEach(tr => {
           if (tr.active && Math.hypot(bot.pos.x - tr.x, bot.pos.z - tr.z) < 0.90) {
             tr.active = false; tr.mesh.visible = false; bot.trappedT = 2.4; bot.hp = Math.max(1, bot.hp - 14);
@@ -2016,38 +2118,53 @@
         });
 
         const dB = beastPos ? Math.hypot(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z) : 999;
-        let gx = 0, gz = 0, spd = 4.9, want = false; bot.hidden = false;
+        let gx = bot.pos.x, gz = bot.pos.z, wantSpd = 0, want = false, faceYaw = bot.mesh.rotation.y;
+        bot.hidden = false;
+        const strafeSide = (idx % 2 === 0 ? 1 : -1);
 
         if (BK.baseUnlocked && !bot.weapon) {
           const ch = BK.chests[idx % 2];
-          gx = ch.x; gz = ch.z + 1.4; spd = 5.6; want = true;
+          gx = ch.x; gz = ch.z + 1.5; wantSpd = 6.6; want = true;
           if (Math.hypot(bot.pos.x - ch.x, bot.pos.z - ch.z) < 2.8) {
             ch.opened = true; bot.weapon = (idx % 2 === 0) ? "sword" : "bow"; bot.hp = Math.min(bot.maxHp, bot.hp + 45);
             const pts = bot.mesh.userData.parts; if (pts) { pts.swordM.visible = bot.weapon === "sword"; pts.bowM.visible = bot.weapon === "bow"; }
             refreshBotTag(bot); showBkToast("⚔️ " + bot.name + " equipó " + (bot.weapon === "sword" ? "Espada Rúnica" : "Arco Compuesto") + " en la Base.", 2000);
           }
         } else if (bot.weapon && beastPos) {
-          const ideal = bot.weapon === "bow" ? 13 : 2.5;
-          if (dB > ideal) { gx = beastPos.x; gz = beastPos.z; spd = 5.4; want = true; }
-          else if (bot.weapon === "bow" && dB < 8.0) { gx = bot.pos.x + (bot.pos.x - beastPos.x); gz = bot.pos.z + (bot.pos.z - beastPos.z); spd = 5.0; want = true; }
-          bot.mesh.rotation.y = Math.atan2(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z);
+          const dxB = beastPos.x - bot.pos.x, dzB = beastPos.z - bot.pos.z;
+          const invD = 1 / Math.max(0.01, dB);
+          faceYaw = Math.atan2(dxB, dzB);
+          if (bot.weapon === "bow") {
+            const radPush = dB < 9.5 ? -1.0 : (dB > 16 ? 0.9 : 0.0);
+            gx = bot.pos.x + (dxB * invD * radPush - dzB * invD * strafeSide * 0.75) * 4;
+            gz = bot.pos.z + (dzB * invD * radPush + dxB * invD * strafeSide * 0.75) * 4;
+            wantSpd = dB < 9.5 ? 6.4 : 4.8; want = true;
+          } else {
+            if (dB > 2.5) {
+              gx = beastPos.x - dzB * invD * strafeSide * 1.1;
+              gz = beastPos.z + dxB * invD * strafeSide * 1.1;
+              wantSpd = 6.6; want = true;
+            }
+          }
           if (bot.attackCd <= 0) {
-            if (bot.weapon === "sword" && dB < 3.6) { bot.attackCd = 0.72; damageBeast(52, new THREE.Vector3(), false); playSfx("slash"); }
-            else if (bot.weapon === "bow" && dB < 26 && hasLOS(bot.pos.x, bot.pos.z, beastPos.x, beastPos.z)) {
-              bot.attackCd = 1.15;
-              fireArrow3D(new THREE.Vector3(bot.pos.x, 1.45, bot.pos.z), new THREE.Vector3(beastPos.x - bot.pos.x, 0.35, beastPos.z - bot.pos.z).normalize(), false, 48);
+            if (bot.weapon === "sword" && dB < 3.6) {
+              bot.attackCd = 0.70; bot.attackAnimT = 0.36;
+              damageBeast(52, new THREE.Vector3(), false); playSfx("slash");
+            } else if (bot.weapon === "bow" && dB < 26 && hasLOS(bot.pos.x, bot.pos.z, beastPos.x, beastPos.z)) {
+              bot.attackCd = 1.12; bot.attackAnimT = 0.28;
+              fireArrow3D(new THREE.Vector3(bot.pos.x, 1.45, bot.pos.z), new THREE.Vector3(dxB, 0.35, dzB).normalize(), false, 48);
               playSfx("bow");
             }
           }
         } else {
-          if (dB < 12 && bot.roleAI !== "distract") {
-            const bush = BK.bushes.find(b => Math.hypot(b.x - bot.pos.x, b.z - bot.pos.z) < 9 && Math.hypot(b.x - beastPos.x, b.z - beastPos.z) > 7);
-            if (bush && Math.hypot(bush.x - bot.pos.x, bush.z - bot.pos.z) < 1.8) { bot.hidden = true; spd = 0; }
-            else { gx = bot.pos.x + (bot.pos.x - beastPos.x); gz = bot.pos.z + (bot.pos.z - beastPos.z); spd = 5.8; want = true; }
+          if (dB < 13 && bot.roleAI !== "distract") {
+            const bush = BK.bushes.find(b => Math.hypot(b.x - bot.pos.x, b.z - bot.pos.z) < 9.5 && Math.hypot(b.x - beastPos.x, b.z - beastPos.z) > 7.2);
+            if (bush && Math.hypot(bush.x - bot.pos.x, bush.z - bot.pos.z) < 1.8) { bot.hidden = true; wantSpd = 0; }
+            else { gx = bot.pos.x + (bot.pos.x - beastPos.x); gz = bot.pos.z + (bot.pos.z - beastPos.z); wantSpd = 6.8; want = true; }
           } else {
             const sw = BK.switches.find(s => !s.done);
             if (sw) {
-              gx = sw.x; gz = sw.z + 1.3; spd = 5.0; want = true;
+              gx = sw.x; gz = sw.z + 1.4; wantSpd = 5.4; want = true;
               if (Math.hypot(bot.pos.x - sw.x, bot.pos.z - sw.z) < 2.8) {
                 sw.done = true; sw.ledMat.color.setHex(0x22c55e); sw.beamMat.color.setHex(0x22c55e); sw.light.color.setHex(0x22c55e);
                 BK.switchesDone += 1; playSfx("switch"); emitSoundPing(sw.x, sw.z, 0.95, 0x38bdf8);
@@ -2058,16 +2175,90 @@
           }
         }
 
-        if (want && spd > 0.1) {
+        let targetVx = 0, targetVz = 0;
+        if (want && wantSpd > 0.1) {
           const dx = gx - bot.pos.x, dz = gz - bot.pos.z, dl = Math.hypot(dx, dz) || 1;
           const [sx, sz] = steer(bot, dx / dl, dz / dl);
-          bot.pos.x += sx * spd * dt; bot.pos.z += sz * spd * dt; resolveCols(bot.pos, 0.50);
-          bot.mesh.rotation.y = Math.atan2(sx, sz); bot.phase += dt * spd * 2.1;
-          const pts = bot.mesh.userData.parts;
-          if (pts) { const w = Math.sin(bot.phase) * 0.6; pts.legL.rotation.x = w; pts.legR.rotation.x = -w; pts.armL.rotation.x = -w * 0.4; pts.armR.rotation.x = w * 0.4; }
-          if (spd > 5.2 && bot.pingCd <= 0) { bot.pingCd = 2.4; emitSoundPing(bot.pos.x, bot.pos.z, 0.72, 0xfacc15); }
+          targetVx = sx * wantSpd; targetVz = sz * wantSpd;
+          if (!bot.weapon || dB > 18) faceYaw = Math.atan2(sx, sz);
         }
-        bot.mesh.position.copy(bot.pos);
+
+        BK.bots.forEach((o, oi) => {
+          if (oi === idx || !o.alive) return;
+          const sdx = bot.pos.x - o.pos.x, sdz = bot.pos.z - o.pos.z, sd = Math.hypot(sdx, sdz);
+          if (sd > 0.01 && sd < 1.8) { const f = (1.8 - sd) * 2.8; targetVx += (sdx / sd) * f; targetVz += (sdz / sd) * f; }
+        });
+        if (BK.role === "survivor" && BK.alive) {
+          const pdx = bot.pos.x - BK.pos.x, pdz = bot.pos.z - BK.pos.z, pd = Math.hypot(pdx, pdz);
+          if (pd > 0.01 && pd < 1.55) { const f = (1.55 - pd) * 2.6; targetVx += (pdx / pd) * f; targetVz += (pdz / pd) * f; }
+        }
+
+        const acc = Math.min(1, dt * 8.5);
+        bot.vx += (targetVx - bot.vx) * acc;
+        bot.vz += (targetVz - bot.vz) * acc;
+        bot.pos.x += bot.vx * dt; bot.pos.z += bot.vz * dt;
+        resolveCols(bot.pos, 0.50);
+
+        const realSpd = Math.hypot(bot.vx, bot.vz);
+        if (want && wantSpd > 1.5) {
+          bot.stuckT += dt;
+          if (bot.stuckT > 0.85) {
+            if (bot.pos.distanceTo(bot.lastCheckPos) < 0.35) bot.avoidSign *= -1;
+            bot.lastCheckPos.copy(bot.pos); bot.stuckT = 0;
+          }
+        } else { bot.stuckT = 0; }
+
+        bot.mesh.rotation.y = lerpAngle(bot.mesh.rotation.y, faceYaw, Math.min(1, dt * 10.5));
+        bot.mesh.position.set(bot.pos.x, 0, bot.pos.z);
+
+        const pts = bot.mesh.userData.parts;
+        if (pts && pts.legL && pts.legL.hip) {
+          const runK = realSpd > 5.8 ? 1.0 : 0.0;
+          if (bot.hidden) {
+            bot.mesh.scale.y += (0.76 - bot.mesh.scale.y) * Math.min(1, dt * 8);
+            pts.legL.hip.rotation.x = -0.45; pts.legL.knee.rotation.x = 0.85;
+            pts.legR.hip.rotation.x = -0.45; pts.legR.knee.rotation.x = 0.85;
+            pts.upper.rotation.x = 0.25;
+          } else {
+            bot.mesh.scale.y += (1.0 - bot.mesh.scale.y) * Math.min(1, dt * 8);
+            if (realSpd > 0.35) {
+              bot.phase += dt * realSpd * 2.15;
+              const ph = bot.phase, sw = Math.sin(ph) * (0.62 + runK * 0.24);
+              pts.legL.hip.rotation.x  = sw;
+              pts.legL.knee.rotation.x = Math.max(0, -Math.cos(ph)) * (0.68 + runK * 0.32);
+              pts.legR.hip.rotation.x  = -sw;
+              pts.legR.knee.rotation.x = Math.max(0, Math.cos(ph)) * (0.68 + runK * 0.32);
+              pts.upper.rotation.x = 0.07 + runK * 0.16;
+              pts.upper.rotation.z = Math.sin(ph) * 0.04;
+              bot.mesh.position.y = Math.abs(Math.sin(ph)) * (0.045 + runK * 0.035);
+            } else {
+              pts.legL.hip.rotation.x *= 0.80; pts.legL.knee.rotation.x *= 0.80;
+              pts.legR.hip.rotation.x *= 0.80; pts.legR.knee.rotation.x *= 0.80;
+              pts.upper.rotation.x *= 0.82; pts.upper.rotation.z *= 0.82;
+            }
+            const atkSwing = bot.attackAnimT > 0 ? Math.sin((bot.attackAnimT / 0.36) * Math.PI) : 0;
+            if (bot.weapon === "bow") {
+              pts.armL.sh.rotation.x = -1.35; pts.armL.elbow.rotation.x = -0.15;
+              pts.armR.sh.rotation.x = -1.25 - atkSwing * 0.3; pts.armR.elbow.rotation.x = -0.85;
+            } else if (bot.weapon === "sword") {
+              pts.armR.sh.rotation.x = -0.65 - atkSwing * 1.35; pts.armR.elbow.rotation.x = -0.35 + atkSwing * 0.2;
+              pts.armL.sh.rotation.x = realSpd > 0.35 ? -Math.sin(bot.phase) * 0.55 : -0.15; pts.armL.elbow.rotation.x = -0.30;
+            } else if (realSpd > 0.35) {
+              const swA = Math.sin(bot.phase) * (0.55 + runK * 0.28);
+              pts.armL.sh.rotation.x = -swA; pts.armL.elbow.rotation.x = -0.30 - runK * 0.45;
+              pts.armR.sh.rotation.x =  swA; pts.armR.elbow.rotation.x = -0.30 - runK * 0.45;
+            }
+          }
+          if (pts.headGrp && beastPos && dB < 22) {
+            const lookAng = Math.atan2(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z) - bot.mesh.rotation.y;
+            let rel = ((lookAng + Math.PI) % (Math.PI * 2)) - Math.PI;
+            if (rel < -Math.PI) rel += Math.PI * 2;
+            pts.headGrp.rotation.y = Math.max(-0.75, Math.min(0.75, rel));
+          } else if (pts.headGrp) {
+            pts.headGrp.rotation.y *= 0.85;
+          }
+        }
+        if (realSpd > 5.4 && bot.pingCd <= 0) { bot.pingCd = 2.4; emitSoundPing(bot.pos.x, bot.pos.z, 0.72, 0xfacc15); }
       });
 
       // IA de La Bestia (cuando es controlada por bot)
@@ -2151,7 +2342,7 @@
       r.querySelector("#bk-pro-beast-fill").style.width = Math.max(0, (BK.beastHp / BK.beastMaxHp) * 100) + "%";
       r.querySelector("#bk-pro-hp-txt").textContent = Math.ceil(BK.hp) + " / " + BK.maxHp;
       r.querySelector("#bk-pro-hp-bar").style.width = Math.max(0, (BK.hp / BK.maxHp) * 100) + "%";
-      r.querySelector("#bk-pro-st-txt").textContent = Math.round(BK.stamina) + "%";
+      r.querySelector("#bk-pro-st-txt").textContent = (BK.sprintingNow ? "CORRIENDO · " : (BK.staminaExhausted ? "AGOTADO · " : "")) + Math.round(BK.stamina) + "%";
       r.querySelector("#bk-pro-st-bar").style.width = Math.round(BK.stamina) + "%";
 
       if (BK.role === "beast") {

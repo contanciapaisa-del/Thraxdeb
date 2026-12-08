@@ -2568,7 +2568,7 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
       return geo;
     }
 
-    function populatePlayerRig(root, gender) {
+    function populatePlayerRig(root, gender) { /* THRAX_POP_AVPRO_V28 */ if (window.ThraxAvatarsPro && window.ThraxAvatarsPro.applyToRig) { setTimeout(() => window.ThraxAvatarsPro.applyToRig(root, gender), 0); } 
       while (root.children.length) root.remove(root.children[0]);
       const isFemale = gender === "female";
 
@@ -18765,11 +18765,11 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 })();
 </script>
 <!-- THRAX_SURVIVAL_MOD_END -->
-  <script src="beedrhokp.js?v=27"></script>
-    <script src="loadout_injectors.js?v=27"></script>
-  <script src="menu_tactical.js?v=27"></script>
-  <script src="weapons_pedestals_pro.js?v=27"></script>
-    <script src="beastkill_pro.js?v=27"></script>
+  <script src="beedrhokp.js?v=28"></script>
+    <script src="loadout_injectors.js?v=28"></script>
+  <script src="menu_tactical.js?v=28"></script>
+  <script src="weapons_pedestals_pro.js?v=28"></script>
+    <script src="beastkill_pro.js?v=28"></script>
     <!-- THRAX_ICONS_V27_START -->
 <style>.tx-ico{display:inline-flex;align-items:center;justify-content:center;width:1.18em;height:1.18em;vertical-align:-0.20em;flex-shrink:0;pointer-events:none;}.tx-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px rgba(15,23,42,0.55));}</style>
 <script>
@@ -18819,6 +18819,6 @@ return maxW !== undefined ? origFill.call(this, s, x, y, maxW) : origFill.call(t
 })();
 </script>
 <!-- THRAX_ICONS_V27_END -->
-  <script src="avatars_pro.js?v=27"></script>
+  <script src="avatars_pro.js?v=28"></script>
 </body>
 </html>
