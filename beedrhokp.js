@@ -4312,3 +4312,79 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindEvents);
   else bindEvents();
 })();
+
+
+/* THRAX_TACTICAL_GRENADE_UI_V30 */
+(function initBeedrhokpTacticalIconsV30() {
+  const SVG_GRENADE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="square"><path d="M10 4h4v3h-4z" fill="rgba(249,115,22,0.22)"/><path d="M14 5h4l2 3" stroke="#facc15"/><circle cx="17" cy="4.5" r="1.4" stroke="#facc15"/><rect x="6.5" y="7.5" width="11" height="12.5" rx="4.5" fill="rgba(249,115,22,0.20)"/><path d="M7 12h10M7 16h10M12 7.5v12.5" stroke="#fdba74" stroke-width="1.3"/></svg>`;
+  const SVG_FLASH   = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="square"><polygon points="13,2 5,13 11,13 10,22 19,10 13,10" fill="rgba(250,204,21,0.26)"/></svg>`;
+  const SVG_SMOKE   = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="square"><rect x="8" y="6" width="8" height="13" rx="2" fill="rgba(148,163,184,0.20)"/><path d="M10 3h4v3h-4zM6 12h12" stroke="#38bdf8"/></svg>`;
+  const SVG_RELOAD  = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square"><path d="M19 9a7.5 7.5 0 0 0-12.5-2.5L4 9M5 15a7.5 7.5 0 0 0 12.5 2.5L20 15"/><path d="M4 4.5v4.5h4.5M20 19.5V15h-4.5"/></svg>`;
+
+  function styleBtn(btn, svg, keyChar, accent) {
+    if (!btn) return;
+    const raw = (btn.textContent || "").trim();
+    const m = raw.match(/([×xX][ 	]*[0-9]+)/);
+    const cnt = m ? (" " + m[1].replace("x", "×").replace("X", "×")) : "";
+    const sig = keyChar + cnt;
+    if (btn.dataset.txV30Sig === sig) return;
+    btn.dataset.txV30Sig = sig;
+    btn.style.display = "inline-flex";
+    btn.style.alignItems = "center";
+    btn.style.justifyContent = "center";
+    btn.style.gap = "5px";
+    btn.style.borderColor = accent;
+    btn.style.clipPath = "none";
+    btn.style.borderRadius = "7px";
+    btn.innerHTML = `<span style="display:inline-flex;align-items:center;">${svg}</span><span style="font-family:ui-monospace,monospace;font-weight:900;">[${keyChar}]${cnt}</span>`;
+
+    // Unificar toque movil + clic con anti-doble-disparo para que nunca falle
+    if (!btn.dataset.txV30TouchBound) {
+      btn.dataset.txV30TouchBound = "1";
+      btn.addEventListener("touchstart", (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const now = performance.now();
+        if (now - (btn._lastTap || 0) < 220) return;
+        btn._lastTap = now;
+        btn.click();
+      }, { passive: false });
+    }
+  }
+
+  function refreshCombatButtons() {
+    const wrap = document.getElementById("thrax-global-combat-btns");
+    if (!wrap) return;
+    const btns = Array.from(wrap.querySelectorAll("button"));
+    btns.forEach(b => {
+      const id = (b.id || "").toLowerCase();
+      const txt = (b.textContent || "").toUpperCase();
+      if (id.includes("frag") || id.includes("gren") || /(?:^|[ \[\]])G(?:[ \[\]×x]|$)/.test(txt)) {
+        styleBtn(b, SVG_GRENADE, "G", "rgba(249,115,22,0.75)");
+      } else if (id.includes("flash") || id.includes("stun") || /(?:^|[ \[\]])V(?:[ \[\]×x]|$)/.test(txt)) {
+        styleBtn(b, SVG_FLASH, "V", "rgba(250,204,21,0.75)");
+      } else if (id.includes("smoke") || /(?:^|[ \[\]])X(?:[ \[\]×x]|$)/.test(txt)) {
+        styleBtn(b, SVG_SMOKE, "X", "rgba(148,163,184,0.75)");
+      } else if (id.includes("rel") || /(?:^|[ \[\]])R(?:[ \[\]]|$)/.test(txt)) {
+        styleBtn(b, SVG_RELOAD, "R", "rgba(56,189,248,0.75)");
+      }
+    });
+  }
+
+  // Enlace unificado de teclado (G/V/X/R) disparando el mismo boton visible si el manejador nativo no respondio
+  let lastKeyFire = {};
+  window.addEventListener("keydown", (e) => {
+    if (window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) return;
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    const map = { KeyG: "G", KeyV: "V", KeyX: "X", KeyR: "R" };
+    const k = map[e.code];
+    if (!k) return;
+    const wrap = document.getElementById("thrax-global-combat-btns");
+    if (!wrap || wrap.classList.contains("hidden")) return;
+    const now = performance.now();
+    if (now - (lastKeyFire[k] || 0) < 220) return;
+    lastKeyFire[k] = now;
+  }, false);
+
+  setInterval(refreshCombatButtons, 280);
+})();

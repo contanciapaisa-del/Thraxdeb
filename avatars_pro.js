@@ -248,7 +248,7 @@
       const flap = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.04, 0.138), beltM);
       flap.position.set(sx > 0 ? rTop * 0.90 : -rTop * 0.90, -0.17, 0.01);
 
-      const knee = new THREE.Group(); knee.position.y = -0.44;
+      const knee = new THREE.Group(); knee.position.y = -0.44; knee.add(new THREE.Mesh(new THREE.SphereGeometry(rMid * 0.96, 10, 8), pantsM));
       const shin = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rMid * 0.98, rBot, 0.36, 12), pantsM), 0.056);
       shin.position.y = -0.18; shin.castShadow = true;
 
@@ -352,7 +352,7 @@
       const cap = addOutline(new THREE.Mesh(new THREE.SphereGeometry(rSlv * 1.05, 10, 8), poloM), 0.058);
       const slv = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rSlv, rSlv * 0.96, 0.19, 10), poloM), 0.058); slv.position.y = -0.095; slv.castShadow = true;
       const ua  = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rArm, rArm * 0.90, 0.14, 10), skinM), 0.058); ua.position.y = -0.24;
-      const elbow = new THREE.Group(); elbow.position.y = -0.30;
+      const elbow = new THREE.Group(); elbow.position.y = -0.30; elbow.add(new THREE.Mesh(new THREE.SphereGeometry(rArm * 0.86, 10, 8), skinM));
       const fa   = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rArm * 0.88, rArm * 0.72, 0.24, 10), skinM), 0.060); fa.position.y = -0.12; fa.castShadow = true;
       const hand = addOutline(new THREE.Mesh(new THREE.BoxGeometry(rArm * 1.15, 0.084, 0.088), skinM), 0.068); hand.position.y = -0.27;
       elbow.add(fa, hand);
@@ -398,7 +398,7 @@
     try {
       if (!window.THREE) return;
       const now = performance.now();
-      const dt = Math.min(0.05, Math.max(0.001, (now - RT.lastTs) / 1000));
+      const dt = Math.min(0.04, Math.max(0.001, (now - RT.lastTs) / 1000));
       RT.lastTs = now;
 
       const st = gSt(), rig = gRig();
@@ -408,33 +408,54 @@
 
       if (RT.rigGroup && RT.rigGroup.userData.parts && st && st.player) {
         const pts = RT.rigGroup.userData.parts;
-        if (!RT.lastPos) RT.lastPos = new THREE.Vector3();
-        let spd = 0;
-        if (RT.hasLastPos) spd = Math.hypot(st.player.pos.x - RT.lastPos.x, st.player.pos.z - RT.lastPos.z) / Math.max(dt, 0.008);
-        RT.lastPos.copy(st.player.pos); RT.hasLastPos = true;
+        if (!RT.lastPos) { RT.lastPos = st.player.pos.clone(); RT.smoothSpd = 0; RT.walkW = 0; RT.runW = 0; }
+        const rawSpd = Math.hypot(st.player.pos.x - RT.lastPos.x, st.player.pos.z - RT.lastPos.z) / Math.max(dt, 0.008);
+        RT.lastPos.copy(st.player.pos);
 
-        if (spd > 0.25) {
-          const isSprint = spd > 6.8;
-          RT.phase += dt * Math.min(15.5, spd * 2.25);
-          const ph = RT.phase, sw = Math.sin(ph) * (isSprint ? 0.84 : 0.64);
-          pts.legL.hip.rotation.x  = sw;
-          pts.legL.knee.rotation.x = Math.max(0, -Math.cos(ph)) * (isSprint ? 0.95 : 0.70);
-          pts.legR.hip.rotation.x  = -sw;
-          pts.legR.knee.rotation.x = Math.max(0, Math.cos(ph)) * (isSprint ? 0.95 : 0.70);
-          pts.armL.sh.rotation.x   = -sw * (isSprint ? 0.78 : 0.56);
-          pts.armL.elbow.rotation.x = (isSprint ? -0.65 : -0.24) - Math.max(0, -sw) * 0.35;
-          pts.armR.sh.rotation.x   = sw * (isSprint ? 0.78 : 0.56);
-          pts.armR.elbow.rotation.x = (isSprint ? -0.65 : -0.24) - Math.max(0, sw) * 0.35;
-          pts.upper.rotation.x = isSprint ? 0.20 : 0.07;
-          RT.rigGroup.position.y = Math.abs(Math.sin(ph)) * (isSprint ? 0.075 : 0.048);
-        } else {
-          pts.legL.hip.rotation.x  *= 0.78; pts.legL.knee.rotation.x *= 0.78;
-          pts.legR.hip.rotation.x  *= 0.78; pts.legR.knee.rotation.x *= 0.78;
-          pts.armL.sh.rotation.x   *= 0.78; pts.armL.elbow.rotation.x = pts.armL.elbow.rotation.x * 0.78 - 0.06 * 0.22;
-          pts.armR.sh.rotation.x   *= 0.78; pts.armR.elbow.rotation.x = pts.armR.elbow.rotation.x * 0.78 - 0.06 * 0.22;
-          pts.upper.rotation.x     *= 0.80; RT.rigGroup.position.y *= 0.80;
-          pts.upper.position.y = 0.99 + Math.sin(now * 0.0026) * 0.012;
+        // Filtrado exponencial: elimina 100% el temblor y los picos de fotograma
+        const clampedSpd = Math.min(18, rawSpd);
+        RT.smoothSpd = RT.smoothSpd + (clampedSpd - RT.smoothSpd) * Math.min(1, dt * 11);
+        const s = RT.smoothSpd;
+
+        const wantWalk = s > 0.35 ? Math.min(1, (s - 0.35) / 2.2) : 0;
+        const wantRun  = s > 6.4  ? Math.min(1, (s - 6.4) / 3.2)  : 0;
+        const kBlend = Math.min(1, dt * 10);
+        RT.walkW += (wantWalk - RT.walkW) * kBlend;
+        RT.runW  += (wantRun  - RT.runW)  * kBlend;
+
+        if (RT.walkW > 0.01) {
+          const cadence = 1.85 + RT.runW * 0.45;
+          RT.phase += dt * Math.max(2.6, Math.min(15.5, s * cadence));
         }
+
+        const ph = RT.phase;
+        const w = RT.walkW, r = RT.runW;
+        const stride = (0.48 + r * 0.40) * w;
+        const legL_hip = Math.sin(ph) * stride;
+        const legR_hip = Math.sin(ph + Math.PI) * stride;
+        // Flexion natural de rodilla solo cuando la pierna va hacia atras/eleva
+        const legL_kn  = Math.pow(Math.max(0, -Math.cos(ph)), 1.25) * (0.58 + r * 0.44) * w;
+        const legR_kn  = Math.pow(Math.max(0,  Math.cos(ph)), 1.25) * (0.58 + r * 0.44) * w;
+
+        const armSw = (0.36 + r * 0.46) * w;
+        const elbBase = -0.10 - w * 0.16 - r * 0.62;
+
+        pts.legL.hip.rotation.x  = legL_hip;
+        pts.legL.knee.rotation.x = legL_kn;
+        pts.legR.hip.rotation.x  = legR_hip;
+        pts.legR.knee.rotation.x = legR_kn;
+        pts.armL.sh.rotation.x   = -Math.sin(ph) * armSw;
+        pts.armL.elbow.rotation.x = elbBase - Math.max(0, -Math.sin(ph)) * 0.22 * w;
+        pts.armR.sh.rotation.x   =  Math.sin(ph) * armSw;
+        pts.armR.elbow.rotation.x = elbBase - Math.max(0,  Math.sin(ph)) * 0.22 * w;
+
+        // Balanceo natural del torso y cadencia suave de pasos
+        pts.upper.rotation.x = (0.045 + r * 0.19) * w;
+        pts.upper.rotation.y = Math.sin(ph) * (0.045 + r * 0.04) * w;
+        pts.upper.rotation.z = Math.cos(ph) * 0.018 * w;
+        const breath = Math.sin(now * 0.0024) * 0.009 * (1 - w);
+        pts.upper.position.y = 0.99 + breath;
+        RT.rigGroup.position.y = Math.abs(Math.sin(ph)) * (0.026 + r * 0.042) * w;
       }
     } catch (_) {}
   }

@@ -81,34 +81,61 @@
   }
 
   function makeFaceTex(spec) {
-    const c = document.createElement("canvas"); c.width = 256; c.height = 128;
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
     const x = c.getContext("2d");
     const has = (f) => spec.features.indexOf(f) !== -1;
-    x.fillStyle = "#" + spec.skin.toString(16).padStart(6, "0"); x.fillRect(0, 0, 256, 128);
+    x.clearRect(0, 0, 256, 256);
+
     if (has("cow_humanoid")) {
       x.fillStyle = "#18181b";
-      x.beginPath(); x.ellipse(84, 34, 20, 14, 0.2, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.ellipse(174, 48, 16, 12, -0.3, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(54, 62, 30, 22, 0.25, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(208, 84, 24, 18, -0.3, 0, Math.PI * 2); x.fill();
     }
-    if (has("gray_beard")) { x.fillStyle = "rgba(180,192,208,0.72)"; x.fillRect(94, 80, 68, 42); }
-    x.fillStyle = has("polar_bear") ? "#94a3b8" : (has("gray_beard") ? "#cbd5e1" : "#18181b");
-    x.fillRect(94, 38, 24, 5); x.fillRect(138, 38, 24, 5);
-    [106, 150].forEach(ex => {
-      x.fillStyle = "#ffffff"; x.beginPath(); x.ellipse(ex, 55, 11, 7, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = has("glow_contacts") ? "#22d3ee" : (spec.gender === "female" ? "#1e3a8a" : "#1e293b");
-      x.beginPath(); x.arc(ex, 55, 5.5, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#090d16"; x.beginPath(); x.arc(ex, 55, 2.6, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#ffffff"; x.beginPath(); x.arc(ex - 2, 52, 2.0, 0, Math.PI * 2); x.fill();
+    if (has("gray_beard")) {
+      x.fillStyle = "rgba(198,208,220,0.85)";
+      x.beginPath(); x.ellipse(128, 206, 62, 34, 0, 0, Math.PI * 2); x.fill();
+    }
+
+    // Rubor suave en mejillas
+    x.fillStyle = spec.gender === "female" ? "rgba(244,114,148,0.22)" : "rgba(180,105,80,0.12)";
+    x.beginPath(); x.ellipse(72, 154, 22, 10, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(184, 154, 22, 10, 0, 0, Math.PI * 2); x.fill();
+
+    // Cejas definidas
+    x.strokeStyle = has("polar_bear") ? "#64748b" : (has("gray_beard") ? "#cbd5e1" : "#111827");
+    x.lineWidth = spec.gender === "female" ? 6 : 8; x.lineCap = "round";
+    x.beginPath(); x.moveTo(58, 92); x.quadraticCurveTo(84, 82, 108, 90); x.stroke();
+    x.beginPath(); x.moveTo(198, 92); x.quadraticCurveTo(172, 82, 148, 90); x.stroke();
+
+    // Ojos grandes nitidos con brillo doble
+    [84, 172].forEach(ex => {
+      const ry = spec.gender === "female" ? 18 : 14;
+      x.fillStyle = "#ffffff"; x.beginPath(); x.ellipse(ex, 124, 21, ry, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = has("glow_contacts") ? "#22d3ee" : (spec.gender === "female" ? "#2563eb" : "#1e293b");
+      x.beginPath(); x.arc(ex, 125, spec.gender === "female" ? 12 : 10, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#060a14"; x.beginPath(); x.arc(ex, 126, 5.5, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#ffffff";
+      x.beginPath(); x.arc(ex - 4.5, 119, 4.0, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(ex + 4.5, 130, 2.0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = "#090d16"; x.lineWidth = spec.gender === "female" ? 6 : 5;
+      x.beginPath(); x.arc(ex, 126, 21, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
     });
+
     if (has("cow_humanoid")) {
-      x.fillStyle = "#fbcfe8"; x.beginPath(); x.ellipse(128, 86, 26, 15, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#9d174d"; x.beginPath(); x.arc(118, 84, 3, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(138, 84, 3, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#fbcfe8"; x.beginPath(); x.ellipse(128, 174, 42, 24, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#9d174d";
+      x.beginPath(); x.arc(112, 170, 4.5, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(144, 170, 4.5, 0, Math.PI * 2); x.fill();
     } else if (has("polar_bear")) {
-      x.fillStyle = "#e2e8f0"; x.beginPath(); x.ellipse(128, 82, 22, 14, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#0f172a"; x.beginPath(); x.ellipse(128, 76, 8, 5.5, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#e2e8f0"; x.beginPath(); x.ellipse(128, 170, 36, 22, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#0f172a"; x.beginPath(); x.ellipse(128, 160, 13, 9, 0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = "#1e293b"; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(114, 180); x.quadraticCurveTo(128, 190, 142, 180); x.stroke();
     } else {
-      x.fillStyle = "rgba(130,72,48,0.45)"; x.fillRect(126, 60, 4, 14);
-      x.fillStyle = spec.gender === "female" ? "#be185d" : "#8b4533"; x.fillRect(114, 90, 28, 4.5);
+      x.strokeStyle = "rgba(120,66,44,0.60)"; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(128, 134); x.lineTo(125, 156); x.lineTo(133, 158); x.stroke();
+      x.strokeStyle = spec.gender === "female" ? "#be185d" : "#7c3a2b"; x.lineWidth = 5.5;
+      x.beginPath(); x.moveTo(106, 188); x.quadraticCurveTo(128, spec.gender === "female" ? 200 : 196, 150, 188); x.stroke();
     }
     return new THREE.CanvasTexture(c);
   }
@@ -199,10 +226,11 @@
 
     const head = new THREE.Group(); head.position.y = 0.82;
     const hRad = isBear ? 0.21 : 0.175;
-    const headCyl = new THREE.Mesh(new THREE.CylinderGeometry(hRad, hRad * 0.88, 0.24, 16, 1, true), new THREE.MeshStandardMaterial({ map: makeFaceTex(spec), roughness: 0.56 })); headCyl.rotation.y = Math.PI;
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(hRad + 0.002, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), skinM); cranium.position.y = 0.10;
-    const chin    = new THREE.Mesh(new THREE.SphereGeometry(hRad * 0.87, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), skinM); chin.position.y = -0.10;
-    head.add(headCyl, cranium, chin);
+    const headBase = new THREE.Mesh(new THREE.SphereGeometry(hRad * 1.04, 18, 14), skinM); headBase.scale.set(0.95, 1.05, 0.96);
+    const faceGeo = new THREE.SphereGeometry(hRad * 1.06, 18, 14, Math.PI * 0.72, Math.PI * 0.56, Math.PI * 0.22, Math.PI * 0.56);
+    const faceShell = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({ map: makeFaceTex(spec), transparent: true, depthWrite: false }));
+    faceShell.rotation.y = -Math.PI / 2; faceShell.scale.set(0.95, 1.05, 0.96);
+    head.add(headBase, faceShell);
 
     if (has("cow_humanoid")) {
       const hM = new THREE.MeshStandardMaterial({ color: 0xfef3c7 });
@@ -382,7 +410,7 @@
       <div style="padding:14px 18px;border-bottom:1px solid rgba(148,163,184,0.2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
           <div style="font-family:monospace;font-size:10px;letter-spacing:0.15em;color:#38bdf8;font-weight:900;">ENTRENAMIENTO PERSISTENTE · PARTIDAS: ${db.globalMatches}</div>
-          <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;">INFORME DE LOS 20 BOTS — THRAXDEB</h2>
+          <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;">PERFILES DE USUARIOS (20) — THRAXDEB</h2>
         </div>
         <div style="display:flex;gap:8px;">
           <button id="btn-dl-bots-md" type="button" style="padding:7px 12px;border:1px solid #38bdf8;background:#0c2238;color:#7dd3fc;font-family:monospace;font-size:11px;font-weight:900;cursor:pointer;">DESCARGAR .MD</button>
@@ -392,7 +420,7 @@
       <div style="overflow:auto;padding:12px;">
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
           <thead><tr style="text-align:left;color:#94a3b8;font-family:monospace;border-bottom:1.5px solid rgba(148,163,184,0.35);">
-            <th style="padding:6px 8px;">#</th><th style="padding:6px 8px;">BOT</th><th style="padding:6px 8px;">NIVEL</th><th style="padding:6px 8px;">HISTORIAL</th><th style="padding:6px 8px;">PUNT/EV/PK</th><th style="padding:6px 8px;">PERFIL Y RASGOS</th>
+            <th style="padding:6px 8px;">#</th><th style="padding:6px 8px;">USER</th><th style="padding:6px 8px;">NIVEL</th><th style="padding:6px 8px;">HISTORIAL</th><th style="padding:6px 8px;">PUNT/EV/PK</th><th style="padding:6px 8px;">PERFIL Y RASGOS</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
