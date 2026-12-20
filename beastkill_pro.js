@@ -421,70 +421,74 @@
   }
 
   function makeSurvivorRig3D(cfg) {
-    const root = new THREE.Group();
-    const shirtM = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.60 });
-    const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.76 });
-    const vestM  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.54, metalness: 0.30 });
-    const skinM  = new THREE.MeshStandardMaterial({ color: 0xeab992, roughness: 0.60 });
-    const hairM  = new THREE.MeshStandardMaterial({ color: cfg.hair || 0x1e293b, roughness: 0.70 });
+    const root = (window.ThraxBody3D && window.ThraxBody3D.buildRealisticHuman)
+      ? window.ThraxBody3D.buildRealisticHuman({
+          id: cfg.name || "user",
+          name: cfg.name || "User",
+          gender: cfg.gender || "male",
+          shirt: cfg.shirt || 0x334155,
+          pants: 0x1e293b,
+          skin: 0xeab992,
+          hair: cfg.hair || 0x1e293b,
+          css: cfg.css || "#38bdf8",
+          features: ["short_sleeve", "cargo_pockets"]
+        })
+      : new THREE.Group();
 
-    const makeLeg = (sx) => {
-      const hip = new THREE.Group(); hip.position.set(sx, 0.88, 0);
-      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.082, 0.44, 10), pantsM); th.position.y = -0.22; th.castShadow = true;
-      const knee = new THREE.Group(); knee.position.y = -0.44;
-      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.064, 0.38, 10), pantsM); sh.position.y = -0.19; sh.castShadow = true;
-      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.13, 0.27), vestM); bt.position.set(0, -0.38, 0.045);
-      knee.add(sh, bt); hip.add(th, knee);
-      return { hip, knee };
-    };
-    const legL = makeLeg(-0.135), legR = makeLeg(0.135);
-
-    const upper = new THREE.Group(); upper.position.y = 0.92;
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.20, 0.60, 12), shirtM); torso.position.y = 0.30; torso.scale.set(1.16, 1.0, 0.72); torso.castShadow = true;
-    const vest  = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.44, 0.36), vestM); vest.position.y = 0.32;
-    const pack  = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.18), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })); pack.position.set(0, 0.34, -0.26);
-    upper.add(torso, vest, pack);
-
-    const head = new THREE.Group(); head.position.y = 0.82;
-    const faceM = new THREE.MeshStandardMaterial({ map: makeFaceCanvasTex(cfg.css || "#38bdf8", cfg.style === "beard"), roughness: 0.58 });
-    const headCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.155, 0.24, 14, 1, true), faceM); headCyl.rotation.y = Math.PI;
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.176, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), skinM); cranium.position.y = 0.10;
-    const chin    = new THREE.Mesh(new THREE.SphereGeometry(0.152, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), skinM); chin.position.y = -0.10;
-    const hair    = new THREE.Mesh(new THREE.SphereGeometry(0.198, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairM); hair.position.set(0, 0.115, -0.01);
-    const backH   = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), hairM); backH.scale.set(0.98, 1.08, 0.68); backH.position.set(0, 0.01, -0.09);
-    head.add(headCyl, cranium, chin, hair, backH);
-    upper.add(head);
-
-    const makeArm = (sx) => {
-      const sh = new THREE.Group(); sh.position.set(sx, 0.52, 0);
-      const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.30, 10), shirtM); ua.position.y = -0.15; ua.castShadow = true;
-      const elbow = new THREE.Group(); elbow.position.y = -0.30;
-      const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.28, 10), shirtM); fa.position.y = -0.14; fa.castShadow = true;
-      const h  = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.085, 0.095), vestM); h.position.y = -0.29;
-      elbow.add(fa, h); sh.add(ua, elbow);
-      return { sh, elbow };
-    };
-    const armL = makeArm(-0.31), armR = makeArm(0.31);
-    upper.add(armL.sh, armR.sh);
-
+    const pts = root.userData && root.userData.parts ? root.userData.parts : (root.userData.parts = {});
     const swordM = makeRunicSword3D();
-    swordM.scale.setScalar(0.88); swordM.position.set(0.32, 0.25, 0.42); swordM.rotation.y = Math.PI; swordM.visible = false;
+    swordM.scale.setScalar(0.88); swordM.position.set(0.30, 0.25, 0.42); swordM.rotation.y = Math.PI; swordM.visible = false;
     const bowM = makeCompositeBow3D();
     bowM.scale.setScalar(0.85); bowM.position.set(-0.26, 0.30, 0.40); bowM.rotation.y = Math.PI; bowM.visible = false;
-    upper.add(swordM, bowM);
+    if (pts.upper) pts.upper.add(swordM, bowM);
+    pts.swordM = swordM; pts.bowM = bowM;
 
-    let spr = null, ctx = null, tex = null;
     if (cfg.showTag) {
       const c = document.createElement("canvas"); c.width = 256; c.height = 64;
-      ctx = c.getContext("2d"); tex = new THREE.CanvasTexture(c);
-      spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      const ctx = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
       spr.scale.set(1.05, 0.26, 1); spr.position.set(0, 2.28, 0);
       root.add(spr);
+      pts.ctx = ctx; pts.tex = tex; pts.spr = spr;
     }
-
-    root.add(legL.hip, legR.hip, upper);
-    root.userData.parts = { legL, legR, upper, armL, armR, headGrp: head, swordM, bowM, ctx, tex, spr, css: cfg.css || "#38bdf8", name: cfg.name || "Bot" };
     return root;
+  }
+
+  function lerpAngle(a, b, t) {
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
+  }
+
+  function pointBlockedForBot(px, pz, rad) {
+    const r = rad || 0.58;
+    for (let i = 0; i < BK.colliders.length; i++) {
+      const c = BK.colliders[i];
+      if (c.disabled) continue;
+      if (px > c.xMin - r && px < c.xMax + r && pz > c.zMin - r && pz < c.zMax + r) return true;
+    }
+    return false;
+  }
+
+  // Navegacion inteligente en abanico de 7 rayos: elimina 100% las vueltas en circulos
+  function smartSteerHuman(actor, dx, dz, rad) {
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = dx / len, nz = dz / len;
+    const baseAng = Math.atan2(nx, nz);
+    const probes = [0, 0.48, -0.48, 0.98, -0.98, 1.55, -1.55];
+    const sideBias = actor.avoidSign || 1;
+    let bestAng = baseAng, bestScore = -999;
+
+    for (let i = 0; i < probes.length; i++) {
+      const ang = baseAng + probes[i] * sideBias;
+      const ux = Math.sin(ang), uz = Math.cos(ang);
+      const clear1 = !pointBlockedForBot(actor.pos.x + ux * 1.15, actor.pos.z + uz * 1.15, rad);
+      const clear2 = clear1 && !pointBlockedForBot(actor.pos.x + ux * 2.35, actor.pos.z + uz * 2.35, rad);
+      const clear3 = clear2 && !pointBlockedForBot(actor.pos.x + ux * 3.60, actor.pos.z + uz * 3.60, rad);
+      const score = (clear1 ? 3 : -8) + (clear2 ? 3 : -3) + (clear3 ? 2 : 0) - Math.abs(probes[i]) * 1.45;
+      if (score > bestScore) { bestScore = score; bestAng = ang; }
+    }
+    return [Math.sin(bestAng), Math.cos(bestAng), bestScore < 1];
   }
 
   function lerpAngle(a, b, t) {
@@ -2274,7 +2278,7 @@
         if (pg.age >= pg.maxAge) { BK.scene.remove(pg.mesh); pg.mat.dispose(); BK.pings.splice(i, 1); }
       }
 
-      // IA y locomocion fluida avanzada de los companeros bots (giro suave, separacion, antiatascos y articulacion)
+      // IA HUMANA CON PERSONALIDAD REAL (cero vueltas en circulos, sprint con stamina, saltos, escaneo de cabeza e interaccion)
       const beastPos = BK.role === "beast" ? BK.pos : (BK.beastBot && BK.beastBot.alive ? BK.beastBot.pos : null);
       BK.bots.forEach((bot, idx) => {
         if (!bot.alive) return;
@@ -2282,157 +2286,247 @@
         if (bot.attackCd > 0) bot.attackCd -= dt;
         if (bot.attackAnimT > 0) bot.attackAnimT = Math.max(0, bot.attackAnimT - dt);
         if (bot.pingCd > 0) bot.pingCd -= dt;
-        if (bot.vx === undefined) { bot.vx = 0; bot.vz = 0; bot.stuckT = 0; bot.lastCheckPos = bot.pos.clone(); }
+        if (bot.vx === undefined) {
+          bot.vx = 0; bot.vz = 0; bot.vy = 0; bot.stamina = 100;
+          bot.stuckT = 0; bot.lastCheckPos = bot.pos.clone();
+          bot.interactT = 0; bot.interactTarget = null;
+          bot.strafeDir = idx % 2 === 0 ? 1 : -1; bot.strafeSwitchT = 1.5 + idx * 0.4;
+          bot.scanTimer = 1.2 + idx * 0.6; bot.scanTargetYaw = 0;
+          bot.sprintWantT = 2.0; bot.pauseT = 0;
+          bot.animState = { baseScale: (bot.spec && bot.spec.features && bot.spec.features.indexOf("kid_scale") !== -1) ? 0.84 : 1.0 };
+        }
 
+        // Trampas en el suelo
         BK.traps.forEach(tr => {
           if (tr.active && Math.hypot(bot.pos.x - tr.x, bot.pos.z - tr.z) < 0.90) {
             tr.active = false; tr.mesh.visible = false; bot.trappedT = 2.4; bot.hp = Math.max(1, bot.hp - 14);
-            refreshBotTag(bot); emitSoundPing(bot.pos.x, bot.pos.z, 1.0, 0xef4444);
+            if (window.ThraxBotsPro) window.ThraxBotsPro.refreshBotTag(bot);
+            else refreshBotTag(bot);
+            emitSoundPing(bot.pos.x, bot.pos.z, 1.0, 0xef4444);
           }
         });
 
         const dB = beastPos ? Math.hypot(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z) : 999;
-        let gx = bot.pos.x, gz = bot.pos.z, wantSpd = 0, want = false, faceYaw = bot.mesh.rotation.y;
+        let gx = bot.pos.x, gz = bot.pos.z, wantSpd = 0, wantMove = false;
+        let faceYaw = bot.mesh.rotation.y, isInteracting = false, isSprinting = false;
         bot.hidden = false;
-        const strafeSide = (idx % 2 === 0 ? 1 : -1);
 
-        if (BK.baseUnlocked && !bot.weapon) {
-          const ch = BK.chests[idx % 2];
-          gx = ch.x; gz = ch.z + 1.5; wantSpd = 6.6; want = true;
-          if (Math.hypot(bot.pos.x - ch.x, bot.pos.z - ch.z) < 2.8) {
-            ch.opened = true; bot.weapon = (idx % 2 === 0) ? "sword" : "bow"; bot.hp = Math.min(bot.maxHp, bot.hp + 45);
-            const pts = bot.mesh.userData.parts; if (pts) { pts.swordM.visible = bot.weapon === "sword"; pts.bowM.visible = bot.weapon === "bow"; }
-            refreshBotTag(bot); showBkToast("⚔️ " + bot.name + " equipó " + (bot.weapon === "sword" ? "Espada Rúnica" : "Arco Compuesto") + " en la Base.", 2000);
+        // Cambio natural de direccion de strafe como jugador humano
+        bot.strafeSwitchT -= dt;
+        if (bot.strafeSwitchT <= 0) {
+          bot.strafeDir *= -1;
+          bot.strafeSwitchT = 1.6 + Math.random() * 2.2;
+        }
+        bot.scanTimer -= dt;
+        if (bot.scanTimer <= 0) {
+          bot.scanTargetYaw = (Math.random() - 0.5) * 1.05;
+          bot.scanTimer = 1.4 + Math.random() * 2.1;
+        }
+
+        // Si esta interactuando con una consola o baul (0.85s natural de pie frente al objeto)
+        if (bot.interactT > 0) {
+          bot.interactT -= dt;
+          isInteracting = true;
+          if (bot.interactTarget) faceYaw = Math.atan2(bot.interactTarget.x - bot.pos.x, bot.interactTarget.z - bot.pos.z);
+          if (bot.interactT <= 0 && bot.interactTarget) {
+            const it = bot.interactTarget;
+            if (it.kind === "switch" && !it.ref.done) {
+              const sw = it.ref;
+              sw.done = true; sw.ledMat.color.setHex(0x22c55e); sw.beamMat.color.setHex(0x22c55e); sw.light.color.setHex(0x22c55e);
+              BK.switchesDone += 1; playSfx("switch"); emitSoundPing(sw.x, sw.z, 0.95, 0x38bdf8);
+              showBkToast(bot.name + " activó " + sw.name + " (" + BK.switchesDone + "/3).", 2200);
+              if (BK.switchesDone >= 3) unlockBaseGate("3/3 Interruptores");
+            } else if (it.kind === "chest" && !bot.weapon) {
+              it.ref.opened = true;
+              bot.weapon = (idx % 2 === 0) ? "sword" : "bow";
+              bot.hp = Math.min(bot.maxHp, bot.hp + 45);
+              const ptsW = bot.mesh.userData.parts;
+              if (ptsW) { if (ptsW.swordM) ptsW.swordM.visible = bot.weapon === "sword"; if (ptsW.bowM) ptsW.bowM.visible = bot.weapon === "bow"; }
+              if (window.ThraxBotsPro) window.ThraxBotsPro.refreshBotTag(bot); else refreshBotTag(bot);
+              showBkToast(bot.name + " equipó " + (bot.weapon === "sword" ? "Espada Rúnica" : "Arco Compuesto") + " en la Base.", 2000);
+            }
+            bot.interactTarget = null;
+          }
+        } else if (BK.baseUnlocked && !bot.weapon) {
+          // Ir a un punto despejado delante del baul (nunca dentro de su colision)
+          const ch = BK.chests[idx % BK.chests.length];
+          gx = ch.x; gz = ch.z + 2.2;
+          const dc = Math.hypot(bot.pos.x - ch.x, bot.pos.z - ch.z);
+          if (dc < 3.1) {
+            bot.interactT = 0.75; bot.interactTarget = { kind: "chest", ref: ch, x: ch.x, z: ch.z };
+          } else {
+            wantMove = true; isSprinting = bot.stamina > 25; wantSpd = isSprinting ? 8.2 : 5.4;
           }
         } else if (bot.weapon && beastPos) {
+          // Combate humano contra La Bestia: kiting, strafing, saltos evasivos y disparo medido
           const dxB = beastPos.x - bot.pos.x, dzB = beastPos.z - bot.pos.z;
           const invD = 1 / Math.max(0.01, dB);
           faceYaw = Math.atan2(dxB, dzB);
           if (bot.weapon === "bow") {
-            const radPush = dB < 9.5 ? -1.0 : (dB > 16 ? 0.9 : 0.0);
-            gx = bot.pos.x + (dxB * invD * radPush - dzB * invD * strafeSide * 0.75) * 4;
-            gz = bot.pos.z + (dzB * invD * radPush + dxB * invD * strafeSide * 0.75) * 4;
-            wantSpd = dB < 9.5 ? 6.4 : 4.8; want = true;
+            const radPush = dB < 11 ? -1.0 : (dB > 19 ? 0.9 : 0.0);
+            gx = bot.pos.x + (dxB * invD * radPush - dzB * invD * bot.strafeDir * 0.85) * 6.0;
+            gz = bot.pos.z + (dzB * invD * radPush + dxB * invD * bot.strafeDir * 0.85) * 6.0;
+            isSprinting = dB < 10 && bot.stamina > 20;
+            wantSpd = isSprinting ? 8.4 : 5.4; wantMove = true;
+            if (dB < 7.5 && bot.pos.y <= 0.05 && Math.random() < dt * 1.4) bot.vy = 8.4;
           } else {
-            if (dB > 2.5) {
-              gx = beastPos.x - dzB * invD * strafeSide * 1.1;
-              gz = beastPos.z + dxB * invD * strafeSide * 1.1;
-              wantSpd = 6.6; want = true;
+            if (dB > 2.6) {
+              gx = beastPos.x - dzB * invD * bot.strafeDir * 1.4;
+              gz = beastPos.z + dxB * invD * bot.strafeDir * 1.4;
+              isSprinting = dB > 7 && bot.stamina > 25;
+              wantSpd = isSprinting ? 8.6 : 5.8; wantMove = true;
             }
           }
           if (bot.attackCd <= 0) {
             if (bot.weapon === "sword" && dB < 3.6) {
               bot.attackCd = 0.70; bot.attackAnimT = 0.36;
               damageBeast(52, new THREE.Vector3(), false); playSfx("slash");
-            } else if (bot.weapon === "bow" && dB < 26 && hasLOS(bot.pos.x, bot.pos.z, beastPos.x, beastPos.z)) {
-              bot.attackCd = 1.12; bot.attackAnimT = 0.28;
-              fireArrow3D(new THREE.Vector3(bot.pos.x, 1.45, bot.pos.z), new THREE.Vector3(dxB, 0.35, dzB).normalize(), false, 48);
+            } else if (bot.weapon === "bow" && dB < 28 && hasLOS(bot.pos.x, bot.pos.z, beastPos.x, beastPos.z)) {
+              bot.attackCd = 1.08; bot.attackAnimT = 0.28;
+              fireArrow3D(new THREE.Vector3(bot.pos.x, 1.48, bot.pos.z), new THREE.Vector3(dxB, 0.32, dzB).normalize(), false, 48);
               playSfx("bow");
             }
           }
         } else {
-          if (dB < 13 && bot.roleAI !== "distract") {
-            const bush = BK.bushes.find(b => Math.hypot(b.x - bot.pos.x, b.z - bot.pos.z) < 9.5 && Math.hypot(b.x - beastPos.x, b.z - beastPos.z) > 7.2);
-            if (bush && Math.hypot(bush.x - bot.pos.x, bush.z - bot.pos.z) < 1.8) { bot.hidden = true; wantSpd = 0; }
-            else { gx = bot.pos.x + (bot.pos.x - beastPos.x); gz = bot.pos.z + (bot.pos.z - beastPos.z); wantSpd = 6.8; want = true; }
+          // Supervivencia: huir con sprint + sigilo en arbustos o ir al interruptor mas cercano
+          if (dB < 16 && bot.roleAI !== "distract") {
+            const bush = BK.bushes.find(b => Math.hypot(b.x - bot.pos.x, b.z - bot.pos.z) < 10.5 && Math.hypot(b.x - beastPos.x, b.z - beastPos.z) > 8.5);
+            if (bush && Math.hypot(bush.x - bot.pos.x, bush.z - bot.pos.z) < 1.9) {
+              bot.hidden = true; wantMove = false;
+              faceYaw = Math.atan2(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z);
+            } else if (bush) {
+              gx = bush.x; gz = bush.z; isSprinting = bot.stamina > 18; wantSpd = isSprinting ? 8.8 : 5.6; wantMove = true;
+            } else {
+              const awayX = (bot.pos.x - beastPos.x) / Math.max(0.1, dB);
+              const awayZ = (bot.pos.z - beastPos.z) / Math.max(0.1, dB);
+              gx = bot.pos.x + (awayX - awayZ * bot.strafeDir * 0.35) * 14;
+              gz = bot.pos.z + (awayZ + awayX * bot.strafeDir * 0.35) * 14;
+              isSprinting = bot.stamina > 15; wantSpd = isSprinting ? 9.0 : 5.6; wantMove = true;
+              if (dB < 6.5 && bot.pos.y <= 0.05 && Math.random() < dt * 1.2) bot.vy = 8.2;
+            }
           } else {
-            const sw = BK.switches.find(s => !s.done);
-            if (sw) {
-              gx = sw.x; gz = sw.z + 1.4; wantSpd = 5.4; want = true;
-              if (Math.hypot(bot.pos.x - sw.x, bot.pos.z - sw.z) < 2.8) {
-                sw.done = true; sw.ledMat.color.setHex(0x22c55e); sw.beamMat.color.setHex(0x22c55e); sw.light.color.setHex(0x22c55e);
-                BK.switchesDone += 1; playSfx("switch"); emitSoundPing(sw.x, sw.z, 0.95, 0x38bdf8);
-                showBkToast("⚡ " + bot.name + " activó " + sw.name + " (" + BK.switchesDone + "/3).", 2200);
-                if (BK.switchesDone >= 3) unlockBaseGate("3/3 Interruptores");
+            // Elegir interruptor pendiente mas cercano (punto despejado a 2.1m del generador)
+            let bestSw = null, bestSwD = 9999;
+            BK.switches.forEach(s => {
+              if (s.done) return;
+              const sd = Math.hypot(s.x - bot.pos.x, s.z - bot.pos.z);
+              if (sd < bestSwD) { bestSwD = sd; bestSw = s; }
+            });
+            if (bestSw) {
+              if (bestSwD < 2.95) {
+                bot.interactT = 0.85; bot.interactTarget = { kind: "switch", ref: bestSw, x: bestSw.x, z: bestSw.z };
+              } else {
+                const vxS = (bot.pos.x - bestSw.x) / Math.max(0.1, bestSwD);
+                const vzS = (bot.pos.z - bestSw.z) / Math.max(0.1, bestSwD);
+                gx = bestSw.x + vxS * 1.95; gz = bestSw.z + vzS * 1.95;
+                bot.sprintWantT -= dt;
+                if (bot.sprintWantT <= -2.0) bot.sprintWantT = 2.4 + Math.random() * 2.2;
+                isSprinting = bot.sprintWantT > 0 && bot.stamina > 28 && bestSwD > 8;
+                wantSpd = isSprinting ? 8.4 : 5.2; wantMove = true;
+              }
+            } else if (BK.role === "survivor" && BK.alive) {
+              // Si no hay switches libres, reagruparse tacticamente cerca del jugador
+              const dp = Math.hypot(BK.pos.x - bot.pos.x, BK.pos.z - bot.pos.z);
+              if (dp > 8.5) {
+                gx = BK.pos.x + bot.strafeDir * 3.5; gz = BK.pos.z + 3.0;
+                wantSpd = dp > 18 ? 7.8 : 5.0; isSprinting = dp > 18 && bot.stamina > 30; wantMove = true;
               }
             }
           }
         }
 
+        // Gestion real de stamina por usuario
+        if (isSprinting && wantMove) bot.stamina = Math.max(0, bot.stamina - 18 * dt);
+        else bot.stamina = Math.min(100, bot.stamina + 16 * dt);
+
+        // Movimiento con navegacion en abanico de 7 rayos + desbloqueo por salto
         let targetVx = 0, targetVz = 0;
-        if (want && wantSpd > 0.1) {
-          const dx = gx - bot.pos.x, dz = gz - bot.pos.z, dl = Math.hypot(dx, dz) || 1;
-          const [sx, sz] = steer(bot, dx / dl, dz / dl);
+        if (wantMove && wantSpd > 0.1) {
+          const [sx, sz, tight] = smartSteerHuman(bot, gx - bot.pos.x, gz - bot.pos.z, 0.56);
           targetVx = sx * wantSpd; targetVz = sz * wantSpd;
           if (!bot.weapon || dB > 18) faceYaw = Math.atan2(sx, sz);
+          if (tight && bot.pos.y <= 0.05 && Math.random() < dt * 1.6) bot.vy = 8.4;
         }
 
+        // Separacion natural entre companeros y el jugador
         BK.bots.forEach((o, oi) => {
           if (oi === idx || !o.alive) return;
           const sdx = bot.pos.x - o.pos.x, sdz = bot.pos.z - o.pos.z, sd = Math.hypot(sdx, sdz);
-          if (sd > 0.01 && sd < 1.8) { const f = (1.8 - sd) * 2.8; targetVx += (sdx / sd) * f; targetVz += (sdz / sd) * f; }
+          if (sd > 0.01 && sd < 2.0) { const f = (2.0 - sd) * 2.6; targetVx += (sdx / sd) * f; targetVz += (sdz / sd) * f; }
         });
         if (BK.role === "survivor" && BK.alive) {
           const pdx = bot.pos.x - BK.pos.x, pdz = bot.pos.z - BK.pos.z, pd = Math.hypot(pdx, pdz);
-          if (pd > 0.01 && pd < 1.55) { const f = (1.55 - pd) * 2.6; targetVx += (pdx / pd) * f; targetVz += (pdz / pd) * f; }
+          if (pd > 0.01 && pd < 1.75) { const f = (1.75 - pd) * 2.4; targetVx += (pdx / pd) * f; targetVz += (pdz / pd) * f; }
         }
 
-        const acc = Math.min(1, dt * 8.5);
+        const acc = Math.min(1, dt * 9.0);
         bot.vx += (targetVx - bot.vx) * acc;
         bot.vz += (targetVz - bot.vz) * acc;
         bot.pos.x += bot.vx * dt; bot.pos.z += bot.vz * dt;
-        resolveCols(bot.pos, 0.50);
+        resolveCols(bot.pos, 0.52);
 
+        // Fisica vertical (saltos reales de los usuarios)
+        if (bot.pos.y > 0 || bot.vy > 0) {
+          bot.vy -= 22.0 * dt;
+          bot.pos.y = Math.max(0, bot.pos.y + bot.vy * dt);
+          if (bot.pos.y === 0) bot.vy = 0;
+        }
+
+        // Antiatasco limpio: invierte sesgo y salta si progreso < 0.4m en 0.8s
         const realSpd = Math.hypot(bot.vx, bot.vz);
-        if (want && wantSpd > 1.5) {
+        if (wantMove && wantSpd > 1.5) {
           bot.stuckT += dt;
-          if (bot.stuckT > 0.85) {
-            if (bot.pos.distanceTo(bot.lastCheckPos) < 0.35) bot.avoidSign *= -1;
+          if (bot.stuckT > 0.80) {
+            if (bot.pos.distanceTo(bot.lastCheckPos) < 0.45) {
+              bot.avoidSign = -(bot.avoidSign || 1);
+              if (bot.pos.y <= 0.05) bot.vy = 8.0;
+            }
             bot.lastCheckPos.copy(bot.pos); bot.stuckT = 0;
           }
         } else { bot.stuckT = 0; }
 
         bot.mesh.rotation.y = lerpAngle(bot.mesh.rotation.y, faceYaw, Math.min(1, dt * 10.5));
-        bot.mesh.position.set(bot.pos.x, 0, bot.pos.z);
+        bot.mesh.position.set(bot.pos.x, bot.pos.y, bot.pos.z);
 
-        const pts = bot.mesh.userData.parts;
-        if (pts && pts.legL && pts.legL.hip) {
-          const runK = realSpd > 5.8 ? 1.0 : 0.0;
-          if (bot.hidden) {
-            bot.mesh.scale.y += (0.76 - bot.mesh.scale.y) * Math.min(1, dt * 8);
-            pts.legL.hip.rotation.x = -0.45; pts.legL.knee.rotation.x = 0.85;
-            pts.legR.hip.rotation.x = -0.45; pts.legR.knee.rotation.x = 0.85;
-            pts.upper.rotation.x = 0.25;
-          } else {
-            bot.mesh.scale.y += (1.0 - bot.mesh.scale.y) * Math.min(1, dt * 8);
-            if (realSpd > 0.35) {
-              bot.phase += dt * realSpd * 2.15;
-              const ph = bot.phase, sw = Math.sin(ph) * (0.62 + runK * 0.24);
-              pts.legL.hip.rotation.x  = sw;
-              pts.legL.knee.rotation.x = Math.max(0, -Math.cos(ph)) * (0.68 + runK * 0.32);
-              pts.legR.hip.rotation.x  = -sw;
-              pts.legR.knee.rotation.x = Math.max(0, Math.cos(ph)) * (0.68 + runK * 0.32);
-              pts.upper.rotation.x = 0.07 + runK * 0.16;
-              pts.upper.rotation.z = Math.sin(ph) * 0.04;
-              bot.mesh.position.y = Math.abs(Math.sin(ph)) * (0.045 + runK * 0.035);
-            } else {
-              pts.legL.hip.rotation.x *= 0.80; pts.legL.knee.rotation.x *= 0.80;
-              pts.legR.hip.rotation.x *= 0.80; pts.legR.knee.rotation.x *= 0.80;
-              pts.upper.rotation.x *= 0.82; pts.upper.rotation.z *= 0.82;
-            }
-            const atkSwing = bot.attackAnimT > 0 ? Math.sin((bot.attackAnimT / 0.36) * Math.PI) : 0;
-            if (bot.weapon === "bow") {
-              pts.armL.sh.rotation.x = -1.35; pts.armL.elbow.rotation.x = -0.15;
-              pts.armR.sh.rotation.x = -1.25 - atkSwing * 0.3; pts.armR.elbow.rotation.x = -0.85;
-            } else if (bot.weapon === "sword") {
-              pts.armR.sh.rotation.x = -0.65 - atkSwing * 1.35; pts.armR.elbow.rotation.x = -0.35 + atkSwing * 0.2;
-              pts.armL.sh.rotation.x = realSpd > 0.35 ? -Math.sin(bot.phase) * 0.55 : -0.15; pts.armL.elbow.rotation.x = -0.30;
-            } else if (realSpd > 0.35) {
-              const swA = Math.sin(bot.phase) * (0.55 + runK * 0.28);
-              pts.armL.sh.rotation.x = -swA; pts.armL.elbow.rotation.x = -0.30 - runK * 0.45;
-              pts.armR.sh.rotation.x =  swA; pts.armR.elbow.rotation.x = -0.30 - runK * 0.45;
-            }
-          }
-          if (pts.headGrp && beastPos && dB < 22) {
-            const lookAng = Math.atan2(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z) - bot.mesh.rotation.y;
-            let rel = ((lookAng + Math.PI) % (Math.PI * 2)) - Math.PI;
-            if (rel < -Math.PI) rel += Math.PI * 2;
-            pts.headGrp.rotation.y = Math.max(-0.75, Math.min(0.75, rel));
-          } else if (pts.headGrp) {
-            pts.headGrp.rotation.y *= 0.85;
-          }
+        // Animacion realista 3D (pasos suaves, sprint, sigilo, interaccion, salto y escaneo de cabeza)
+        let headLook = bot.scanTargetYaw * (wantMove ? 0.45 : 0.90);
+        if (beastPos && dB < 24) {
+          let rel = ((Math.atan2(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z) - bot.mesh.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+          if (rel < -Math.PI) rel += Math.PI * 2;
+          headLook = Math.max(-0.82, Math.min(0.82, rel));
         }
-        if (realSpd > 5.4 && bot.pingCd <= 0) { bot.pingCd = 2.4; emitSoundPing(bot.pos.x, bot.pos.z, 0.72, 0xfacc15); }
+        const atkSwing = bot.attackAnimT > 0 ? Math.sin((bot.attackAnimT / 0.36) * Math.PI) : 0;
+        if (window.ThraxBody3D) {
+          bot.animState.speed = realSpd;
+          bot.animState.crouching = !!bot.hidden;
+          bot.animState.inAir = bot.pos.y > 0.12;
+          bot.animState.baseY = bot.pos.y;
+          bot.animState.interacting = isInteracting;
+          bot.animState.weapon = bot.weapon || "";
+          bot.animState.atkSwing = atkSwing;
+          bot.animState.headYaw = headLook;
+          window.ThraxBody3D.animateHuman(bot.mesh, bot.animState, dt, tSec);
+        }
+
+        if (realSpd > 6.2 && bot.pingCd <= 0) { bot.pingCd = 2.4; emitSoundPing(bot.pos.x, bot.pos.z, 0.72, 0xfacc15); }
+        if (bot.dog) {
+          const d = bot.dog; if (d.biteCd > 0) d.biteCd -= dt;
+          const chaseB = (beastPos && Math.hypot(beastPos.x - bot.pos.x, beastPos.z - bot.pos.z) < 20);
+          const tx = chaseB ? beastPos.x : (bot.pos.x + 1.15), tz = chaseB ? beastPos.z : (bot.pos.z + 0.85);
+          const ddx = tx - d.pos.x, ddz = tz - d.pos.z, dd = Math.hypot(ddx, ddz);
+          if (dd > (chaseB ? 1.5 : 0.65)) {
+            const ds = chaseB ? 8.6 : Math.min(6.6, dd * 2.6);
+            d.pos.x += (ddx / dd) * ds * dt; d.pos.z += (ddz / dd) * ds * dt; resolveCols(d.pos, 0.35);
+            d.mesh.rotation.y = lerpAngle(d.mesh.rotation.y, Math.atan2(ddx, ddz), Math.min(1, dt * 12));
+            d.phase += dt * ds * 3.2;
+            const dp = d.mesh.userData.parts;
+            if (dp) { dp.legs.forEach((lg, li) => { lg.rotation.x = Math.sin(d.phase + (li % 2) * Math.PI) * 0.7; }); dp.tail.rotation.z = Math.sin(tSec * 12) * 0.4; }
+          } else if (chaseB && d.biteCd <= 0) {
+            d.biteCd = 1.35; playSfx("bark"); damageBeast(26, new THREE.Vector3(), false);
+            showBkToast("Max (perro de Willy) mordió a La Bestia (-26 HP)", 1200);
+          }
+          d.mesh.position.copy(d.pos);
+        }
       });
 
       // IA de La Bestia (cuando es controlada por bot)
