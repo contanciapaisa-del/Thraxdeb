@@ -1677,6 +1677,13 @@
 
   // Animacion biomecanica realista: cobertura agachada, recarga visible y rabia feral en zombis
   function animateOrganicRig(ent, parts, speedNow, dt, elapsed, camPos, stepKind) {
+    /* THRAX_ZOMBS_ANIM_V34 */
+    if (ent && ent.isZombKF && window.ThraxZombsKF) {
+      ent.moveSpeed = speedNow || 0;
+      ent.baseY = (ent.pos ? ent.pos.y : 0) + (ent.zOffY || 0);
+      window.ThraxZombsKF.animateZomb(ent, dt, elapsed);
+      return;
+    }
     if (!parts || !parts.legL) return;
     const isMoving = speedNow > 0.25;
     const isZom = !ent.isMerc && !ent.isAlly;
@@ -1763,6 +1770,14 @@
 
   let _opCounter = 0;
   function makeEnemyMesh(cfg) {
+    /* THRAX_ZOMBS_MESH_V34 */
+    if (M.chapter === 1 && !cfg.isMerc && window.ThraxZombsKF) {
+      const zIdx = (typeof cfg.zombIdx === "number")
+        ? ((cfg.zombIdx % 10) + 10) % 10
+        : (((M._zombSeq = (M._zombSeq || 0) + 1) - 1) % 10);
+      cfg._zombIdx = zIdx;
+      return window.ThraxZombsKF.buildZombMesh(zIdx);
+    }
     const isMerc = !!cfg.isMerc;
     const opVariant = isMerc ? ((cfg.opVariant != null ? cfg.opVariant : (_opCounter++)) % 4) : -1;
     const opPals = [
@@ -1899,6 +1914,34 @@
       rewardCoins: cfg.rewardCoins || 25, _deadHandled: false
     }, cfg.extra || {});
     st.monsters.push(ent);
+    /* THRAX_ZOMBS_SPAWN_V34 */
+    if (M.chapter === 1 && !cfg.isMerc && window.ThraxZombsKF && typeof cfg._zombIdx === "number") {
+      const zSpec = window.ThraxZombsKF.SPECS[cfg._zombIdx];
+      if (zSpec) {
+        ent.isZombKF = true;
+        ent.zombIdx = cfg._zombIdx;
+        ent.zombSpec = zSpec;
+        ent.name = zSpec.name;
+        ent.hp = zSpec.maxHp;
+        ent.maxHp = zSpec.maxHp;
+        ent.speed = zSpec.speed;
+        ent.baseSpeed = zSpec.speed;
+        ent.dmg = zSpec.dmg;
+        ent.boss = false;
+        ent.special = null;
+        ent.seed = Math.random() * 12;
+        ent.zOffY = 0;
+        ent.zVy = 0;
+        ent.leapCd = 1.6 + Math.random() * 2.2;
+        ent.crawlTimer = 2.2 + Math.random() * 2.8;
+        ent.isCrawling = false;
+        ent.isPinning = false;
+        ent.pinDmgCd = 0;
+        ent.grenadeUsed = false;
+        ent.attackAnimT = 0;
+        ent.baseY = ent.pos ? ent.pos.y : (cfg.y || 0);
+      }
+    }
     M.enemies.push(ent);
     return ent;
   }
@@ -2583,6 +2626,29 @@
     spawnWorldPickup({ type: "grenade", grenKind: "emp", x: 8.5, y: FH * 3, z: 8.5, floorY: FH * 3 });
     spawnWorldPickup({ type: "grenade", grenKind: "smoke", x: -8.5, y: FH * 2, z: 9.5, floorY: FH * 2 });
     spawnWorldPickup({ type: "ammo", x: 8.5, y: FH * 1, z: 8.5, floorY: FH * 1 });
+    /* THRAX_CH1_FLAMMABLES_V34: objetos inflamables para el Zomb #5 Igneo + contraste pixel nitido */
+    M.flammables = [];
+    if (window.ThraxZombsKF && window.ThraxZombsKF.createFlammableProp) {
+      [
+        [-5.2, FH * 4,  4.2, "crate"],  [ 5.4, FH * 4, -4.4, "barrel"],
+        [-6.0, FH * 3, -5.0, "barrel"], [ 6.2, FH * 3,  5.0, "crate"],
+        [-4.8, FH * 2,  5.5, "crate"],  [ 6.0, FH * 2, -4.5, "barrel"],
+        [-6.5, FH * 1, -5.2, "barrel"], [ 5.8, FH * 1,  4.8, "crate"],
+        [-5.0, 0,       4.6, "crate"],  [ 5.2, 0,      -5.0, "barrel"],
+        [ 0.0, FH * 2, -6.2, "barrel"], [ 0.0, FH * 1,  5.8, "crate"]
+      ].forEach(([fx, fy, fz, fk]) => {
+        M.flammables.push(window.ThraxZombsKF.createFlammableProp(wg, fx, fy, fz, fk));
+      });
+    }
+    // Mejorar nitidez pixel y contraste en los materiales del Escenario 1 sin perder color
+    if (wg && wg.traverse) {
+      wg.traverse(obj => {
+        if (obj && obj.isMesh && obj.material && obj.material.map) {
+          obj.material.map.magFilter = THREE.NearestFilter;
+          obj.material.map.needsUpdate = true;
+        }
+      });
+    }
     for (let k = 0; k < 18; k++) {
       const px = -10 + (k % 6) * 3.8 + Math.sin(k) * 0.6;
       const pz = -9 + Math.floor(k / 6) * 7.5 + Math.cos(k) * 0.8;
@@ -2619,10 +2685,10 @@
           playSfx("glass");
           if (M.flags.p4Glass) M.flags.p4Glass.visible = false;
           spawnEnemy({
-            name: "ZOMBIE MODIFICADO SALTARÍN", special: "jumper", boss: true,
+            name: "Zomb 3 Brazos", zombIdx: 1, boss: false,
             x: 0, y: FH * 3, z: -5.5, hp: 540, speed: 5.8, dmg: 22, scale: 1.38, bodyCol: 0x7e22ce, headCol: 0xc084fc, eyeCss: "#facc15", rewardCoins: 250
           });
-          gToast("💥 ¡EL CRISTAL SE ROMPIÓ! Salió el Zombie Modificado Saltarín.", 3400);
+          gToast("💥 ¡EL CRISTAL SE ROMPIÓ! Salió el Zomb de 3 Brazos — cuidado con su salto y sometimiento.", 3400);
         }
       }
     });
@@ -3035,10 +3101,12 @@
       }
       if (fl === 1 && !M.flags.p2Spawned) {
         M.flags.p2Spawned = true;
-        spawnEnemy({ name: "MUJER DE GARRAS LARGAS", special: "claws", boss: true, x: -8, y: FH, z: -6, hp: 360, speed: 6.4, dmg: 20, scale: 1.05, bodyCol: 0x312e81, headCol: 0xe2e8f0, eyeCss: "#38bdf8", rewardCoins: 200 });
-        spawnEnemy({ name: "COLOSO LANZARROCAS", special: "brute", boss: true, x: 0, y: FH, z: 6, hp: 620, speed: 4.1, dmg: 26, scale: 1.55, bodyCol: 0x7f1d1d, headCol: 0x991b1b, eyeCss: "#facc15", rewardCoins: 250 });
-        spawnEnemy({ name: "ZOMBIE GORDO EXPLOSIVO", special: "boomer", boss: true, x: 8, y: FH, z: -5, hp: 340, speed: 3.9, dmg: 18, scale: 1.32, bodyCol: 0x4d7c0f, headCol: 0xa3e635, eyeCss: "#f97316", rewardCoins: 200 });
-        gToast("☠️ PISO 2: ¡3 ZOMBIES ESPECIALES! Cuidado con las rocas y la explosión del gordo.", 3800);
+        spawnEnemy({ name: "Zomb 3 Brazos",  zombIdx: 1, x: -8, y: FH, z: -6 });
+        spawnEnemy({ name: "Zomb Igneo",     zombIdx: 4, x:  0, y: FH, z:  6 });
+        spawnEnemy({ name: "Zomb Granadero", zombIdx: 7, x:  8, y: FH, z: -5 });
+        spawnEnemy({ name: "Zomb SWAT",      zombIdx: 8, x: -5, y: FH, z:  5 });
+        spawnEnemy({ name: "Zomb Acechador", zombIdx: 5, x:  5, y: FH, z:  4 });
+        gToast("☠️ PISO 2: ¡HORDA ÉLITE DE ZOMBS! Cuidado con el Zomb de 3 Brazos, el Ígneo y el Granadero.", 3800);
       }
       if (M.flags.p2Spawned && !M.flags.p2Clear && alive === 0) {
         M.flags.p2Clear = true; unlockStair("s_p2");
@@ -3391,7 +3459,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     FX.casings.forEach(c => { try { if (wg) wg.remove(c.mesh); c.mat.dispose(); } catch (_) {} }); FX.casings = [];
     FX.decals.forEach(d => { try { if (wg) wg.remove(d.mesh); d.mat.dispose(); } catch (_) {} }); FX.decals = [];
     FX.flickerLights = []; FX.muzzleLight = null; FX.muzzleLightT = 0;
-    M.tracers = []; M.enemies = []; M.allies = []; M.pendingQueue = []; M.spawnGates = []; M.queueTimer = 0; M.graceT = 0;
+    M.tracers = []; M.enemies = []; M.allies = []; M.pendingQueue = []; M.spawnGates = []; M.queueTimer = 0; M.graceT = 0; M.flammables = []; M._zombSeq = 0; M._pinLockPos = null; if (window.ThraxZombsKF) window.ThraxZombsKF.pin.clear();
     M.worldPickups.forEach(pk => { try { if (wg && pk.mesh) wg.remove(pk.mesh); } catch (_) {} }); M.worldPickups = []; M.aimedPickup = null;
     M.stairs = []; M.colliders = []; M.tripProps = []; M.interactables = []; M.windParticles = [];
     M.flags = {}; M.shelterDoors = null;
@@ -3490,7 +3558,7 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     gToast("🎬 " + info.intro, 4400);
   }
 
-  function cleanup() {
+  function cleanup() { /* THRAX_ZOMBS_CLEAN_V34 */ if (window.ThraxZombsKF) window.ThraxZombsKF.pin.clear(); M.flammables = []; M._pinLockPos = null; 
     if (!M.active) return;
     M.active = false; M.isDarkChapter = false; M.flashlightOn = false; M.nightVisionOn = false;
     clearEntities();
@@ -3507,6 +3575,14 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
   }
 
   function constrainPlayer(dt) {
+    /* THRAX_ZOMBS_PINLOCK_V34 */
+    if (M.chapter === 1 && window.ThraxZombsKF && window.ThraxZombsKF.pin.isPinned()) {
+      const stP = E().getState ? E().getState() : null;
+      if (stP && stP.player && M._pinLockPos) {
+        stP.player.pos.x = M._pinLockPos.x;
+        stP.player.pos.z = M._pinLockPos.z;
+      }
+    }
     const st = gSt(); if (!M.active || !st || !st.player) return;
     const p = st.player;
     p.pos.x = Math.max(-M.halfX + 0.85, Math.min(M.halfX - 0.85, p.pos.x));
@@ -3544,7 +3620,259 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
     if (rig) rig.position.set(p.pos.x, p.pos.y, p.pos.z);
   }
 
-  function tick(dt, elapsed) {
+  
+  /* THRAX_ZOMBS_SPECIALS_V34: Mecanicas unicas de los 10 Zombs (Cap. 1 Kill Flako) */
+  function playerHasKnifeKF() {
+    try {
+      const st = E().getState ? E().getState() : null;
+      if (st && st.player && st.player.weapon && /knife|cuchillo|melee|blade|machete|katana/i.test(String(st.player.weapon))) return true;
+      if (window.ThraxWeapons3D && window.ThraxWeapons3D.hasKnife && window.ThraxWeapons3D.hasKnife()) return true;
+      if (M.loadout && Array.isArray(M.loadout) && M.loadout.some(x => x && /knife|cuchillo|melee|blade/i.test(String(x.id || x.cls || x.name || "")))) return true;
+      const slots = document.querySelectorAll("button");
+      for (let i = 0; i < slots.length; i++) {
+        if (/cuchillo|knife|navaja/i.test(slots[i].textContent || "")) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function handleZombPinStruggleKF() {
+    if (!window.ThraxZombsKF || !window.ThraxZombsKF.pin.isPinned()) return;
+    const hasKnife = playerHasKnifeKF();
+    window.ThraxZombsKF.pin.tryStruggleHit(hasKnife, (z, dmg, label) => {
+      z.hp = Math.max(0, z.hp - dmg);
+      if (window.ThraxVFX) {
+        const cam = E().getCamera ? E().getCamera() : null;
+        window.ThraxVFX.triggerHitmarker(false, z.hp <= 0);
+        window.ThraxVFX.showDamageNumber(new THREE.Vector3(z.pos.x, z.pos.y + 1.4, z.pos.z), cam, dmg, false, label);
+      }
+      if (typeof playSfx === "function") playSfx("hit");
+      if (z.hp <= 0) {
+        z.alive = false;
+        z.isPinning = false;
+        if (z.mesh) z.mesh.visible = false;
+        window.ThraxZombsKF.pin.clear();
+        M._pinLockPos = null;
+        if (typeof gToast === "function") gToast("¡Eliminaste al Zomb de 3 Brazos con " + label + " y te liberaste!", 2200);
+      }
+    });
+  }
+
+  function detonateSoldierZombGrenadeKF(e, p) {
+    if (e.grenadeUsed) return;
+    e.grenadeUsed = true;
+    const pos = e.pos.clone().add(new THREE.Vector3(0, 0.8, 0));
+    const sc = E().getScene ? E().getScene() : null;
+    if (window.ThraxVFX && sc) window.ThraxVFX.spawnExplosion(sc, pos, 6.2);
+    if (E().spawnExplosion) E().spawnExplosion(pos, 0xf97316, 5.8);
+    if (typeof spawnFloorDecal === "function") spawnFloorDecal(e.pos.x, e.pos.y, e.pos.z, "scorch", 2.6);
+
+    if (p && p.pos) {
+      const dist = Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z);
+      if (dist < 4.8 && Math.abs(p.pos.y - e.pos.y) < 2.4) {
+        const dmg30 = Math.round((p.maxHp || 100) * 0.30);
+        if (typeof damagePlayer === "function") damagePlayer(dmg30);
+        if (window.ThraxVFX) {
+          window.ThraxVFX.triggerDamageVignette();
+          const cam = E().getCamera ? E().getCamera() : null;
+          window.ThraxVFX.showDamageNumber(new THREE.Vector3(p.pos.x, p.pos.y + 1.8, p.pos.z), cam, dmg30, false, "-30%");
+        }
+        if (typeof gToast === "function") gToast("¡Granada del Zomb Granadero (-30% de vida)!", 2400);
+      }
+    }
+  }
+
+  function updateZombsSpecialsKF(dt, elapsed) {
+    const st = E().getState ? E().getState() : null;
+    const p = st && st.player;
+    if (!p || !p.pos) return;
+    const pinnedZ = window.ThraxZombsKF.pin.get();
+
+    // Si el Zomb que nos sometia murio (ej. lo mato un aliado), liberar de inmediato
+    if (pinnedZ && (!pinnedZ.alive || pinnedZ.hp <= 0)) {
+      pinnedZ.isPinning = false;
+      window.ThraxZombsKF.pin.clear();
+      M._pinLockPos = null;
+    }
+
+    // Aliados rescatan activamente al jugador cuando el Zomb #2 lo somete
+    if (pinnedZ && pinnedZ.alive && M.allies && M.allies.length) {
+      M._allyRescueCd = (M._allyRescueCd || 0) - dt;
+      if (M._allyRescueCd <= 0) {
+        M._allyRescueCd = 0.65;
+        const rescuer = M.allies.find(a => a && a.alive && Math.abs((a.pos.y || 0) - pinnedZ.pos.y) < 2.5);
+        if (rescuer) {
+          pinnedZ.hp = Math.max(0, pinnedZ.hp - 22);
+          if (typeof spawnTracer === "function") {
+            spawnTracer(new THREE.Vector3(rescuer.pos.x, rescuer.pos.y + 1.35, rescuer.pos.z), new THREE.Vector3(pinnedZ.pos.x, pinnedZ.pos.y + 1.1, pinnedZ.pos.z), 0x38bdf8);
+          }
+          if (pinnedZ.hp <= 0) {
+            pinnedZ.alive = false; pinnedZ.isPinning = false;
+            if (pinnedZ.mesh) pinnedZ.mesh.visible = false;
+            window.ThraxZombsKF.pin.clear(); M._pinLockPos = null;
+            if (typeof gToast === "function") gToast("¡Un compañero eliminó al Zomb de 3 Brazos y te salvó!", 2400);
+          }
+        }
+      }
+    }
+
+    // Actualizar objetos inflamables encendidos por el Zomb #5 Igneo
+    if (M.flammables && M.flammables.length) {
+      M.flammables.forEach(fl => {
+        if (!fl.burning) return;
+        fl.burnTime += dt;
+        if (fl.fireGrp && fl.fireGrp.children) {
+          fl.fireGrp.children.forEach((ch, ci) => {
+            if (ch.isMesh) ch.scale.y = 1.7 + Math.abs(Math.sin(elapsed * 13 + ci)) * 0.8;
+          });
+        }
+        if (fl.dmgCd > 0) fl.dmgCd -= dt;
+        if (fl.dmgCd <= 0 && Math.hypot(p.pos.x - fl.pos.x, p.pos.z - fl.pos.z) < 1.65 && Math.abs(p.pos.y - fl.pos.y) < 2.0) {
+          fl.dmgCd = 0.85;
+          if (typeof damagePlayer === "function") damagePlayer(8);
+          if (window.ThraxVFX) window.ThraxVFX.triggerDamageVignette();
+        }
+      });
+    }
+
+    // Mecanicas especificas de cada Zomb vivo o recien caido
+    for (let i = 0; i < M.enemies.length; i++) {
+      const e = M.enemies[i];
+      if (!e || !e.isZombKF || !e.zombSpec) continue;
+      const spec = e.zombSpec;
+
+      // #8 Zomb Granadero: detonacion cercana al morir si aun tenia la granada
+      if (!e.alive || e.hp <= 0) {
+        if (spec.hasGrenade && !e.grenadeUsed && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 4.6) {
+          detonateSoldierZombGrenadeKF(e, p);
+        }
+        continue;
+      }
+
+      if (e.attackAnimT > 0) e.attackAnimT = Math.max(0, e.attackAnimT - dt);
+      if (e.leapCd > 0) e.leapCd -= dt;
+
+      // Fisica vertical propia para saltos de #2 (3 Brazos) y #6 (Acechador)
+      if (e.zOffY > 0 || e.zVy > 0) {
+        e.zVy -= 20.0 * dt;
+        e.zOffY = Math.max(0, e.zOffY + e.zVy * dt);
+        if (e.zOffY === 0) e.zVy = 0;
+      }
+
+      const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z;
+      const dist = Math.hypot(dx, dz);
+      const sameFloor = Math.abs((p.pos.y || 0) - (e.pos.y || 0)) < 2.2;
+
+      // #2 ZOMB DE 3 BRAZOS: salta alto y somete al usuario al caer encima
+      if (spec.canPin && sameFloor) {
+        if (e.isPinning) {
+          e.pos.x = p.pos.x - Math.sin(p.yaw || 0) * 0.72;
+          e.pos.z = p.pos.z - Math.cos(p.yaw || 0) * 0.72;
+          e.pinDmgCd -= dt;
+          if (e.pinDmgCd <= 0) {
+            e.pinDmgCd = 0.88; e.attackAnimT = 0.35;
+            if (typeof damagePlayer === "function") damagePlayer(9);
+            if (window.ThraxVFX) window.ThraxVFX.triggerDamageVignette();
+          }
+        } else if (!window.ThraxZombsKF.pin.isPinned()) {
+          if (e.leapCd <= 0 && dist > 3.2 && dist < 10.5 && e.zOffY <= 0.05) {
+            e.zVy = 11.2; // Salto alto acrobatico
+            e.leapCd = 5.2;
+            e._leapingToPin = true;
+          }
+          if (e._leapingToPin && e.zOffY > 0.1) {
+            const inv = 1 / Math.max(0.1, dist);
+            e.pos.x += dx * inv * 9.5 * dt;
+            e.pos.z += dz * inv * 9.5 * dt;
+          }
+          if (e._leapingToPin && dist < 2.0 && e.zOffY < 1.1) {
+            e._leapingToPin = false;
+            e.zOffY = 0; e.zVy = 0;
+            e.isPinning = true; e.pinDmgCd = 0.6;
+            M._pinLockPos = { x: p.pos.x, z: p.pos.z };
+            window.ThraxZombsKF.pin.setPinnedBy(e, playerHasKnifeKF());
+            if (typeof gToast === "function") gToast("¡El Zomb de 3 Brazos cayó encima de ti! Defiéndete con cuchillo o puños.", 2600);
+          } else if (e.zOffY <= 0.01) {
+            e._leapingToPin = false;
+          }
+        }
+      }
+
+      // #5 ZOMB IGNEO: decaimiento de vida 80 PH -> 20 PH por fuego + quema objetos inflamables
+      if (spec.isBurning) {
+        if (e.hp > (spec.minFireHp || 20)) {
+          e.hp = Math.max(spec.minFireHp || 20, e.hp - (spec.fireDecayPerSec || 2.6) * dt);
+        }
+        if (M.flammables && M.flammables.length) {
+          for (let fi = 0; fi < M.flammables.length; fi++) {
+            const fl = M.flammables[fi];
+            if (!fl.burning && Math.abs(fl.pos.y - e.pos.y) < 2.2 && Math.hypot(fl.pos.x - e.pos.x, fl.pos.z - e.pos.z) < 2.7) {
+              fl.burning = true;
+              if (fl.fireGrp) fl.fireGrp.visible = true;
+              if (typeof gToast === "function") gToast("¡El Zomb Ígneo incendió objetos inflamables!", 1900);
+            }
+          }
+        }
+      }
+
+      // #6 ZOMB ACECHADOR: camina agachado tambaleando como borracho y salta a la cabeza
+      if (spec.drunkHeadLeap && sameFloor) {
+        if (dist > 1.8 && dist < 14 && e.zOffY <= 0.05) {
+          const inv = 1 / Math.max(0.1, dist);
+          const sway = Math.sin(elapsed * 3.8 + e.seed) * 1.9 * dt;
+          e.pos.x += (-dz * inv) * sway;
+          e.pos.z += ( dx * inv) * sway;
+        }
+        if (e.leapCd <= 0 && dist > 2.6 && dist < 7.8 && e.zOffY <= 0.05) {
+          e.zVy = 7.6; e.leapCd = 4.2; e._headLeaping = true;
+        }
+        if (e._headLeaping && e.zOffY > 0.05) {
+          const inv = 1 / Math.max(0.1, dist);
+          e.pos.x += dx * inv * 8.4 * dt;
+          e.pos.z += dz * inv * 8.4 * dt;
+          if (dist < 1.75) {
+            e._headLeaping = false; e.attackAnimT = 0.35;
+            if (typeof damagePlayer === "function") damagePlayer(18);
+            if (window.ThraxVFX) window.ThraxVFX.triggerDamageVignette();
+            if (typeof gToast === "function") gToast("¡El Zomb Acechador saltó directo a tu cabeza!", 1700);
+          }
+        } else if (e.zOffY <= 0.01) {
+          e._headLeaping = false;
+        }
+      }
+
+      // #8 ZOMB GRANADERO: se arrastra por ratos y detona granada de 30% de vida de cerca
+      if (spec.crawlCycles) {
+        e.crawlTimer -= dt;
+        if (e.crawlTimer <= 0) {
+          e.isCrawling = !e.isCrawling;
+          e.crawlTimer = e.isCrawling ? (2.0 + Math.random() * 1.6) : (3.4 + Math.random() * 2.4);
+          e.speed = e.isCrawling ? (spec.speed * 0.82) : spec.speed;
+        }
+      }
+      if (spec.hasGrenade && !e.grenadeUsed && sameFloor && dist < 2.4) {
+        detonateSoldierZombGrenadeKF(e, p);
+      }
+    }
+  }
+
+  // Fallback de clic/toque para luchar con cuchillo/punos si estas sometido aunque el cargador este vacio
+  if (!window._thraxPinInputBoundV34) {
+    window._thraxPinInputBoundV34 = true;
+    window.addEventListener("mousedown", (ev) => {
+      if (ev.button === 0 && M.active && M.chapter === 1 && window.ThraxZombsKF && window.ThraxZombsKF.pin.isPinned()) {
+        handleZombPinStruggleKF();
+      }
+    }, true);
+    document.addEventListener("touchstart", (ev) => {
+      if (!M.active || M.chapter !== 1 || !window.ThraxZombsKF || !window.ThraxZombsKF.pin.isPinned()) return;
+      const btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (btn && /ATACAR|DISPARAR/i.test(btn.textContent || "")) handleZombPinStruggleKF();
+    }, true);
+  }
+
+function tick(dt, elapsed) {
+    if (M.chapter === 1 && window.ThraxZombsKF) updateZombsSpecialsKF(dt, elapsed);
     const st = gSt(), wg = gWorld(), cam = gCam();
     if (!M.active || !st || !st.player || !wg) return;
     const p = st.player;
@@ -4039,6 +4367,11 @@ fromLobby.forEach((cfg, i) => weps.push(buildWeaponObj(cfg, i + 1)));
 
   // ==================== 16. DISPARO DE ARMAS DE ALTO CALIBRE ====================
   function fireArsenalWeapon(w) {
+    /* THRAX_ZOMBS_PINFIRE_V34: si el Zomb #2 te somete, solo cuchillo (si tienes) o punos */
+    if (M.chapter === 1 && window.ThraxZombsKF && window.ThraxZombsKF.pin.isPinned()) {
+      handleZombPinStruggleKF();
+      return;
+    }
     const st = gSt(), cam = gCam();
     if (!st || !cam || !w.kfCfg) return false;
     const cfg = w.kfCfg;
