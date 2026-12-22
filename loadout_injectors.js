@@ -725,12 +725,7 @@
           </svg>
           <span id="thrax-gift-badge" class="thrax-sym-badge hidden">0</span>
         </button>
-        <button id="btn-lobby-beastkill" type="button" class="thrax-sym-btn" style="border-right-color:#ef4444;" title="Modo BEASTKILL (Emparejamiento)">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round">
-            <path d="M5 4l3 15M12 3l1 17M19 5l-3 14"/>
-          </svg>
-        </button>
-      </div>
+</div>
 
       <!-- Modal de Bandeja de Correo, Regalos e Historial (30 dias) -->
       <div id="modal-thrax-gift" class="thrax-pro-modal hidden">
