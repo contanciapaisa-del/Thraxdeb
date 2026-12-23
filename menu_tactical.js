@@ -105,7 +105,7 @@
       for (let i = 0; i < btns.length; i++) {
         const el = btns[i];
         if (el.closest && el.closest("#thrax-corp-menu")) continue;
-        const txt = (el.textContent || "").trim();
+        const txt = (el.textContent || "").replace(/[^ -~ÁÉÍÓÚáéíóúÑñ·•]+/g, " ").replace(/  +/g, " ").trim();
         const m = txt.match(/^([A-Za-z0-9_.-]{3,20})[ ]*[·•-][ ]*Nv[.]?[ ]*([0-9]+)$/i);
         if (m) { name = m[1]; level = parseInt(m[2], 10) || 1; break; }
       }
@@ -343,7 +343,7 @@
     st.id = "thrax-home-v35-css";
     st.textContent = `
       #thrax-corp-menu {
-        position: fixed; inset: 0; z-index: 95;
+        position: fixed; inset: 0; z-index: 120;
         display: flex; flex-direction: column; justify-content: space-between;
         background:
           radial-gradient(circle at 50% 18%, rgba(30, 58, 110, 0.34), rgba(6, 10, 20, 0.98) 70%),
@@ -583,7 +583,7 @@
 
       /* Modal limpio de Novedades Actuales */
       #txh-news-modal {
-        position: fixed; inset: 0; z-index: 190; background: rgba(4,8,18,0.88); backdrop-filter: blur(8px);
+        position: fixed; inset: 0; z-index: 260; background: rgba(4,8,18,0.88); backdrop-filter: blur(8px);
         display: flex; align-items: center; justify-content: center; padding: 14px;
       }
       #txh-news-modal.txh-hidden { display: none !important; }
@@ -625,7 +625,9 @@
   function findOriginalControls() {
     const btns = Array.from(document.querySelectorAll("button")).filter(b => !b.closest("#thrax-corp-menu"));
     const propBtn = btns.find(b => /PROPUESTAS Y REPORTES|REPORTAR/i.test((b.textContent || "").trim())) || null;
-    const startBtn = btns.find(b => /ENTRAR AL LOBBY|DESPLEGAR|JUGAR AHORA|INICIAR/i.test((b.textContent || "").trim())) || null;
+    const startBtn = btns.find(b => /ENTRAR AL LOBBY/i.test((b.textContent || "").trim()))
+      || btns.find(b => /DESPLEGAR AL LOBBY|JUGAR AHORA/i.test((b.textContent || "").trim()))
+      || null;
     const gearBtn = btns.find(b => {
       const id = (b.id || "").toLowerCase();
       const ti = (b.title || "").toLowerCase();
@@ -634,11 +636,27 @@
     return { propBtn, startBtn, gearBtn };
   }
 
+  function isElementTrulyVisible(el) {
+    if (!el || !el.isConnected) return false;
+    let cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.classList && cur.classList.contains("hidden")) return false;
+      const cs = window.getComputedStyle(cur);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) <= 0.04) return false;
+      cur = cur.parentElement;
+    }
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4;
+  }
+
   function isStartMenuActive() {
+    if (window.BeastKillMode && window.BeastKillMode.isActive && window.BeastKillMode.isActive()) return false;
     const st = gSt();
-    if (st && st.mode) return st.mode === "MENU" || st.mode === "START" || st.mode === "TITLE";
-    const startScr = document.getElementById("start-screen") || document.getElementById("menu-screen");
-    if (startScr) return !startScr.classList.contains("hidden") && window.getComputedStyle(startScr).display !== "none";
+    if (st && st.mode === "PLAYING") return false;
+    const { startBtn } = findOriginalControls();
+    if (startBtn) return isElementTrulyVisible(startBtn);
+    const startScr = document.getElementById("start-screen") || document.getElementById("menu-screen") || document.getElementById("menu-overlay");
+    if (startScr) return isElementTrulyVisible(startScr);
     return false;
   }
 
@@ -885,17 +903,20 @@
     // Eventos de botones
     root.querySelector("#txh-btn-deploy").onclick = () => {
       if (E().playClick) E().playClick();
-      if (typeof window.triggerStartNow === "function") { window.triggerStartNow(); return; }
       const { startBtn } = findOriginalControls();
-      if (startBtn) startBtn.click();
+      if (startBtn) { startBtn.click(); return; }
+      if (typeof window.triggerStartNow === "function") window.triggerStartNow();
     };
 
     root.querySelector("#txh-btn-proposals").onclick = () => {
       if (E().playClick) E().playClick();
       const { propBtn } = findOriginalControls();
-      if (propBtn) { propBtn.click(); return; }
-      const rep = document.getElementById("modal-report") || document.getElementById("report-modal");
-      if (rep) rep.classList.remove("hidden");
+      if (propBtn) propBtn.click();
+      setTimeout(() => {
+        const rm = document.getElementById("report-message");
+        const rep = (rm && rm.closest(".fixed, [id*=modal], [id*=report]")) || document.getElementById("modal-report") || document.getElementById("report-modal");
+        if (rep) { rep.classList.remove("hidden"); rep.style.zIndex = "260"; }
+      }, 30);
     };
 
     root.querySelector("#txh-btn-gear").onclick = () => {
